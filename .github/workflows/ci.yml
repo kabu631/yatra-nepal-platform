@@ -47,6 +47,9 @@ jobs:
       - name: Install dependencies
         run: cd ../.. && npm ci
 
+      - name: Build shared package
+        run: cd ../../packages/shared && npm run build
+
       - name: Generate Prisma client
         run: npx prisma generate
 
@@ -85,6 +88,9 @@ jobs:
 
       - name: Install dependencies
         run: cd ../.. && npm ci
+
+      - name: Build shared package
+        run: cd ../../packages/shared && npm run build
 
       - name: Build
         run: npm run build
