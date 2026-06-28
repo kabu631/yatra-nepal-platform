@@ -1,0 +1,33 @@
+{
+  "name": "yatra-nepal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Travel booking platform for Nepal — tours, flights, trekking, expeditions, and cultural experiences",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=web",
+    "dev:api": "npm run start:dev --workspace=api",
+    "build:web": "npm run build --workspace=web",
+    "build:api": "npm run build --workspace=api",
+    "build:shared": "npm run build --workspace=@yatra/shared",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "overrides": {
+    "multer": "2.2.0",
+    "@nestjs/platform-express@11.1.27": {
+      "multer": "2.2.0"
+    },
+    "next@15.5.19": {
+      "postcss": "8.5.15"
+    },
+    "sanitize-html": {
+      "postcss": "8.5.15"
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

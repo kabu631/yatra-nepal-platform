@@ -1,0 +1,63 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy-api:
+    name: Deploy API
+    runs-on: ubuntu-latest
+    needs: []        # add 'ci / api' here once CI job name is confirmed
+
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: cd ../.. && npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Build
+        run: npm run build
+
+      # ── Railway deploy ──────────────────────────────────────────────────
+      # Set RAILWAY_TOKEN in GitHub repo → Settings → Secrets → Actions
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy to Railway
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: railway up --service api --detach
+
+      # ── Run migrations on production DB ────────────────────────────────
+      # DATABASE_URL is the production DB connection string stored as a secret
+      - name: Run migrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npx prisma migrate deploy
+
+  deploy-web:
+    name: Deploy Web (Vercel)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Vercel auto-deploys on git push when the GitHub integration is connected.
+      # This step is a placeholder — connect your repo at vercel.com/import
+      # and Vercel will handle deployments automatically without this workflow.
+      - name: Vercel deploys automatically
+        run: echo "Vercel auto-deploy is triggered by the git push above."

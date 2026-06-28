@@ -1,0 +1,558 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+  OPERATOR
+  EDITOR
+}
+
+enum Currency {
+  NPR
+  USD
+}
+
+enum ServiceCategory {
+  TOUR_PACKAGE
+  FLIGHT
+  EXPEDITION
+  SPIRITUAL_CULTURAL
+  ADVENTURE
+  TREKKING
+  TOUR_TRAVEL
+  HOTEL
+  BUS
+}
+
+enum BookingStatus {
+  PENDING
+  HELD
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  REFUNDED
+  FAILED_AFTER_PAYMENT
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  ESEWA
+  KHALTI
+  CONNECTIPS
+  STRIPE
+  FAKE
+}
+
+// ─────────────────────────────────────────────────
+// Core domain
+// ─────────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  fullName  String
+  phone     String?
+  password  String   // argon2 hash — never expose in API responses
+  role      UserRole @default(CUSTOMER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bookings             Booking[]
+  loyaltyTransactions  LoyaltyTransaction[]
+  blogPosts            BlogPost[]
+  auditLogs            AuditLog[]
+  passwordResetTokens  PasswordResetToken[]
+  reviews              Review[]
+  wishlistItems        WishlistItem[]
+
+  @@map("users")
+}
+
+// A partner business whose inventory we list and sell.
+model Supplier {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  email             String   @unique
+  phone             String?
+  description       String?
+  commissionPercent Float    // default rate for all products, e.g. 15.0 = 15%
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  products TourPackage[]
+
+  @@index([slug])
+  @@map("suppliers")
+}
+
+// Every product in the catalog belongs to a supplier.
+model TourPackage {
+  id                String          @id @default(cuid())
+  supplierId        String
+  title             String
+  slug              String          @unique
+  category          ServiceCategory
+  description       String
+  location          String          // human-readable, e.g. "Pokhara, Nepal"
+  latitude          Float?
+  longitude         Float?
+  durationDays      Int
+  priceAmount       Int             // smallest currency unit (paisa for NPR)
+  priceCurrency     Currency        @default(NPR)
+  foreignPriceAmount Int?           // price in USD cents for non-Nepali visitors; null = not set
+  maxGroupSize      Int
+  images            String[]
+  highlights        String[]
+  permitFeePerDayAmount Int?        // NPR paisa per person per day; null = no permit required
+  isActive          Boolean         @default(true)
+  commissionPercent Float?          // overrides supplier default when set
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  supplier       Supplier        @relation(fields: [supplierId], references: [id])
+  departures     Departure[]
+  bookings       Booking[]
+  reviews        Review[]
+  wishlistItems  WishlistItem[]
+  itineraryDays  ItineraryDay[]
+
+  @@index([supplierId])
+  @@index([slug])
+  @@index([category])
+  @@index([isActive])
+  @@map("tour_packages")
+}
+
+model ItineraryDay {
+  id            String   @id @default(cuid())
+  packageId     String
+  dayNumber     Int
+  title         String
+  description   String
+  meals         String[]
+  accommodation String?
+  distance      String?
+  elevation     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  package TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, dayNumber])
+  @@index([packageId])
+  @@map("itinerary_days")
+}
+
+// A specific dated run of a package. Availability lives here, not on the package.
+model Departure {
+  id            String   @id @default(cuid())
+  packageId     String
+  startDate     DateTime @db.Date
+  endDate       DateTime @db.Date
+  totalSlots    Int
+  bookedSlots   Int      @default(0)  // incremented atomically in a transaction
+  priceAmount         Int?     // overrides package price when set
+  priceCurrency       Currency?
+  foreignPriceAmount  Int?     // USD cents; overrides package foreignPriceAmount when set
+  busSeatReservations BusSeatReservation[]
+  isActive            Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  package  TourPackage @relation(fields: [packageId], references: [id])
+  bookings Booking[]
+
+  @@index([packageId])
+  @@index([startDate])
+  @@map("departures")
+}
+
+// commissionPercent + commissionAmount are snapshots captured at booking time.
+// They must never be recomputed from live supplier/product data after creation.
+model Booking {
+  id                String        @id @default(cuid())
+  userId            String
+  packageId         String
+  departureId       String
+  numberOfTravelers Int
+  totalAmount       Int           // paisa — always computed server-side
+  totalCurrency     Currency      @default(NPR)
+  status            BookingStatus @default(PENDING)
+  commissionPercent Float         // snapshot from product/supplier at booking time
+  commissionAmount  Int           // paisa snapshot — our cut on this booking
+  permitFeeAmount   Int           @default(0)  // NPR paisa snapshot — total permit fee (0 if none)
+  permitFeeDays     Int           @default(0)  // number of days the permit covers
+  promoCodeId       String?                    // FK to promo_codes (snapshot ref)
+  discountAmount    Int           @default(0)  // paisa discount applied at booking time (snapshot)
+  contactEmail      String
+  contactPhone      String
+  notes             String?
+  externalReference String?
+  holdExpiredAt     DateTime?
+  parentBookingId   String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  parentBooking       Booking?           @relation("BookingAddons", fields: [parentBookingId], references: [id])
+  addons              Booking[]          @relation("BookingAddons")
+  user                User               @relation(fields: [userId], references: [id])
+  package             TourPackage        @relation(fields: [packageId], references: [id])
+  departure           Departure          @relation(fields: [departureId], references: [id])
+  promoCode           PromoCode?         @relation(fields: [promoCodeId], references: [id])
+  payments            Payment[]
+  loyaltyTransactions LoyaltyTransaction[]
+  flightDetails       FlightDetails?
+  busDetails          BusDetails?
+  hotelDetails        HotelDetails?
+  busSeatReservations BusSeatReservation[]
+
+  @@index([userId])
+  @@index([packageId])
+  @@index([departureId])
+  @@index([status])
+  @@map("bookings")
+}
+
+// Polymorphic: payableType = "BOOKING" | "GEAR_ORDER", payableId = that row's id.
+// bookingId is a direct FK kept for easy Prisma relation loading on bookings.
+model Payment {
+  id                String          @id @default(cuid())
+  payableType       String          // "BOOKING" | "GEAR_ORDER"
+  payableId         String          // the pk of the payable row
+  bookingId         String?         // direct FK when payableType = "BOOKING"
+  provider          PaymentProvider
+  status            PaymentStatus   @default(PENDING)
+  amount            Int             // paisa
+  currency          Currency        @default(NPR)
+  providerReference String?         // transaction id from the gateway
+  idempotencyKey    String?         @unique
+  metadata          Json?           // raw gateway payload for auditing
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  booking Booking? @relation(fields: [bookingId], references: [id])
+  paymentEvents     PaymentEvent[]
+
+  @@index([payableType, payableId])
+  @@index([bookingId])
+  @@map("payments")
+}
+
+// Append-only ledger. Never update or delete rows.
+// Balance = SUM(points) WHERE userId = ?
+// @@unique on (referenceType, referenceId) enforces idempotent awarding.
+model LoyaltyTransaction {
+  id            String   @id @default(cuid())
+  userId        String
+  bookingId     String?  // direct FK when referenceType = "BOOKING"
+  points        Int      // positive = earned, negative = redeemed
+  referenceType String   // "BOOKING" | "REDEMPTION" | ...
+  referenceId   String   // pk in the referenced table
+  description   String?
+  createdAt     DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@unique([referenceType, referenceId])
+  @@index([userId])
+  @@map("loyalty_transactions")
+}
+
+// ─────────────────────────────────────────────────
+// Design-ready stubs — tables exist, features come later
+// ─────────────────────────────────────────────────
+
+model CmsPage {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  content     String
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([slug])
+  @@map("cms_pages")
+}
+
+model GearProduct {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  description   String?
+  priceAmount   Int
+  priceCurrency Currency @default(NPR)
+  stockQuantity Int?     // null = unlimited / not tracked
+  images        String[]
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orderItems GearOrderItem[]
+
+  @@index([slug])
+  @@map("gear_products")
+}
+
+model GearOrder {
+  id          String   @id @default(cuid())
+  userId      String
+  totalAmount Int
+  currency    Currency @default(NPR)
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items GearOrderItem[]
+
+  @@index([userId])
+  @@map("gear_orders")
+}
+
+model GearOrderItem {
+  id           String   @id @default(cuid())
+  orderId      String
+  productId    String
+  quantity     Int
+  priceAmount  Int
+  currency     Currency @default(NPR)
+
+  order   GearOrder   @relation(fields: [orderId], references: [id])
+  product GearProduct @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@map("gear_order_items")
+}
+
+// ─────────────────────────────────────────────────
+// Category detail stubs — minimal now, expand per category later
+// ─────────────────────────────────────────────────
+
+model FlightDetails {
+  id            String   @id @default(cuid())
+  bookingId     String   @unique
+  pnrRef        String?
+  airline       String?
+  flightNumbers String[]
+  cabin         String?
+  fareBreakdown Json?
+  segments      Json?
+  passports     Json?    // passenger passport info for international flights
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("flight_details")
+}
+
+model BusDetails {
+  id             String    @id @default(cuid())
+  bookingId      String    @unique
+  operatorRef    String?
+  ticketRef      String?
+  seatNumbers    String[]
+  boardingPoint  String?
+  dropoffPoint   String?
+  busClass       String?
+  travelDateTime DateTime?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("bus_details")
+}
+
+model HotelDetails {
+  id                 String    @id @default(cuid())
+  bookingId          String    @unique
+  voucherRef         String?
+  property           String?
+  roomType           String?
+  checkIn            DateTime?
+  checkOut           DateTime?
+  nights             Int?
+  guestNames         String[]
+  boardType          String?
+  cancellationPolicy String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("hotel_details")
+}
+
+model BlogPost {
+  id            String    @id @default(cuid())
+  title         String
+  slug          String    @unique
+  excerpt       String?
+  content       String
+  featuredImage String?
+  category      String?
+  tags          String[]
+  isPublished   Boolean   @default(false)
+  publishedAt   DateTime?
+  authorId      String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  author User @relation(fields: [authorId], references: [id])
+
+  @@index([slug])
+  @@index([isPublished])
+  @@map("blog_posts")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead])
+  @@index([createdAt])
+  @@map("contact_messages")
+}
+
+model BusSeatReservation {
+  id           String    @id @default(cuid())
+  departureId  String
+  bookingId    String
+  seatNumber   String
+  createdAt    DateTime  @default(now())
+
+  booking      Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  departure    Departure @relation(fields: [departureId], references: [id], onDelete: Cascade)
+
+  @@unique([departureId, seatNumber])
+  @@map("bus_seat_reservations")
+}
+
+model PaymentEvent {
+  id                String        @id @default(cuid())
+  paymentId         String
+  eventType         String        // e.g. "INITIATED", "VERIFYING", "SUCCESS", "FAILED", "REFUNDED"
+  amount            Int
+  currency          Currency
+  providerReference String?
+  metadata          Json?
+  createdAt         DateTime      @default(now())
+
+  payment           Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@map("payment_events")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}
+
+// Single-use token for password reset. Expires after 1 hour.
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum DiscountType {
+  PERCENT   // e.g. 10 = 10% off
+  FIXED     // fixed amount off in paisa/cents
+}
+
+model PromoCode {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  description     String?
+  discountType    DiscountType
+  discountValue   Int          // percent 1-100 or fixed amount in paisa
+  minBookingAmount Int?         // minimum booking total in paisa to apply
+  maxUses         Int?          // null = unlimited
+  usedCount       Int          @default(0)
+  isActive        Boolean      @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  bookings        Booking[]
+
+  @@index([code])
+  @@map("promo_codes")
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  packageId String
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, packageId])
+  @@index([userId])
+  @@map("wishlist_items")
+}
+
+model Review {
+  id        String       @id @default(cuid())
+  packageId String
+  userId    String
+  rating    Int          // 1–5
+  title     String?
+  body      String
+  status    ReviewStatus @default(PENDING)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  package   TourPackage  @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, userId])
+  @@index([packageId, status])
+  @@index([userId])
+  @@map("reviews")
+}
