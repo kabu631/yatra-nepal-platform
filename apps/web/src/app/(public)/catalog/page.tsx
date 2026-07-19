@@ -170,7 +170,7 @@ export default async function CatalogPage({ searchParams }: Props) {
             </div>
           ) : (
             <>
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="flex flex-col gap-4">
                 {products.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
