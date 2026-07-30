@@ -24,6 +24,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@yatra/shared": [
+        "../../packages/shared/src"
       ]
     },
     "target": "ES2017"
