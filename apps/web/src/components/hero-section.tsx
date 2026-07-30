@@ -5,18 +5,6 @@ import HomeSearchWidget from './home-search-widget';
 
 type Tab = 'tours' | 'flights' | 'hotels' | 'buses';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// HERO IMAGES
-// Drop your photos into  apps/web/public/hero/  with these exact filenames:
-//
-//   tours.jpg    — scenic Nepal landscape / trekking photo
-//   flights.jpg  — airplane / sky photo
-//   hotels.jpg   — hotel lobby or mountain-view room photo
-//   buses.jpg    — bus on a scenic Nepal road
-//
-// If a file is missing the coloured gradient below is used as fallback.
-// You can also use external URLs — just replace the path string below.
-// ─────────────────────────────────────────────────────────────────────────────
 const HERO_IMAGES: Record<Tab, string> = {
   tours:   '/hero/tours.jpg',
   flights: '/hero/flights.jpg',
@@ -31,11 +19,11 @@ const GRADIENTS: Record<Tab, string> = {
   buses:   'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #292524 100%)',
 };
 
-const CONTENT: Record<Tab, { heading: string; sub: string }> = {
-  tours:   { heading: "Discover Nepal's Wonders",   sub: 'Book treks, expeditions, and tours from verified local operators.' },
-  flights: { heading: "Fly Across Nepal's Peaks",   sub: 'Book domestic and international flights with ease.' },
-  hotels:  { heading: "Stay in Style Across Nepal", sub: 'Find hotels, lodges, and resorts in top Himalayan destinations.' },
-  buses:   { heading: "Travel Nepal by Road",        sub: 'Comfortable bus routes connecting cities, mountains, and valleys.' },
+const CONTENT: Record<Tab, { heading: string; sub: string; badge: string }> = {
+  tours:   { badge: "NEPAL'S PREMIER EXPEDITION MARKETPLACE", heading: "Explore Nepal's Majestic Wonders", sub: 'Handcrafted Himalayan treks, mountain expeditions, and cultural tours from verified local experts.' },
+  flights: { badge: "DOMESTIC & HIMALAYAN FLIGHTS", heading: "Fly High Across Mountain Peaks", sub: 'Seamless flight bookings connecting Kathmandu, Pokhara, Lukla, Jomsom, and international hubs.' },
+  hotels:  { badge: "LUXURY MOUNTAIN RESORTS & LODGES", heading: "Stay in Extraordinary Style", sub: 'Discover boutique hotels, eco-lodges, and luxury mountain resorts with panoramic Himalayan views.' },
+  buses:   { badge: "DELUXE SCENIC ROAD TRAVEL", heading: "Journey Nepal by Express Coach", sub: 'Comfortable tourist bus routes connecting major cities, trekking hubs, and scenic lake valleys.' },
 };
 
 const VALID_TABS: Tab[] = ['tours', 'flights', 'hotels', 'buses'];
@@ -47,67 +35,83 @@ export default function HeroSection({ initialTab }: { initialTab?: string }) {
   const content = CONTENT[activeTab];
 
   return (
-    <section className="relative text-white overflow-hidden min-h-[480px]">
+    <section className="relative text-white overflow-hidden min-h-[560px] lg:min-h-[620px] flex flex-col justify-between">
 
-      {/* Background layers — one per tab, crossfade on switch */}
+      {/* Background layers — crossfade cross-tab transition */}
       {VALID_TABS.map((tab) => (
         <div
           key={tab}
           aria-hidden="true"
-          className="absolute inset-0 transition-opacity duration-700"
+          className="absolute inset-0 transition-opacity duration-1000 ease-in-out"
           style={{ opacity: activeTab === tab ? 1 : 0 }}
         >
-          {/* Solid gradient fallback (always present behind the photo) */}
+          {/* Gradient backdrop */}
           <div
             className="absolute inset-0"
             style={{ background: GRADIENTS[tab] }}
           />
 
-          {/* Hero photo — hidden via onError if the file doesn't exist yet */}
+          {/* Hero background image */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={HERO_IMAGES[tab]}
             alt=""
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover scale-105 transition-transform duration-10000 ease-out"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
 
-          {/* Dark scrim so white text stays readable over any photo */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/40 to-black/20" />
+          {/* Scrim Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/40 to-slate-950/80" />
         </div>
       ))}
 
-      {/* Subtle grid texture */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 opacity-[0.04] pointer-events-none"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px)',
-          backgroundSize: '40px 40px',
-        }}
-      />
-
-      <div className="relative max-w-7xl mx-auto px-3 sm:px-6 py-10 sm:py-16 md:py-24 flex flex-col items-center text-center">
-        <div className="max-w-2xl mb-8 transition-all duration-500">
-          <p className="text-red-400 font-bold text-xs sm:text-sm uppercase tracking-widest mb-3">
-            Nepal&apos;s #1 Travel &amp; Booking Marketplace
-          </p>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold leading-tight mb-4 drop-shadow-lg">
-            {content.heading}
-          </h1>
-          <p className="text-base sm:text-lg text-gray-200 leading-relaxed drop-shadow">
-            {content.sub}
-          </p>
+      {/* Main Content Area */}
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 md:pt-20 pb-16 w-full flex flex-col items-center text-center">
+        
+        {/* Top Floating Badge */}
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5B00] text-white text-xs font-extrabold uppercase tracking-widest mb-5 shadow-lg shadow-[#FF5B00]/20">
+          <span>{content.badge}</span>
         </div>
 
-        <div className="w-full max-w-6xl">
+        {/* Dynamic Heading */}
+        <h1 className="max-w-4xl text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.15] mb-5 tracking-tight text-white drop-shadow-md">
+          {content.heading}
+        </h1>
+
+        {/* Subtitle */}
+        <p className="max-w-2xl text-base sm:text-lg text-slate-200 leading-relaxed font-normal mb-8 drop-shadow">
+          {content.sub}
+        </p>
+
+        {/* Search Widget Container */}
+        <div className="w-full max-w-5xl">
           <HomeSearchWidget initialTab={initialTab} onTabChange={setActiveTab} />
         </div>
+
+        {/* Trust Badges Bar */}
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs sm:text-sm text-slate-200 font-bold">
+          <div className="flex items-center gap-2 bg-[#19284D]/90 backdrop-blur-md px-4 py-2 border border-slate-700 shadow-md">
+            <span className="text-[#FF5B00] font-extrabold">4.9/5 RATING</span>
+            <span className="text-white">• 2,400+ Verified Reviews</span>
+          </div>
+          <div className="flex items-center gap-2 bg-[#19284D]/90 backdrop-blur-md px-4 py-2 border border-slate-700 shadow-md">
+            <svg className="w-4 h-4 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>100% Verified Operators</span>
+          </div>
+          <div className="flex items-center gap-2 bg-[#19284D]/90 backdrop-blur-md px-4 py-2 border border-slate-700 shadow-md">
+            <svg className="w-4 h-4 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Instant Booking Confirmation</span>
+          </div>
+        </div>
+
       </div>
 
-      {/* Fade to white for the sections below */}
-      <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+      {/* Bottom Curve Blend */}
+      <div className="relative h-12 bg-gradient-to-t from-[#F5F7FA] to-transparent pointer-events-none" />
     </section>
   );
 }

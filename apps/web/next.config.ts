@@ -6,10 +6,10 @@ const nextConfig: NextConfig = {
     const cspHeader = `
       default-src 'self';
       script-src 'self' 'unsafe-eval' 'unsafe-inline';
-      style-src 'self' 'unsafe-inline';
+      style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
       img-src 'self' blob: data: *;
-      font-src 'self' data:;
-      connect-src 'self' http://localhost:4000 *;
+      font-src 'self' data: https://fonts.gstatic.com;
+      connect-src 'self' http://localhost:4000 https://fonts.googleapis.com https://fonts.gstatic.com *;
       object-src 'none';
       base-uri 'self';
       form-action 'self' *;

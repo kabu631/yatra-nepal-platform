@@ -1,47 +1,65 @@
 import Link from 'next/link';
 
 const DESTINATIONS = [
-  { name: 'Kathmandu',  tagline: 'The capital & cultural heart',  emoji: '🏛️', gradient: 'from-amber-500  to-orange-600', location: 'Kathmandu' },
-  { name: 'Pokhara',    tagline: 'Lakeside views & adventures',   emoji: '⛵', gradient: 'from-sky-400    to-blue-600',   location: 'Pokhara'   },
-  { name: 'Chitwan',    tagline: 'Jungle lodges & wildlife',      emoji: '🐘', gradient: 'from-green-500  to-emerald-700',location: 'Chitwan'   },
-  { name: 'Nagarkot',   tagline: 'Himalayan sunrise panoramas',   emoji: '🌄', gradient: 'from-rose-400   to-pink-600',   location: 'Nagarkot'  },
-  { name: 'Lumbini',    tagline: 'Birthplace of the Buddha',      emoji: '☸️', gradient: 'from-yellow-400 to-amber-600', location: 'Lumbini'   },
-  { name: 'Bhaktapur',  tagline: 'Medieval Newari architecture',  emoji: '🏯', gradient: 'from-red-500    to-rose-700',   location: 'Bhaktapur' },
+  { name: 'Kathmandu',  tagline: 'Capital & UNESCO heritage',  emoji: '🏛️', gradient: 'from-amber-600 to-slate-900', location: 'Kathmandu' },
+  { name: 'Pokhara',    tagline: 'Lakeside luxury resorts',     emoji: '⛵', gradient: 'from-sky-600 to-slate-900',   location: 'Pokhara'   },
+  { name: 'Chitwan',    tagline: 'Jungle eco-lodges & safari',  emoji: '🐘', gradient: 'from-emerald-600 to-slate-900',location: 'Chitwan'   },
+  { name: 'Nagarkot',   tagline: 'Himalayan view boutique stay',emoji: '🌄', gradient: 'from-rose-600 to-slate-900',   location: 'Nagarkot'  },
+  { name: 'Lumbini',    tagline: 'Peaceful spiritual retreats',  emoji: '☸️', gradient: 'from-yellow-600 to-slate-900', location: 'Lumbini'   },
+  { name: 'Bhaktapur',  tagline: 'Authentic Newari homestays',  emoji: '🏯', gradient: 'from-orange-600 to-slate-900', location: 'Bhaktapur' },
 ];
 
 export default function HomeHotelDestinations() {
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
-      <div className="flex items-end justify-between mb-6">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+      <div className="flex items-end justify-between mb-8">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-red-600 mb-1">Accommodation</p>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900">Browse Top Hotels in Top Locations</h2>
-          <p className="text-sm text-gray-500 mt-1">Premium stays across Nepal's most popular destinations</p>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-none bg-[#FFF4EE] text-[#FF5B00] text-xs font-extrabold uppercase tracking-wider mb-2 border border-[#FF5B00]/20">
+            Handpicked Stays
+          </div>
+          <h2 className="text-2xl sm:text-4xl font-heading font-bold text-[#19284D] tracking-tight">
+            Top Hotel Destinations
+          </h2>
+          <p className="text-sm text-slate-500 mt-1">
+            Boutique hotels, mountain lodges, and luxury lake resorts
+          </p>
         </div>
-        <Link href="/catalog?category=HOTEL" className="hidden sm:block text-sm font-semibold text-red-600 hover:underline whitespace-nowrap">
-          All hotels →
+        <Link
+          href="/catalog?category=HOTEL"
+          className="hidden sm:inline-flex items-center gap-1 text-sm font-extrabold text-[#FF5B00] hover:underline whitespace-nowrap uppercase tracking-wider"
+        >
+          <span>Browse All Stays</span>
+          <span>→</span>
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        {DESTINATIONS.map(({ name, tagline, emoji, gradient, location }) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        {DESTINATIONS.map(({ name, tagline, gradient, location }) => (
           <Link
             key={name}
             href={`/catalog?category=HOTEL&location=${encodeURIComponent(location)}`}
-            className="group relative rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+            className="group relative rounded-none overflow-hidden theme-card-shadow theme-card-hover border border-slate-200 p-6 flex flex-col items-center justify-center text-center text-white min-h-[140px]"
           >
-            <div className={`bg-gradient-to-br ${gradient} aspect-[4/3] flex flex-col items-center justify-center p-3`}>
-              <span className="text-4xl mb-2 drop-shadow">{emoji}</span>
-              <h3 className="text-white font-bold text-sm text-center leading-tight">{name}</h3>
-              <p className="text-white/75 text-[10px] text-center mt-0.5 leading-snug hidden sm:block">{tagline}</p>
+            <div className={`absolute inset-0 bg-gradient-to-br ${gradient}`} />
+            <div className="absolute inset-0 bg-[#19284D]/40 group-hover:bg-[#19284D]/10 transition-colors" />
+
+            <div className="relative z-10">
+              <h3 className="font-heading font-bold text-white text-lg leading-tight">
+                {name}
+              </h3>
+              <p className="text-slate-200 text-[11px] mt-1 leading-tight font-normal line-clamp-1 uppercase tracking-wider">
+                {tagline}
+              </p>
             </div>
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors rounded-2xl" />
           </Link>
         ))}
       </div>
 
-      <Link href="/catalog?category=HOTEL" className="sm:hidden mt-4 block text-center text-sm font-semibold text-red-600 hover:underline">
-        Browse all hotels →
+      <Link
+        href="/catalog?category=HOTEL"
+        className="sm:hidden mt-6 block text-center text-sm font-extrabold text-[#FF5B00] hover:underline uppercase tracking-wider"
+      >
+        Browse All Stays →
       </Link>
     </section>
   );

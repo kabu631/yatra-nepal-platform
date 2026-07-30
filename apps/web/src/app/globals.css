@@ -1,21 +1,87 @@
 @import "tailwindcss";
 
+@layer base {
+  :root {
+    --font-heading: var(--font-montserrat), sans-serif;
+    --font-body: var(--font-montserrat), system-ui, sans-serif;
+    --color-navy: #19284D;
+    --color-orange: #FF5B00;
+    --color-bg: #F5F7FA;
+  }
+  
+  body {
+    font-family: var(--font-body);
+    color: #19284D;
+    background-color: #F5F7FA;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: #19284D;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* TravelTour Main4 Sharp 90° Pure Rectangle Utilities */
+.bg-navy { background-color: #19284D; }
+.text-navy { color: #19284D; }
+.border-navy { border-color: #19284D; }
+
+.bg-orange-cta { background-color: #FF5B00; }
+.text-orange-cta { color: #FF5B00; }
+.border-orange-cta { border-color: #FF5B00; }
+
+.glass-navy {
+  background: rgba(25, 40, 77, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 91, 0, 0.2);
+}
+
+.theme-card-shadow {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.theme-card-hover {
+  transition: all 0.25s ease-in-out;
+}
+.theme-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(25, 40, 77, 0.12);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #19284D;
+  border-radius: 0px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF5B00;
+}
+
 /* CMS-rendered HTML content styles */
-.cms-content h1 { font-size: 1.875rem; font-weight: 800; color: #111827; margin-top: 2rem; margin-bottom: 0.75rem; line-height: 1.2; }
-.cms-content h2 { font-size: 1.25rem; font-weight: 700; color: #111827; margin-top: 2rem; margin-bottom: 0.5rem; }
-.cms-content h3 { font-size: 1.1rem; font-weight: 700; color: #1f2937; margin-top: 1.5rem; margin-bottom: 0.4rem; }
-.cms-content p  { color: #4b5563; line-height: 1.75; margin-bottom: 1rem; }
+.cms-content h1 { font-family: var(--font-heading); font-size: 1.875rem; font-weight: 800; color: #19284D; margin-top: 2rem; margin-bottom: 0.75rem; line-height: 1.2; }
+.cms-content h2 { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 700; color: #19284D; margin-top: 2rem; margin-bottom: 0.5rem; }
+.cms-content h3 { font-family: var(--font-heading); font-size: 1.1rem; font-weight: 700; color: #19284D; margin-top: 1.5rem; margin-bottom: 0.4rem; }
+.cms-content p  { color: #475569; line-height: 1.75; margin-bottom: 1rem; }
 .cms-content ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1rem; }
 .cms-content ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1rem; }
-.cms-content li { color: #4b5563; line-height: 1.75; margin-bottom: 0.25rem; }
-.cms-content a  { color: #dc2626; text-decoration: none; }
-.cms-content a:hover { text-decoration: underline; }
-.cms-content strong { font-weight: 700; color: #1f2937; }
+.cms-content li { color: #475569; line-height: 1.75; margin-bottom: 0.25rem; }
+.cms-content a  { color: #FF5B00; text-decoration: none; font-weight: 700; border-bottom: 2px solid #FF5B00; }
+.cms-content a:hover { color: #19284D; background: #FF5B00; }
+.cms-content strong { font-weight: 700; color: #19284D; }
 .cms-content em { font-style: italic; }
-.cms-content blockquote { border-left: 4px solid #e5e7eb; padding-left: 1rem; color: #6b7280; font-style: italic; margin: 1.5rem 0; }
+.cms-content blockquote { border-left: 4px solid #FF5B00; padding-left: 1rem; color: #19284D; font-style: italic; margin: 1.5rem 0; background: #FFF4EE; padding-top: 0.5rem; padding-bottom: 0.5rem; border-radius: 0.25rem; }
 .cms-content table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.875rem; }
-.cms-content th { background: #f9fafb; font-weight: 700; color: #374151; padding: 0.5rem 0.75rem; text-align: left; border: 1px solid #e5e7eb; }
-.cms-content td { padding: 0.5rem 0.75rem; border: 1px solid #e5e7eb; color: #4b5563; }
-.cms-content tr:nth-child(even) td { background: #f9fafb; }
-.cms-content hr { border: none; border-top: 1px solid #e5e7eb; margin: 2rem 0; }
-.cms-content code { background: #f3f4f6; padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.875em; font-family: monospace; }
+.cms-content th { background: #19284D; font-weight: 700; color: #FFFFFF; padding: 0.5rem 0.75rem; text-align: left; }
+.cms-content td { padding: 0.5rem 0.75rem; border: 1px solid #E2E8F0; color: #475569; }
+.cms-content tr:nth-child(even) td { background: #F8FAFC; }
+.cms-content hr { border: none; border-top: 1px solid #E2E8F0; margin: 2rem 0; }
+.cms-content code { background: #FFF4EE; padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.875em; font-family: monospace; color: #FF5B00; }

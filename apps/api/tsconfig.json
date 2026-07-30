@@ -9,14 +9,15 @@
     "target": "ES2021",
     "sourceMap": true,
     "outDir": "./dist",
+    "rootDir": "src",
     "baseUrl": "./",
-    "incremental": true,
+    "incremental": false,
     "skipLibCheck": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
     "noFallthroughCasesInSwitch": true,
     "paths": {
-      "@yatra/shared": ["../../packages/shared/src"]
+      "@yatra/shared": ["../../packages/shared/dist"]
     }
   },
   "include": ["src/**/*"],
