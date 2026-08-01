@@ -140,6 +140,8 @@ const ADMIN_SELECT = {
   },
 };
 
+import { CacheInvalidationService } from '../common/cache-invalidation.service';
+
 @Injectable()
 export class BookingsService {
   private readonly logger = new Logger(BookingsService.name);
@@ -150,6 +152,7 @@ export class BookingsService {
     private readonly paymentsService: PaymentsService,
     private readonly promoService: PromoService,
     private readonly loyaltyService: LoyaltyService,
+    private readonly cacheInvalidationService: CacheInvalidationService,
   ) {}
 
   private resolveUnitPrice(
@@ -171,8 +174,6 @@ export class BookingsService {
         return { amount: foreignAmount, currency: Currency.USD };
       }
 
-      // A product already priced in USD can use its local/base price as the
-      // international price. NPR products require an explicit USD price.
       const baseAmount = departure.priceAmount !== null ? departure.priceAmount : pkg.priceAmount;
       const baseCurrency = departure.priceAmount !== null
         ? (departure.priceCurrency ?? pkg.priceCurrency)
@@ -187,8 +188,6 @@ export class BookingsService {
       );
     }
 
-    // Amount and currency are an atomic pair: a package amount must never be
-    // combined with a departure currency when there is no departure override.
     const amount = departure.priceAmount !== null ? departure.priceAmount : pkg.priceAmount;
     const currency = departure.priceAmount !== null
       ? (departure.priceCurrency ?? pkg.priceCurrency)
@@ -198,7 +197,7 @@ export class BookingsService {
   }
 
   async create(userId: string, dto: CreateBookingDto) {
-    return this.prisma.$transaction(async (tx) => {
+    const booking = await this.prisma.$transaction(async (tx) => {
       // Load departure with package+supplier so we can snapshot commission
       const departure = await tx.departure.findUnique({
         where: { id: dto.departureId },
@@ -213,9 +212,11 @@ export class BookingsService {
         throw new NotFoundException('Departure not found or not available');
       }
 
+      if (departure.startDate < new Date()) {
+        throw new BadRequestException('Cannot book a departure date that has already passed');
+      }
+
       // Atomic conditional update — only succeeds if enough slots remain.
-      // Using raw SQL so check + increment are one statement; prevents oversell
-      // even under concurrent requests without application-level locks.
       const updated = await tx.$executeRaw`
         UPDATE departures
         SET "bookedSlots" = "bookedSlots" + ${dto.numberOfTravelers}
@@ -449,11 +450,16 @@ export class BookingsService {
         }
       }
 
-      return tx.booking.findUnique({
+      const createdBooking = await tx.booking.findUnique({
         where: { id: booking.id },
         select: CUSTOMER_SELECT,
       });
+
+      return createdBooking;
     });
+
+    await this.cacheInvalidationService.invalidateCatalog(booking?.package?.slug);
+    return booking;
   }
 
   private async createCategoryDetails(

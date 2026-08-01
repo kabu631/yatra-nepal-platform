@@ -4,8 +4,10 @@ import { validate } from './config/env.validation';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
+import { CacheModule } from '@nestjs/cache-manager';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { CacheInvalidationService } from './common/cache-invalidation.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
@@ -29,6 +31,11 @@ import { ItineraryModule } from './itinerary/itinerary.module';
     ConfigModule.forRoot({ isGlobal: true, validate }),
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 60 }]),
     ScheduleModule.forRoot(),
+    CacheModule.register({
+      isGlobal: true,
+      ttl: 300_000, // 5 minutes default TTL
+      max: 1000,    // Maximum 1000 items in cache
+    }),
     PrismaModule,
     AuthModule,
     AdminModule,
@@ -50,7 +57,9 @@ import { ItineraryModule } from './itinerary/itinerary.module';
   controllers: [AppController],
   providers: [
     AppService,
+    CacheInvalidationService,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
+  exports: [CacheInvalidationService],
 })
 export class AppModule {}

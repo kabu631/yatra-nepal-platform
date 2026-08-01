@@ -1,5 +1,5 @@
-import { Type } from 'class-transformer';
-import { IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsEmail, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Matches, Max, Min } from 'class-validator';
 
 export class CreateBookingDto {
   @IsString()
@@ -9,14 +9,17 @@ export class CreateBookingDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(20)
+  @Max(50)
   numberOfTravelers!: number;
 
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
   @IsEmail()
   contactEmail!: string;
 
   @IsString()
-  @MinLength(7)
+  @Matches(/^\+?[0-9\s\-()]{7,20}$/, {
+    message: 'Contact phone must be a valid phone number (e.g. +977 9800000000)',
+  })
   contactPhone!: string;
 
   @IsOptional()
