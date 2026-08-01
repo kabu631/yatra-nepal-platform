@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { ServiceCategory } from '@yatra/shared';
 
 const TOUR_CATEGORIES: ServiceCategory[] = [
@@ -66,6 +66,11 @@ export default function CatalogFilters({
     currentMaxPrice ? String(Math.round(parseInt(currentMaxPrice) / 100)) : String(MAX_SLIDER_NPR),
   );
   const [minRating, setMinRating] = useState('');
+
+  useEffect(() => {
+    setMinNpr(currentMinPrice ? String(Math.round(parseInt(currentMinPrice) / 100)) : '0');
+    setMaxNpr(currentMaxPrice ? String(Math.round(parseInt(currentMaxPrice) / 100)) : String(MAX_SLIDER_NPR));
+  }, [currentMinPrice, currentMaxPrice]);
 
   const minVal = parseInt(minNpr) || 0;
   const maxVal = parseInt(maxNpr) || MAX_SLIDER_NPR;

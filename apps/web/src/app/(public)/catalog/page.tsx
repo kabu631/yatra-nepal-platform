@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { catalogApi } from '@/lib/api';
@@ -141,16 +142,18 @@ export default async function CatalogPage({ searchParams }: Props) {
         {/* Filter sidebar */}
         <aside className="lg:w-72 shrink-0">
           <div className="bg-white rounded-none theme-card-shadow border border-slate-200 p-6 lg:sticky lg:top-20">
-            <CatalogFilters
-              currentCategory={sp.category}
-              currentLocation={sp.location}
-              currentMinPrice={sp.minPrice}
-              currentMaxPrice={sp.maxPrice}
-              currentMinDays={sp.minDays}
-              currentMaxDays={sp.maxDays}
-              currentDepartureFrom={sp.departureFrom}
-              currentDepartureTo={sp.departureTo}
-            />
+            <Suspense fallback={<div className="h-96 bg-slate-50 animate-pulse rounded-none" />}>
+              <CatalogFilters
+                currentCategory={sp.category}
+                currentLocation={sp.location}
+                currentMinPrice={sp.minPrice}
+                currentMaxPrice={sp.maxPrice}
+                currentMinDays={sp.minDays}
+                currentMaxDays={sp.maxDays}
+                currentDepartureFrom={sp.departureFrom}
+                currentDepartureTo={sp.departureTo}
+              />
+            </Suspense>
           </div>
         </aside>
 
