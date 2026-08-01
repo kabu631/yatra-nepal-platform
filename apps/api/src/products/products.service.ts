@@ -7,13 +7,18 @@ import { UpdateProductDto } from './dto/update-product.dto';
 import { CreateDepartureDto } from './dto/create-departure.dto';
 import { UpdateDepartureDto } from './dto/update-departure.dto';
 
+import { CacheInvalidationService } from '../common/cache-invalidation.service';
+
 // Supplier fields included on every product response so callers can compute
 // effectiveCommission = product.commissionPercent ?? supplier.commissionPercent
 const SUPPLIER_SELECT = { select: { id: true, name: true, slug: true, commissionPercent: true } };
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cacheInvalidation: CacheInvalidationService,
+  ) {}
 
   async create(dto: CreateProductDto) {
     // Enforce supplier-link rule
@@ -46,6 +51,7 @@ export class ProductsService {
       include: { supplier: SUPPLIER_SELECT },
     });
 
+    await this.cacheInvalidation.invalidateCatalog(product.slug);
     return this.withEffectiveCommission(product);
   }
 
@@ -83,12 +89,15 @@ export class ProductsService {
       data: dto,
       include: { supplier: SUPPLIER_SELECT },
     });
+    await this.cacheInvalidation.invalidateCatalog(product.slug);
     return this.withEffectiveCommission(product);
   }
 
   async remove(id: string) {
-    await this.findOne(id);
-    return this.prisma.tourPackage.update({ where: { id }, data: { isActive: false } });
+    const existing = await this.findOne(id);
+    const updated = await this.prisma.tourPackage.update({ where: { id }, data: { isActive: false } });
+    await this.cacheInvalidation.invalidateCatalog(existing.slug);
+    return updated;
   }
 
   // ── Departures ───────────────────────────────────────────────────────────

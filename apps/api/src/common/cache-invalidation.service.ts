@@ -47,5 +47,24 @@ export class CacheInvalidationService {
       await this.invalidateKey(`catalog:${slug}`);
     }
     await this.resetAll();
+
+    // Trigger Next.js static page revalidation
+    try {
+      const webOrigin = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
+      const secret    = process.env.REVALIDATE_SECRET ?? 'yatra-nepal-revalidate-secret';
+      
+      const payload = slug
+        ? { path: `/catalog/${slug}`, secret }
+        : { path: '/catalog', secret };
+
+      await fetch(`${webOrigin}/api/revalidate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }).catch(() => { /* non-critical if web server offline */ });
+      this.logger.log(`Triggered Next.js revalidation for ${slug ? `/catalog/${slug}` : '/catalog'}`);
+    } catch (err) {
+      this.logger.error('Failed to trigger Next.js revalidation', err);
+    }
   }
 }
