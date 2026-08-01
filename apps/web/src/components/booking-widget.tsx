@@ -95,7 +95,7 @@ export default function BookingWidget({
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => onChange(Math.max(min, value - 1))}
             className="w-9 h-9 rounded-none border border-gray-200 text-gray-600 hover:border-[#FF5B00] hover:text-[#FF5B00] font-bold text-lg transition-colors flex items-center justify-center">
-            âˆ’
+            −
           </button>
           <span className="flex-1 text-center font-semibold text-gray-900">{value}</span>
           <button type="button" onClick={() => onChange(Math.min(max, value + 1))}
@@ -110,10 +110,10 @@ export default function BookingWidget({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
 
-      {/* â”€â”€ Current visitor type strip â”€â”€ */}
+      {/* ── Current visitor type strip ── */}
       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
         <div className="flex items-center gap-2">
-          <span className="text-lg">{visitorType === 'nepali' ? 'ðŸ‡³ðŸ‡µ' : 'ðŸŒ'}</span>
+          <span className="text-lg">{visitorType === 'nepali' ? '🇳🇵' : '🌍'}</span>
           <div>
             <p className="text-xs font-bold text-gray-700">
               {visitorType === 'nepali'
@@ -121,7 +121,7 @@ export default function BookingWidget({
                 : countryName ? countryName : 'International Visitor'}
             </p>
             <p className="text-[10px] text-gray-400">
-              {visitorType === 'nepali' ? 'Prices in NPR' : 'Prices in USD Â· includes permits'}
+              {visitorType === 'nepali' ? 'Prices in NPR' : 'Prices in USD · includes permits'}
             </p>
           </div>
         </div>
@@ -134,7 +134,7 @@ export default function BookingWidget({
         </button>
       </div>
 
-      {/* â”€â”€ Price â”€â”€ */}
+      {/* ── Price ── */}
       <div className="pb-4 border-b border-gray-100">
         <p className="text-xs text-gray-400 uppercase font-semibold tracking-wider mb-1">Starting from</p>
 
@@ -149,10 +149,10 @@ export default function BookingWidget({
         )}
       </div>
 
-      {/* â”€â”€ Policy notice for international visitors â”€â”€ */}
+      {/* ── Policy notice for international visitors ── */}
       {isInternational && (
         <div className="bg-amber-50 border border-amber-200 rounded-none p-3 text-xs text-amber-800 space-y-1.5">
-          <p className="font-bold flex items-center gap-1.5"><span>âš ï¸</span> For International Visitors</p>
+          <p className="font-bold flex items-center gap-1.5"><span>⚠️ï¸</span> For International Visitors</p>
           <p className="leading-relaxed">
             As per Nepal's Government Security &amp; Tourism Policy, foreign nationals require a valid{' '}
             <strong>Travel Permit</strong> and <strong>Tourist Visa</strong> for most activities.
@@ -165,7 +165,7 @@ export default function BookingWidget({
         </div>
       )}
 
-      {/* â”€â”€ Hotel inputs â”€â”€ */}
+      {/* ── Hotel inputs ── */}
       {isHotel && (
         <>
           <div className="grid grid-cols-2 gap-2">
@@ -184,11 +184,11 @@ export default function BookingWidget({
             </div>
           </div>
           <Stepper value={guests} min={1} max={20} onChange={setGuests}
-            label={`Guests â€” ${guests} ${guests === 1 ? 'guest' : 'guests'}`} />
+            label={`Guests — ${guests} ${guests === 1 ? 'guest' : 'guests'}`} />
         </>
       )}
 
-      {/* â”€â”€ Tour / Trek / Expedition inputs â”€â”€ */}
+      {/* ── Tour / Trek / Expedition inputs ── */}
       {isTour && (
         <>
           <div>
@@ -198,11 +198,11 @@ export default function BookingWidget({
             <p className="text-[11px] text-gray-400 mt-1">Leave blank if your dates are flexible</p>
           </div>
           <Stepper value={travelers} min={1} max={20} onChange={setTravelers}
-            label={`Travelers â€” ${travelers} ${travelers === 1 ? 'traveler' : 'travelers'}`} />
+            label={`Travelers — ${travelers} ${travelers === 1 ? 'traveler' : 'travelers'}`} />
         </>
       )}
 
-      {/* â”€â”€ Bus inputs â”€â”€ */}
+      {/* ── Bus inputs ── */}
       {isBus && (
         <>
           <div>
@@ -211,11 +211,11 @@ export default function BookingWidget({
               min={t} className={FIELD_CLS} />
           </div>
           <Stepper value={seats} min={1} max={10} onChange={setSeats}
-            label={`Seats â€” ${seats} ${seats === 1 ? 'seat' : 'seats'}`} />
+            label={`Seats — ${seats} ${seats === 1 ? 'seat' : 'seats'}`} />
         </>
       )}
 
-      {/* â”€â”€ Flight inputs â”€â”€ */}
+      {/* ── Flight inputs ── */}
       {isFlight && (
         <>
           <div>
@@ -224,7 +224,7 @@ export default function BookingWidget({
               min={t} className={FIELD_CLS} />
           </div>
           <Stepper value={passengers} min={1} max={9} onChange={setPassengers}
-            label={`Passengers â€” ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'}`} />
+            label={`Passengers — ${passengers} ${passengers === 1 ? 'passenger' : 'passengers'}`} />
         </>
       )}
 
@@ -243,7 +243,7 @@ export default function BookingWidget({
           'Supplier confirmation shown in your bookings',
         ].map((text) => (
           <li key={text} className="flex items-center gap-2 text-xs text-gray-500">
-            <span className="text-green-500 font-bold">âœ“</span>
+            <span className="text-green-500 font-bold">✓</span>
             {text}
           </li>
         ))}

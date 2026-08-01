@@ -11,7 +11,7 @@ import {
 import { formatPrice } from '@/lib/format';
 import ImageManager from './image-manager';
 
-// â”€â”€ Per-service configuration â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Per-service configuration ─────────────────────────────────────────────────
 
 export interface ServiceConfig {
   title: string;
@@ -32,7 +32,7 @@ export interface ServiceConfig {
   extraAction?: { label: string; hrefBase: string };
 }
 
-// â”€â”€ Shared CRUD page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Shared CRUD page ──────────────────────────────────────────────────────────
 
 interface FormState extends CreateProductPayload {
   _hlInput: string;
@@ -182,7 +182,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
 
   return (
     <div className="flex gap-6">
-      {/* â”€â”€ List â”€â”€ */}
+      {/* ── List ── */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -201,7 +201,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
 
         <input
           type="text"
-          placeholder={`Search ${config.title.toLowerCase()}â€¦`}
+          placeholder={`Search ${config.title.toLowerCase()}…`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full max-w-sm mb-5 px-4 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
@@ -218,7 +218,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                 <p className="text-4xl mb-3">{config.icon}</p>
                 <p className="font-medium text-gray-500">No {config.title.toLowerCase()} yet</p>
                 <button onClick={openNew} className="mt-3 text-sm text-[#FF5B00] hover:underline">
-                  Add the first one â†’
+                  Add the first one →
                 </button>
               </div>
             ) : (
@@ -261,8 +261,8 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                                   {config.extraAction.label}
                                 </Link>
                               )}
-                              <Link href={`/catalog/${p.slug}`} target="_blank" className="text-xs text-red-500 hover:underline">View â†—</Link>
-                              <button onClick={() => handleDelete(p.id, p.title)} className="text-xs text-gray-400 hover:text-[#FF5B00] transition-colors">âœ•</button>
+                              <Link href={`/catalog/${p.slug}`} target="_blank" className="text-xs text-red-500 hover:underline">View ↗</Link>
+                              <button onClick={() => handleDelete(p.id, p.title)} className="text-xs text-gray-400 hover:text-[#FF5B00] transition-colors">✕</button>
                             </div>
                           </td>
                         </tr>
@@ -276,7 +276,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
         )}
       </div>
 
-      {/* â”€â”€ Side Panel â”€â”€ */}
+      {/* ── Side Panel ── */}
       {panel !== 'closed' && (
         <div className="w-[400px] shrink-0">
           <div className="bg-white border border-gray-100 rounded-none shadow-sm sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto">
@@ -284,7 +284,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
               <h2 className="font-bold text-gray-900">
                 {panel === 'new' ? `New ${config.title.replace(/s$/, '')}` : 'Edit'}
               </h2>
-              <button onClick={() => setPanel('closed')} className="text-gray-400 hover:text-gray-700 text-xl">Ã—</button>
+              <button onClick={() => setPanel('closed')} className="text-gray-400 hover:text-gray-700 text-xl">×</button>
             </div>
 
             <div className="p-5 space-y-4">
@@ -327,7 +327,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   onChange={(e) => setForm((f) => ({ ...f, supplierId: e.target.value }))}
                   className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 >
-                  <option value="">â€” Select supplier â€”</option>
+                  <option value="">— Select supplier —</option>
                   {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
               </div>
@@ -416,7 +416,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                               : 'bg-white text-gray-600 border-gray-200 hover:border-[#FF5B00]'
                           }`}
                         >
-                          {active ? 'âœ“ ' : ''}{item}
+                          {active ? '✓ ' : ''}{item}
                         </button>
                       );
                     })}
@@ -464,7 +464,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                 onClick={handleSave} disabled={saving}
                 className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-bold py-3 rounded-none transition-colors mt-2"
               >
-                {saving ? 'Savingâ€¦' : panel === 'new' ? `Create ${config.title.replace(/s$/, '')}` : 'Save Changes'}
+                {saving ? 'Saving…' : panel === 'new' ? `Create ${config.title.replace(/s$/, '')}` : 'Save Changes'}
               </button>
 
               {panel === 'edit' && editing && (
@@ -472,7 +472,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   href={`/admin/products/${editing.id}/departures`}
                   className="block text-center text-sm text-blue-600 hover:underline font-medium"
                 >
-                  Manage Availability / Dates â†’
+                  Manage Availability / Dates →
                 </Link>
               )}
             </div>

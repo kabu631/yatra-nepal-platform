@@ -3,7 +3,7 @@ import { cmsApi } from '@/lib/api';
 import CmsPageContent from '@/components/cms-page';
 import GalleryGrid from './gallery-grid';
 
-export const metadata: Metadata = { title: 'Gallery â€” Yatra Nepal' };
+export const metadata: Metadata = { title: 'Gallery — Yatra Nepal' };
 
 export default async function GalleryPage() {
   const page = await cmsApi.getBySlug('gallery').catch(() => null);

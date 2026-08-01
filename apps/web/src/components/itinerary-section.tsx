@@ -16,9 +16,9 @@ interface ItineraryDay {
 }
 
 const MEAL_ICON: Record<string, string> = {
-  Breakfast: 'ðŸ³',
-  Lunch: 'ðŸ±',
-  Dinner: 'ðŸ½ï¸',
+  Breakfast: '🍳',
+  Lunch: '🍱',
+  Dinner: '🍽️',
 };
 
 export default function ItinerarySection({ packageId }: { packageId: string }) {
@@ -62,7 +62,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                 <div className="flex items-center gap-3 text-sm text-gray-400 flex-shrink-0">
                   {day.distance && <span>{day.distance}</span>}
                   {day.elevation && <span>{day.elevation}</span>}
-                  <span className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>â–¼</span>
+                  <span className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>▼</span>
                 </div>
               </button>
 
@@ -77,7 +77,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                         <div className="flex gap-2">
                           {day.meals.map((m) => (
                             <span key={m} className="flex items-center gap-1 bg-orange-50 text-orange-700 px-2 py-0.5 rounded-none text-xs font-medium">
-                              {MEAL_ICON[m] ?? 'ðŸ´'} {m}
+                              {MEAL_ICON[m] ?? '🍴'} {m}
                             </span>
                           ))}
                         </div>
@@ -87,7 +87,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Stay</p>
                         <span className="flex items-center gap-1 text-gray-700 text-xs">
-                          ðŸ  {day.accommodation}
+                          🏠 {day.accommodation}
                         </span>
                       </div>
                     )}

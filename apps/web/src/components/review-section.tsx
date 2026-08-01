@@ -22,7 +22,7 @@ function Stars({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg' }) 
   return (
     <span className={cls} aria-label={`${rating} out of 5 stars`}>
       {[1,2,3,4,5].map((s) => (
-        <span key={s} className={s <= rating ? 'text-yellow-400' : 'text-gray-200'}>â˜…</span>
+        <span key={s} className={s <= rating ? 'text-yellow-400' : 'text-gray-200'}>★</span>
       ))}
     </span>
   );
@@ -157,7 +157,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                     onClick={() => setRating(s)}
                     className={`text-2xl transition-colors ${s <= rating ? 'text-yellow-400' : 'text-gray-300 hover:text-yellow-300'}`}
                   >
-                    â˜…
+                    ★
                   </button>
                 ))}
               </div>
@@ -193,7 +193,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                 disabled={formStatus === 'loading'}
                 className="bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-none text-sm transition-colors"
               >
-                {formStatus === 'loading' ? 'Submittingâ€¦' : 'Submit review'}
+                {formStatus === 'loading' ? 'Submitting…' : 'Submit review'}
               </button>
               <button
                 type="button"
@@ -228,7 +228,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                     onClick={() => setPage(page - 1)}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
                   >
-                    â† Prev
+                    ← Prev
                   </button>
                 )}
                 {page < meta.totalPages && (
@@ -236,7 +236,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                     onClick={() => setPage(page + 1)}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
                   >
-                    Next â†’
+                    Next →
                   </button>
                 )}
               </div>

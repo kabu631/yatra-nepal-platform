@@ -73,7 +73,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
         className="self-end sm:mb-0.5 w-10 h-10 rounded-none border-2 border-gray-200 bg-white hover:border-[#FF5B00] hover:text-[#FF5B00] flex items-center justify-center text-gray-500 font-bold text-lg transition-colors shrink-0"
         title="Swap"
       >
-        â‡„
+        ⇄
       </button>
 
       {/* To */}
