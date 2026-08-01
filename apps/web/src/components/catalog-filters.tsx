@@ -79,23 +79,25 @@ export default function CatalogFilters({
 
   function buildParams(overrides: Record<string, string | undefined> = {}) {
     const params = new URLSearchParams(searchParams.toString());
-    const set = (key: string, val: string | undefined) => {
+    const setOrDelete = (key: string, val: string | undefined) => {
       if (val) params.set(key, val); else params.delete(key);
     };
-    set('category',      overrides.category      ?? currentCategory);
-    set('location',      overrides.location      ?? (currentLocation || undefined));
-    set('minPrice',      overrides.minPrice      ?? (minNpr && minNpr !== '0' ? String(parseInt(minNpr) * 100) : undefined));
-    set('maxPrice',      overrides.maxPrice      ?? (maxNpr && maxNpr !== String(MAX_SLIDER_NPR) ? String(parseInt(maxNpr) * 100) : undefined));
-    set('minDays',       overrides.minDays       ?? currentMinDays);
-    set('maxDays',       overrides.maxDays       ?? currentMaxDays);
-    set('departureFrom', overrides.departureFrom ?? currentDepartureFrom);
-    set('departureTo',   overrides.departureTo   ?? currentDepartureTo);
+
+    setOrDelete('category',      'category' in overrides ? overrides.category : currentCategory);
+    setOrDelete('location',      'location' in overrides ? overrides.location : (currentLocation || undefined));
+    setOrDelete('minPrice',      'minPrice' in overrides ? overrides.minPrice : (minNpr && minNpr !== '0' ? String(parseInt(minNpr) * 100) : undefined));
+    setOrDelete('maxPrice',      'maxPrice' in overrides ? overrides.maxPrice : (maxNpr && maxNpr !== String(MAX_SLIDER_NPR) ? String(parseInt(maxNpr) * 100) : undefined));
+    setOrDelete('minDays',       'minDays' in overrides ? overrides.minDays : currentMinDays);
+    setOrDelete('maxDays',       'maxDays' in overrides ? overrides.maxDays : currentMaxDays);
+    setOrDelete('departureFrom', 'departureFrom' in overrides ? overrides.departureFrom : currentDepartureFrom);
+    setOrDelete('departureTo',   'departureTo' in overrides ? overrides.departureTo : currentDepartureTo);
     params.delete('page');
     return params;
   }
 
   function navigate(overrides: Record<string, string | undefined> = {}) {
-    router.push(`${pathname}?${buildParams(overrides).toString()}`);
+    const p = buildParams(overrides).toString();
+    router.push(`${pathname}${p ? `?${p}` : ''}`);
   }
 
   function applyFilters() { navigate({}); }
@@ -107,7 +109,8 @@ export default function CatalogFilters({
     const params = new URLSearchParams(searchParams.toString());
     ['category','location','minPrice','maxPrice','minDays','maxDays','departureFrom','departureTo','page']
       .forEach((k) => params.delete(k));
-    router.push(`${pathname}?${params.toString()}`);
+    const p = params.toString();
+    router.push(`${pathname}${p ? `?${p}` : ''}`);
   }
 
   const hasActiveFilters = !!(currentCategory || currentLocation || currentMinPrice || currentMaxPrice);
@@ -145,7 +148,7 @@ export default function CatalogFilters({
           <div className="flex flex-col gap-1">
             <button
               onClick={() => navigate({ category: undefined })}
-              className={`text-left text-sm px-3.5 py-2 rounded-none transition-all font-semibold ${
+              className={`text-left text-sm px-3.5 py-2 rounded-none transition-all font-semibold cursor-pointer ${
                 !currentCategory
                   ? 'bg-[#FFF4EE] text-[#FF5B00] font-extrabold border-l-2 border-[#FF5B00]'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-[#19284D]'
@@ -157,7 +160,7 @@ export default function CatalogFilters({
               <button
                 key={cat}
                 onClick={() => navigate({ category: cat })}
-                className={`text-left text-sm px-3.5 py-2 rounded-none transition-all font-semibold ${
+                className={`text-left text-sm px-3.5 py-2 rounded-none transition-all font-semibold cursor-pointer ${
                   currentCategory === cat
                     ? 'bg-[#FFF4EE] text-[#FF5B00] font-extrabold border-l-2 border-[#FF5B00]'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-[#19284D]'
