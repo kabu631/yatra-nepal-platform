@@ -6,13 +6,13 @@ import { adminApi, type AdminBooking, ApiError } from '@/lib/api';
 import { formatPrice, formatDate } from '@/lib/format';
 
 const STATUS_STYLES: Record<string, string> = {
-  PENDING:            'bg-yellow-100 text-yellow-800',
-  HELD:               'bg-orange-100 text-orange-800',
-  CONFIRMED:          'bg-green-100  text-green-800',
-  COMPLETED:          'bg-blue-100   text-blue-800',
-  CANCELLED:          'bg-gray-100   text-gray-500',
-  REFUNDED:           'bg-purple-100 text-purple-800',
-  FAILED_AFTER_PAYMENT:'bg-red-100   text-red-700',
+  PENDING:            'bg-amber-100 text-amber-900 border-amber-300',
+  HELD:               'bg-orange-100 text-orange-900 border-orange-300',
+  CONFIRMED:          'bg-emerald-100 text-emerald-900 border-emerald-300',
+  COMPLETED:          'bg-blue-100 text-blue-900 border-blue-300',
+  CANCELLED:          'bg-slate-100 text-slate-600 border-slate-300',
+  REFUNDED:           'bg-purple-100 text-purple-900 border-purple-300',
+  FAILED_AFTER_PAYMENT:'bg-red-100 text-red-900 border-red-300',
 };
 
 const STATUS_FILTERS = ['ALL', 'PENDING', 'HELD', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'REFUNDED'];
@@ -41,7 +41,6 @@ export default function AdminBookingsPage() {
     try {
       await fn();
       optimistic?.();
-      // Reload fresh list
       const fresh = await adminApi.getBookings(token);
       setBookings(fresh);
     } catch (e) {
@@ -79,47 +78,53 @@ export default function AdminBookingsPage() {
 
   if (loading) return (
     <div className="flex justify-center py-16">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
     </div>
   );
 
   return (
-    <>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Bookings</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{bookings.length} total</p>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
+            Bookings Ledger
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[#19284D] tracking-tight">
+            All Traveler Bookings
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">{bookings.length} total bookings recorded</p>
         </div>
+
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search customer or tour…"
-          className="px-3 py-2 text-sm border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500 w-full sm:w-64"
+          placeholder="Search customer, email or tour…"
+          className="px-4 py-2.5 text-xs font-semibold border border-slate-300 rounded-none focus:outline-none focus:border-[#FF5B00] bg-white w-full sm:w-72"
         />
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm">
+        <div className="px-4 py-3 bg-red-50 border border-red-300 rounded-none text-red-800 text-xs font-bold">
           {error}
         </div>
       )}
 
       {/* Status filters */}
-      <div className="flex flex-wrap gap-2 mb-5">
+      <div className="flex flex-wrap gap-1.5">
         {STATUS_FILTERS.map((s) => (
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`px-3 py-2 rounded-none text-[11px] font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
               filter === s
-                ? 'bg-red-600 text-white'
-                : 'bg-white border border-gray-200 text-gray-600 hover:border-red-300 hover:text-red-600'
+                ? 'bg-[#FF5B00] text-white shadow-xs'
+                : 'bg-white border border-slate-200 text-slate-700 hover:border-[#19284D] hover:text-[#19284D]'
             }`}
           >
             {s}
             {s !== 'ALL' && (
-              <span className="ml-1.5 opacity-70">
+              <span className="ml-1.5 opacity-80 bg-slate-100 text-[#19284D] px-1 py-0.2 border border-slate-200">
                 {bookings.filter((b) => b.status === s).length}
               </span>
             )}
@@ -127,63 +132,63 @@ export default function AdminBookingsPage() {
         ))}
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-none shadow-xs border border-slate-200 overflow-hidden">
         {filtered.length === 0 ? (
-          <p className="text-sm text-gray-500 text-center py-16">No bookings found.</p>
+          <p className="text-sm text-slate-500 text-center py-16 font-medium">No bookings match the specified criteria.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-100">
-                  <th className="text-left px-4 py-3 font-medium">Customer</th>
-                  <th className="text-left px-4 py-3 font-medium">Tour / Package</th>
-                  <th className="text-left px-4 py-3 font-medium">Departure</th>
-                  <th className="text-center px-4 py-3 font-medium">Pax</th>
-                  <th className="text-right px-4 py-3 font-medium">Total</th>
-                  <th className="text-right px-4 py-3 font-medium">Commission</th>
-                  <th className="text-left px-4 py-3 font-medium">Status</th>
-                  <th className="text-left px-4 py-3 font-medium">Actions</th>
+                <tr className="bg-[#19284D] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th className="text-left px-5 py-3">Customer</th>
+                  <th className="text-left px-5 py-3">Tour / Package</th>
+                  <th className="text-left px-5 py-3">Departure Date</th>
+                  <th className="text-center px-5 py-3">Pax</th>
+                  <th className="text-right px-5 py-3">Total</th>
+                  <th className="text-right px-5 py-3">Commission</th>
+                  <th className="text-left px-5 py-3">Status</th>
+                  <th className="text-left px-5 py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-slate-100">
                 {filtered.map((b) => {
                   const busy = actionId === b.id;
                   const cancellable = ['PENDING', 'CONFIRMED', 'HELD'].includes(b.status);
                   const deletable   = ['CANCELLED', 'REFUNDED', 'FAILED_AFTER_PAYMENT', 'COMPLETED'].includes(b.status);
 
                   return (
-                    <tr key={b.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-gray-900">{b.user.fullName}</p>
-                        <p className="text-xs text-gray-400">{b.user.email}</p>
+                    <tr key={b.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-5 py-3.5">
+                        <p className="font-bold text-[#19284D]">{b.user.fullName}</p>
+                        <p className="text-xs text-slate-400">{b.user.email}</p>
                       </td>
-                      <td className="px-4 py-3 max-w-[180px]">
-                        <p className="font-medium text-gray-800 truncate">{b.package.title}</p>
-                        <p className="text-xs text-gray-400">{b.package.location}</p>
+                      <td className="px-5 py-3.5 max-w-[200px]">
+                        <p className="font-medium text-slate-800 truncate">{b.package.title}</p>
+                        <p className="text-xs text-slate-400">{b.package.location}</p>
                       </td>
-                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap text-xs font-semibold">
                         {formatDate(b.departure.startDate)}
                       </td>
-                      <td className="px-4 py-3 text-center text-gray-700">{b.numberOfTravelers}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-gray-900 whitespace-nowrap">
+                      <td className="px-5 py-3.5 text-center font-bold text-[#19284D]">{b.numberOfTravelers}</td>
+                      <td className="px-5 py-3.5 text-right font-heading font-extrabold text-[#19284D] whitespace-nowrap">
                         {formatPrice(b.totalAmount, b.totalCurrency)}
                       </td>
-                      <td className="px-4 py-3 text-right text-gray-600 whitespace-nowrap">
-                        <p>{formatPrice(b.commissionAmount, b.totalCurrency)}</p>
-                        <p className="text-xs text-gray-400">{b.commissionPercent}%</p>
+                      <td className="px-5 py-3.5 text-right text-slate-600 whitespace-nowrap text-xs">
+                        <p className="font-bold text-[#FF5B00]">{formatPrice(b.commissionAmount, b.totalCurrency)}</p>
+                        <p className="text-[10px] text-slate-400">{b.commissionPercent}% margin</p>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_STYLES[b.status] ?? 'bg-gray-100 text-gray-500'}`}>
+                      <td className="px-5 py-3.5 whitespace-nowrap">
+                        <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-none border ${STATUS_STYLES[b.status] ?? 'bg-slate-100 text-slate-600 border-slate-300'}`}>
                           {b.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-5 py-3.5">
                         <div className="flex flex-wrap gap-1.5">
                           {b.status === 'PENDING' && (
                             <button
                               onClick={() => handleConfirm(b.id)}
                               disabled={busy}
-                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 transition-colors"
+                              className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-none bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 transition-colors cursor-pointer"
                             >
                               {busy ? '…' : 'Confirm'}
                             </button>
@@ -192,7 +197,7 @@ export default function AdminBookingsPage() {
                             <button
                               onClick={() => handleComplete(b.id)}
                               disabled={busy}
-                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 transition-colors"
+                              className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-none bg-[#19284D] hover:bg-slate-800 text-white disabled:opacity-50 transition-colors cursor-pointer"
                             >
                               {busy ? '…' : 'Complete'}
                             </button>
@@ -201,7 +206,7 @@ export default function AdminBookingsPage() {
                             <button
                               onClick={() => handleCancel(b.id, b.user.fullName)}
                               disabled={busy}
-                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 disabled:opacity-50 transition-colors"
+                              className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-none bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 disabled:opacity-50 transition-colors cursor-pointer"
                             >
                               {busy ? '…' : 'Cancel'}
                             </button>
@@ -210,7 +215,7 @@ export default function AdminBookingsPage() {
                             <button
                               onClick={() => handleDelete(b.id, b.user.fullName)}
                               disabled={busy}
-                              className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 disabled:opacity-50 transition-colors"
+                              className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1.5 rounded-none bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 disabled:opacity-50 transition-colors cursor-pointer"
                             >
                               {busy ? '…' : 'Delete'}
                             </button>
@@ -225,6 +230,7 @@ export default function AdminBookingsPage() {
           </div>
         )}
       </div>
-    </>
+    </div>
   );
 }
+

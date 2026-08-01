@@ -21,17 +21,23 @@ interface DashStats {
 }
 
 const STATUS_PILL: Record<string, string> = {
-  PENDING:   'bg-amber-100  text-amber-700',
-  CONFIRMED: 'bg-green-100  text-green-700',
-  COMPLETED: 'bg-blue-100   text-blue-700',
-  CANCELLED: 'bg-gray-100   text-gray-500',
-  HELD:      'bg-orange-100 text-orange-700',
+  PENDING:   'bg-amber-100 text-amber-800 border-amber-300',
+  CONFIRMED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  COMPLETED: 'bg-blue-100 text-blue-800 border-blue-300',
+  CANCELLED: 'bg-slate-100 text-slate-600 border-slate-300',
+  HELD:      'bg-orange-100 text-orange-800 border-orange-300',
 };
 
-const CAT_ICON: Record<string, string> = {
-  TREKKING: '🥾', EXPEDITION: '⛰️', ADVENTURE: '🧗',
-  TOUR_PACKAGE: '🗺️', TOUR_TRAVEL: '🚌', SPIRITUAL_CULTURAL: '🛕',
-  HOTEL: '🏨', BUS: '🚍', FLIGHT: '✈️',
+const CATEGORY_BADGE: Record<string, string> = {
+  TREKKING: 'Trek',
+  EXPEDITION: 'Expedition',
+  ADVENTURE: 'Adventure',
+  TOUR_PACKAGE: 'Tour',
+  TOUR_TRAVEL: 'Bus',
+  SPIRITUAL_CULTURAL: 'Spiritual',
+  HOTEL: 'Hotel',
+  BUS: 'Bus',
+  FLIGHT: 'Flight',
 };
 
 export default function AdminDashboard() {
@@ -53,48 +59,62 @@ export default function AdminDashboard() {
 
   if (loading) return (
     <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
     </div>
   );
 
-  if (error) return <p className="text-red-600 py-8">{error}</p>;
+  if (error) return <p className="text-red-600 font-bold py-8">{error}</p>;
   if (!stats) return null;
 
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-1">Platform overview — all time</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
+            Executive Overview
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[#19284D] tracking-tight">
+            Dashboard &amp; Analytics
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">Platform performance overview — lifetime metrics</p>
+        </div>
       </div>
 
       {/* Revenue row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-gradient-to-br from-red-600 to-red-700 text-white rounded-2xl p-5 shadow-md">
-          <p className="text-red-200 text-xs font-semibold uppercase tracking-wider mb-1">Total Revenue</p>
-          <p className="text-3xl font-extrabold">{formatPrice(stats.revenue, 'NPR')}</p>
-          <p className="text-red-200 text-xs mt-1">Confirmed + Completed bookings</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="bg-[#FF5B00] text-white rounded-none p-6 shadow-md border border-[#e05000] relative overflow-hidden">
+          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-none pointer-events-none rotate-12" />
+          <p className="text-white/80 text-xs font-extrabold uppercase tracking-widest mb-1">Total Revenue</p>
+          <p className="text-3xl sm:text-4xl font-heading font-extrabold tracking-tight mb-1">
+            {formatPrice(stats.revenue, 'NPR')}
+          </p>
+          <p className="text-white/90 text-xs font-medium">Confirmed &amp; completed bookings snapshot</p>
         </div>
-        <div className="bg-gradient-to-br from-purple-600 to-purple-700 text-white rounded-2xl p-5 shadow-md">
-          <p className="text-purple-200 text-xs font-semibold uppercase tracking-wider mb-1">Commission Earned</p>
-          <p className="text-3xl font-extrabold">{formatPrice(stats.commission, 'NPR')}</p>
-          <p className="text-purple-200 text-xs mt-1">Platform fee on confirmed bookings</p>
+
+        <div className="bg-[#19284D] text-white rounded-none p-6 shadow-md border border-slate-800 relative overflow-hidden">
+          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-[#FF5B00]/10 rounded-none pointer-events-none rotate-12" />
+          <p className="text-[#FF5B00] text-xs font-extrabold uppercase tracking-widest mb-1">Commission Earned</p>
+          <p className="text-3xl sm:text-4xl font-heading font-extrabold tracking-tight mb-1">
+            {formatPrice(stats.commission, 'NPR')}
+          </p>
+          <p className="text-slate-300 text-xs font-medium">Platform commission margin collected</p>
         </div>
       </div>
 
       {/* Booking status row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Total Bookings', value: stats.bookings.total,     color: 'bg-blue-50  border-blue-200  text-blue-700',   href: '/admin/bookings' },
-          { label: 'Pending',        value: stats.bookings.pending,    color: 'bg-amber-50 border-amber-200 text-amber-700',  href: '/admin/bookings' },
-          { label: 'Confirmed',      value: stats.bookings.confirmed,  color: 'bg-green-50 border-green-200 text-green-700',  href: '/admin/bookings' },
-          { label: 'Completed',      value: stats.bookings.completed,  color: 'bg-gray-50  border-gray-200  text-gray-700',   href: '/admin/bookings' },
+          { label: 'Total Bookings', value: stats.bookings.total,     color: 'bg-white border-slate-200 text-[#19284D]', href: '/admin/bookings' },
+          { label: 'Pending',        value: stats.bookings.pending,    color: 'bg-amber-50/60 border-amber-200 text-amber-900', href: '/admin/bookings' },
+          { label: 'Confirmed',      value: stats.bookings.confirmed,  color: 'bg-emerald-50/60 border-emerald-200 text-emerald-900', href: '/admin/bookings' },
+          { label: 'Completed',      value: stats.bookings.completed,  color: 'bg-blue-50/60 border-blue-200 text-blue-900', href: '/admin/bookings' },
         ].map(({ label, value, color, href }) => (
           <Link key={label} href={href}
-            className={`rounded-2xl border p-4 hover:shadow-sm transition-shadow ${color}`}
+            className={`rounded-none border p-5 shadow-xs hover:border-[#FF5B00] transition-colors ${color}`}
           >
-            <p className="text-xs font-medium opacity-70 mb-1">{label}</p>
-            <p className="text-2xl font-bold">{value}</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">{label}</p>
+            <p className="text-2xl sm:text-3xl font-heading font-extrabold text-[#19284D]">{value}</p>
           </Link>
         ))}
       </div>
@@ -102,68 +122,122 @@ export default function AdminDashboard() {
       {/* Services + Platform row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Service counts */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-          <h2 className="font-bold text-gray-900 mb-4">Services</h2>
+        <div className="bg-white border border-slate-200 rounded-none shadow-xs p-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+            <h2 className="font-heading font-bold text-[#19284D] uppercase text-xs tracking-wider">Catalog Services</h2>
+            <span className="text-xs font-extrabold text-[#FF5B00] bg-[#FFF4EE] px-2.5 py-1 rounded-none border border-[#FF5B00]/20">
+              {stats.products.total} Total Listings
+            </span>
+          </div>
+
           <div className="space-y-3">
             {[
-              { label: 'Tours & Treks',  value: stats.products.tours,  icon: '🏔', href: '/admin/tours' },
-              { label: 'Hotels',         value: stats.products.hotels, icon: '🏨', href: '/admin/hotels' },
-              { label: 'Bus Routes',     value: stats.products.buses,  icon: '🚍', href: '/admin/buses' },
+              {
+                label: 'Tours & Treks',
+                value: stats.products.tours,
+                href: '/admin/tours',
+                icon: (
+                  <svg className="w-5 h-5 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                  </svg>
+                ),
+              },
+              {
+                label: 'Hotels',
+                value: stats.products.hotels,
+                href: '/admin/hotels',
+                icon: (
+                  <svg className="w-5 h-5 text-[#19284D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                ),
+              },
+              {
+                label: 'Bus Routes',
+                value: stats.products.buses,
+                href: '/admin/buses',
+                icon: (
+                  <svg className="w-5 h-5 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h8m-8 4h8m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                ),
+              },
             ].map(({ label, value, icon, href }) => (
               <Link key={label} href={href}
-                className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 transition-colors group"
+                className="flex items-center justify-between p-3.5 rounded-none bg-slate-50 border border-slate-100 hover:border-[#FF5B00]/40 transition-colors group"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xl">{icon}</span>
-                  <span className="font-medium text-gray-800 text-sm">{label}</span>
+                  <div className="w-9 h-9 bg-white border border-slate-200 rounded-none flex items-center justify-center shrink-0">
+                    {icon}
+                  </div>
+                  <span className="font-bold text-[#19284D] text-sm">{label}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-gray-900">{value}</span>
-                  <span className="text-gray-300 group-hover:text-gray-500 text-xs transition-colors">→</span>
+                  <span className="text-lg font-heading font-extrabold text-[#19284D]">{value}</span>
+                  <span className="text-slate-400 group-hover:text-[#FF5B00] text-xs transition-colors">→</span>
                 </div>
               </Link>
             ))}
-            <div className="border-t border-gray-50 pt-3 flex items-center justify-between px-3">
-              <span className="text-sm text-gray-500">All listings</span>
-              <span className="font-bold text-gray-800">{stats.products.total}</span>
-            </div>
           </div>
         </div>
 
         {/* Quick actions */}
-        <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5">
-          <h2 className="font-bold text-gray-900 mb-4">Platform</h2>
-          <div className="space-y-3">
+        <div className="bg-white border border-slate-200 rounded-none shadow-xs p-6">
+          <div className="border-b border-slate-100 pb-4 mb-4">
+            <h2 className="font-heading font-bold text-[#19284D] uppercase text-xs tracking-wider">Platform &amp; Stakeholders</h2>
+          </div>
+
+          <div className="space-y-3 mb-6">
             {[
-              { label: 'Registered Users', value: stats.users,     icon: '👥', href: '/admin/users' },
-              { label: 'Active Suppliers', value: stats.suppliers, icon: '🏢', href: '/admin/suppliers' },
+              {
+                label: 'Registered Travelers',
+                value: stats.users,
+                href: '/admin/users',
+                icon: (
+                  <svg className="w-5 h-5 text-[#19284D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 43a8 8 0 100-16 8 8 0 000 16zM6 20a6 6 0 1112 0 6 6 0 01-12 0zm24 0a6 6 0 1112 0 6 6 0 01-12 0z" />
+                  </svg>
+                ),
+              },
+              {
+                label: 'Active Operators & Suppliers',
+                value: stats.suppliers,
+                href: '/admin/suppliers',
+                icon: (
+                  <svg className="w-5 h-5 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                  </svg>
+                ),
+              },
             ].map(({ label, value, icon, href }) => (
               <Link key={label} href={href}
-                className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 transition-colors group"
+                className="flex items-center justify-between p-3.5 rounded-none bg-slate-50 border border-slate-100 hover:border-[#FF5B00]/40 transition-colors group"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xl">{icon}</span>
-                  <span className="font-medium text-gray-800 text-sm">{label}</span>
+                  <div className="w-9 h-9 bg-white border border-slate-200 rounded-none flex items-center justify-center shrink-0">
+                    {icon}
+                  </div>
+                  <span className="font-bold text-[#19284D] text-sm">{label}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xl font-bold text-gray-900">{value}</span>
-                  <span className="text-gray-300 group-hover:text-gray-500 text-xs transition-colors">→</span>
+                  <span className="text-lg font-heading font-extrabold text-[#19284D]">{value}</span>
+                  <span className="text-slate-400 group-hover:text-[#FF5B00] text-xs transition-colors">→</span>
                 </div>
               </Link>
             ))}
           </div>
 
-          <div className="border-t border-gray-100 mt-4 pt-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Quick Actions</h3>
-            <div className="grid grid-cols-2 gap-2">
+          <div className="border-t border-slate-100 pt-4">
+            <h3 className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-3">Quick Management Actions</h3>
+            <div className="grid grid-cols-2 gap-2.5">
               {[
-                { label: '+ Add Tour',    href: '/admin/tours' },
-                { label: '+ Add Hotel',   href: '/admin/hotels' },
-                { label: '+ Add Bus',     href: '/admin/buses' },
-                { label: 'Edit Pages',    href: '/admin/cms' },
+                { label: '+ Add Tour Package', href: '/admin/tours' },
+                { label: '+ Add Hotel Listing', href: '/admin/hotels' },
+                { label: '+ Add Bus Departure', href: '/admin/buses' },
+                { label: 'Manage Pages',        href: '/admin/cms' },
               ].map(({ label, href }) => (
                 <Link key={label} href={href}
-                  className="text-xs font-semibold text-center bg-gray-50 hover:bg-red-50 hover:text-red-600 text-gray-600 px-3 py-2 rounded-lg transition-colors border border-gray-100 hover:border-red-200"
+                  className="text-xs font-extrabold text-center bg-[#19284D] hover:bg-[#FF5B00] text-white px-3 py-2.5 rounded-none transition-colors uppercase tracking-wider shadow-xs"
                 >
                   {label}
                 </Link>
@@ -174,48 +248,56 @@ export default function AdminDashboard() {
       </div>
 
       {/* Recent bookings */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h2 className="font-bold text-gray-900">Recent Bookings</h2>
-          <Link href="/admin/bookings" className="text-sm text-red-600 hover:underline font-medium">
-            View all →
+      <div className="bg-white rounded-none shadow-xs border border-slate-200 overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+          <div>
+            <h2 className="font-heading font-bold text-[#19284D] text-base">Recent Traveler Bookings</h2>
+            <p className="text-xs text-slate-500">Live transaction stream</p>
+          </div>
+          <Link href="/admin/bookings" className="text-xs font-extrabold text-[#FF5B00] hover:underline uppercase tracking-wider">
+            View All Bookings →
           </Link>
         </div>
 
         {stats.recentBookings.length === 0 ? (
-          <p className="text-sm text-gray-400 text-center py-12">No bookings yet.</p>
+          <p className="text-sm text-slate-400 text-center py-12">No bookings recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm border-collapse">
               <thead>
-                <tr className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider">
-                  <th className="text-left px-5 py-3 font-medium">Customer</th>
-                  <th className="text-left px-5 py-3 font-medium">Product</th>
-                  <th className="text-left px-5 py-3 font-medium hidden sm:table-cell">Date</th>
-                  <th className="text-right px-5 py-3 font-medium">Amount</th>
-                  <th className="text-left px-5 py-3 font-medium">Status</th>
+                <tr className="bg-[#19284D] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th className="text-left px-6 py-3">Traveler</th>
+                  <th className="text-left px-6 py-3">Service / Package</th>
+                  <th className="text-left px-6 py-3 hidden sm:table-cell">Departure Date</th>
+                  <th className="text-right px-6 py-3">Total Amount</th>
+                  <th className="text-left px-6 py-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <tbody className="divide-y divide-slate-100">
                 {stats.recentBookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-5 py-3">
-                      <p className="font-medium text-gray-900 truncate max-w-[140px]">{b.user.fullName}</p>
-                      <p className="text-xs text-gray-400 truncate max-w-[140px]">{b.user.email}</p>
+                  <tr key={b.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-6 py-4">
+                      <p className="font-bold text-[#19284D] truncate max-w-[160px]">{b.user.fullName}</p>
+                      <p className="text-xs text-slate-400 truncate max-w-[160px]">{b.user.email}</p>
                     </td>
-                    <td className="px-5 py-3">
-                      <p className="text-gray-800 truncate max-w-[180px]">
-                        {CAT_ICON[b.productCategory] ?? '🌏'} {b.productTitle}
-                      </p>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 bg-[#F5F7FA] text-[#19284D] border border-slate-200 shrink-0">
+                          {CATEGORY_BADGE[b.productCategory] ?? 'Package'}
+                        </span>
+                        <p className="text-slate-800 font-medium truncate max-w-[200px]">
+                          {b.productTitle}
+                        </p>
+                      </div>
                     </td>
-                    <td className="px-5 py-3 text-gray-500 hidden sm:table-cell whitespace-nowrap">
+                    <td className="px-6 py-4 text-slate-600 hidden sm:table-cell whitespace-nowrap text-xs font-semibold">
                       {formatDate(b.startDate)}
                     </td>
-                    <td className="px-5 py-3 text-right font-semibold text-gray-900 whitespace-nowrap">
+                    <td className="px-6 py-4 text-right font-heading font-extrabold text-[#19284D] whitespace-nowrap">
                       {formatPrice(b.totalAmount, b.totalCurrency)}
                     </td>
-                    <td className="px-5 py-3">
-                      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_PILL[b.status] ?? 'bg-gray-100 text-gray-500'}`}>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-none border ${STATUS_PILL[b.status] ?? 'bg-slate-100 text-slate-600 border-slate-300'}`}>
                         {b.status}
                       </span>
                     </td>
@@ -229,3 +311,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

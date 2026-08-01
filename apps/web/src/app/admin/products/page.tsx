@@ -11,15 +11,15 @@ import {
 import { formatPrice } from '@/lib/format';
 
 const CATEGORIES = [
-  { value: 'TOUR_PACKAGE',       label: 'Tour Package',       emoji: '🗺️' },
-  { value: 'TREKKING',           label: 'Trekking',           emoji: '🥾' },
-  { value: 'EXPEDITION',         label: 'Expedition',         emoji: '⛰️' },
-  { value: 'ADVENTURE',          label: 'Adventure',          emoji: '🧗' },
-  { value: 'SPIRITUAL_CULTURAL', label: 'Spiritual & Cultural', emoji: '🛕' },
-  { value: 'TOUR_TRAVEL',        label: 'Tour & Travel',      emoji: '🚌' },
-  { value: 'HOTEL',              label: 'Hotel',              emoji: '🏨' },
-  { value: 'FLIGHT',             label: 'Flight',             emoji: '✈️' },
-  { value: 'BUS',                label: 'Bus',                emoji: '🚍' },
+  { value: 'TOUR_PACKAGE',       label: 'Tour Package',       tag: 'Tour' },
+  { value: 'TREKKING',           label: 'Trekking',           tag: 'Trek' },
+  { value: 'EXPEDITION',         label: 'Expedition',         tag: 'Expedition' },
+  { value: 'ADVENTURE',          label: 'Adventure',          tag: 'Adventure' },
+  { value: 'SPIRITUAL_CULTURAL', label: 'Spiritual & Cultural', tag: 'Spiritual' },
+  { value: 'TOUR_TRAVEL',        label: 'Tour & Travel',      tag: 'Bus' },
+  { value: 'HOTEL',              label: 'Hotel',              tag: 'Hotel' },
+  { value: 'FLIGHT',             label: 'Flight',             tag: 'Flight' },
+  { value: 'BUS',                label: 'Bus',                tag: 'Bus' },
 ];
 
 const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.value, c]));
@@ -152,110 +152,118 @@ export default function AdminProductsPage() {
     <div className="flex gap-6">
       {/* ── Main list ── */}
       <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5 mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Products</h1>
-            <p className="text-sm text-gray-500 mt-0.5">{products.length} listings across all categories</p>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              Catalog Management
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[#19284D] tracking-tight">
+              All Products &amp; Services
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">{products.length} active tour, flight, bus &amp; hotel listings</p>
           </div>
+
           <button
             onClick={openNew}
-            className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors flex items-center gap-2"
+            className="bg-[#FF5B00] hover:bg-[#e05000] text-white text-xs font-extrabold px-5 py-3 rounded-none transition-colors uppercase tracking-wider shadow-xs cursor-pointer flex items-center justify-center gap-2"
           >
-            <span className="text-lg leading-none">+</span> New Product
+            <span className="text-base font-bold leading-none">+</span> Create New Product
           </button>
         </div>
 
         {/* Filters */}
-        <div className="flex gap-3 mb-4 flex-wrap">
+        <div className="flex gap-3 mb-5 flex-wrap">
           <input
             type="text"
             placeholder="Search by title or location…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-[180px] max-w-xs px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+            className="flex-1 min-w-[200px] max-w-xs px-4 py-2.5 border border-slate-300 rounded-none text-xs font-semibold focus:outline-none focus:border-[#FF5B00] bg-white"
           />
           <select
             value={catFilter}
             onChange={(e) => setCatFilter(e.target.value)}
-            className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+            className="border border-slate-300 rounded-none px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider bg-white text-[#19284D] focus:outline-none focus:border-[#FF5B00]"
           >
             <option value="ALL">All Categories</option>
             {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>{c.emoji} {c.label}</option>
+              <option key={c.value} value={c.value}>{c.label}</option>
             ))}
           </select>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
           </div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-none shadow-xs border border-slate-200 overflow-hidden">
             {visible.length === 0 ? (
-              <div className="text-center py-16 text-gray-400">
-                <p className="text-3xl mb-3">🏔</p>
-                <p className="font-medium">No products found</p>
-                <button onClick={openNew} className="mt-3 text-sm text-red-600 hover:underline">
-                  Add the first one
+              <div className="text-center py-16 text-slate-400">
+                <p className="font-heading font-bold text-lg text-[#19284D] mb-1">No products found</p>
+                <p className="text-xs text-slate-500 mb-4">Try adjusting your search criteria or category filter.</p>
+                <button onClick={openNew} className="text-xs font-extrabold text-[#FF5B00] hover:underline uppercase tracking-wider cursor-pointer">
+                  + Add First Product
                 </button>
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm border-collapse">
                   <thead>
-                    <tr className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-100">
-                      <th className="text-left px-4 py-3 font-medium">Product</th>
-                      <th className="text-left px-4 py-3 font-medium">Category</th>
-                      <th className="text-left px-4 py-3 font-medium">Location</th>
-                      <th className="text-center px-4 py-3 font-medium">Days</th>
-                      <th className="text-right px-4 py-3 font-medium">Price</th>
-                      <th className="text-left px-4 py-3 font-medium">Supplier</th>
-                      <th className="px-4 py-3 font-medium text-center">Deps.</th>
-                      <th className="px-4 py-3" />
+                    <tr className="bg-[#19284D] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                      <th className="text-left px-5 py-3">Product Title</th>
+                      <th className="text-left px-5 py-3">Category</th>
+                      <th className="text-left px-5 py-3">Location</th>
+                      <th className="text-center px-5 py-3">Days</th>
+                      <th className="text-right px-5 py-3">Price</th>
+                      <th className="text-left px-5 py-3">Supplier</th>
+                      <th className="px-5 py-3 text-center">Departures</th>
+                      <th className="px-5 py-3" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <tbody className="divide-y divide-slate-100">
                     {visible.map((p) => {
                       const cat = CATEGORY_MAP[p.category];
                       return (
-                        <tr key={p.id} className="hover:bg-gray-50 transition-colors">
-                          <td className="px-4 py-3 max-w-[200px]">
-                            <p className="font-medium text-gray-900 truncate">{p.title}</p>
-                            <p className="text-xs text-gray-400 font-mono">{p.slug}</p>
+                        <tr key={p.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-5 py-3.5 max-w-[220px]">
+                            <p className="font-bold text-[#19284D] truncate">{p.title}</p>
+                            <p className="text-[11px] text-slate-400 font-mono truncate">{p.slug}</p>
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-gray-600">
-                            {cat?.emoji ?? '🌏'} {cat?.label ?? p.category}
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 bg-[#F5F7FA] text-[#19284D] border border-slate-200">
+                              {cat?.tag ?? p.category}
+                            </span>
                           </td>
-                          <td className="px-4 py-3 text-gray-600 max-w-[120px] truncate">{p.location}</td>
-                          <td className="px-4 py-3 text-center text-gray-700">{p.durationDays}</td>
-                          <td className="px-4 py-3 text-right font-semibold text-gray-900 whitespace-nowrap">
+                          <td className="px-5 py-3.5 text-slate-600 max-w-[140px] truncate text-xs">{p.location}</td>
+                          <td className="px-5 py-3.5 text-center font-bold text-[#19284D] text-xs">{p.durationDays}</td>
+                          <td className="px-5 py-3.5 text-right font-heading font-extrabold text-[#19284D] whitespace-nowrap">
                             {formatPrice(p.priceAmount, p.priceCurrency)}
                           </td>
-                          <td className="px-4 py-3 text-gray-600 whitespace-nowrap max-w-[120px] truncate">
+                          <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap max-w-[140px] truncate text-xs">
                             {p.supplier.name}
                           </td>
-                          <td className="px-4 py-3 text-center text-gray-500 text-xs">
+                          <td className="px-5 py-3.5 text-center font-bold text-slate-600 text-xs">
                             {p.departures?.length ?? 0}
                           </td>
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2 justify-end">
+                          <td className="px-5 py-3.5">
+                            <div className="flex items-center gap-2.5 justify-end">
                               <button
                                 onClick={() => openEdit(p)}
-                                className="text-xs text-blue-600 hover:underline font-medium"
+                                className="text-xs font-extrabold text-[#19284D] hover:text-[#FF5B00] uppercase tracking-wider cursor-pointer"
                               >
                                 Edit
                               </button>
                               <Link
                                 href={`/catalog/${p.slug}`}
                                 target="_blank"
-                                className="text-xs text-red-500 hover:underline"
+                                className="text-xs font-extrabold text-[#FF5B00] hover:underline uppercase tracking-wider"
                               >
                                 View ↗
                               </Link>
                               <button
                                 onClick={() => handleDelete(p.id, p.title)}
-                                className="text-xs text-gray-400 hover:text-red-600 transition-colors"
+                                className="text-xs text-slate-400 hover:text-red-600 transition-colors font-bold cursor-pointer"
                               >
                                 ✕
                               </button>
@@ -274,55 +282,55 @@ export default function AdminProductsPage() {
 
       {/* ── Side Panel ── */}
       {panel !== 'closed' && (
-        <div className="w-[420px] shrink-0">
-          <div className="bg-white border border-gray-100 rounded-2xl shadow-sm sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h2 className="font-bold text-gray-900">
-                {panel === 'new' ? 'New Product' : `Edit: ${editing?.title ?? ''}`}
+        <div className="w-[440px] shrink-0">
+          <div className="bg-white border border-slate-200 rounded-none shadow-md sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-[#19284D] text-white">
+              <h2 className="font-heading font-bold text-sm uppercase tracking-wider text-white">
+                {panel === 'new' ? 'Create New Product' : `Edit: ${editing?.title ?? ''}`}
               </h2>
-              <button onClick={() => setPanel('closed')} className="text-gray-400 hover:text-gray-700 text-xl leading-none">×</button>
+              <button onClick={() => setPanel('closed')} className="text-slate-300 hover:text-white text-lg font-bold cursor-pointer">✕</button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="p-6 space-y-4">
               {formErr && (
-                <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg">
+                <div className="bg-red-50 border border-red-300 text-red-800 text-xs font-bold px-3.5 py-2.5 rounded-none">
                   {formErr}
                 </div>
               )}
 
               {/* Category */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Category *</label>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Category *</label>
                 <select
                   value={form.category}
                   onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold bg-white text-[#19284D] focus:outline-none focus:border-[#FF5B00]"
                 >
                   {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>{c.emoji} {c.label}</option>
+                    <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
                 </select>
               </div>
 
               {/* Title */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Title *</label>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Title *</label>
                 <input
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="e.g. Everest Base Camp Trek"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  placeholder="e.g. Everest Base Camp Luxury Trek"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF5B00]"
                 />
               </div>
 
               {/* Supplier */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Supplier *</label>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Supplier / Operator *</label>
                 <select
                   value={form.supplierId}
                   onChange={(e) => setForm((f) => ({ ...f, supplierId: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold bg-white text-[#19284D] focus:outline-none focus:border-[#FF5B00]"
                 >
                   <option value="">— Select supplier —</option>
                   {suppliers.map((s) => (
@@ -333,156 +341,154 @@ export default function AdminProductsPage() {
 
               {/* Location */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Location *</label>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Location *</label>
                 <input
                   type="text"
                   value={form.location}
                   onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-                  placeholder="e.g. Kathmandu to EBC"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  placeholder="e.g. Solukhumbu, Everest Region"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#FF5B00]"
                 />
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Description *</label>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Description *</label>
                 <textarea
                   rows={4}
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  placeholder="Full description of the product…"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+                  placeholder="Comprehensive description of the tour or service…"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs focus:outline-none focus:border-[#FF5B00] resize-none"
                 />
               </div>
 
               {/* Duration + Group Size */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Duration (days) *</label>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Duration (days) *</label>
                   <input
                     type="number" min={1}
                     value={form.durationDays}
                     onChange={(e) => setForm((f) => ({ ...f, durationDays: Number(e.target.value) }))}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[#FF5B00]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Max Group Size *</label>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">Max Group Size *</label>
                   <input
                     type="number" min={1}
                     value={form.maxGroupSize}
                     onChange={(e) => setForm((f) => ({ ...f, maxGroupSize: Number(e.target.value) }))}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[#FF5B00]"
                   />
                 </div>
               </div>
 
               {/* Price */}
-              <div className="space-y-2">
+              <div className="space-y-3 border-t border-b border-slate-100 py-3">
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">🇳🇵 Nepali Price (paisa) *</label>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Nepali Price (paisa) *</label>
                     <input
                       type="number" min={0}
                       value={form.priceAmount}
                       onChange={(e) => setForm((f) => ({ ...f, priceAmount: Number(e.target.value) }))}
-                      placeholder="e.g. 450000 = NPR 4,500"
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                      placeholder="450000 = NPR 4,500"
+                      className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[#FF5B00]"
                     />
                   </div>
                   <div className="flex items-end">
-                    <div className="w-full border border-gray-100 rounded-xl px-3 py-2 text-sm text-gray-400 bg-gray-50">NPR</div>
+                    <div className="w-full border border-slate-200 rounded-none px-3.5 py-2 text-xs font-bold text-slate-500 bg-slate-50">NPR</div>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 mb-1">🌍 International Price (cents)</label>
+                    <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1">Intl. Price (cents)</label>
                     <input
                       type="number" min={0}
                       value={(form as any).foreignPriceAmount ?? ''}
                       onChange={(e) => setForm((f) => ({ ...f, foreignPriceAmount: e.target.value ? Number(e.target.value) : undefined } as any))}
-                      placeholder="e.g. 45000 = USD 450"
-                      className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                      placeholder="45000 = USD 450"
+                      className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[#FF5B00]"
                     />
                   </div>
                   <div className="flex items-end">
-                    <div className="w-full border border-gray-100 rounded-xl px-3 py-2 text-sm text-gray-400 bg-gray-50">USD</div>
+                    <div className="w-full border border-slate-200 rounded-none px-3.5 py-2 text-xs font-bold text-slate-500 bg-slate-50">USD</div>
                   </div>
                 </div>
-                <p className="text-[11px] text-gray-400">Leave International Price blank to show &ldquo;Contact us&rdquo; to foreign visitors.</p>
               </div>
 
               {/* Permit Fee */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Permit Fee per day (paisa) <span className="font-normal text-gray-400">(optional — e.g. 300000 = NPR 3,000/day)</span>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">
+                  Permit Fee / day (paisa)
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <input
                     type="number" min={0}
                     value={form.permitFeePerDayAmount ?? ''}
                     onChange={(e) => setForm((f) => ({ ...f, permitFeePerDayAmount: e.target.value ? Number(e.target.value) : undefined }))}
-                    placeholder="e.g. 300000 = NPR 3,000"
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    placeholder="300000 = NPR 3,000"
+                    className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[#FF5B00]"
                   />
-                  <div className="flex items-center border border-gray-100 rounded-xl px-3 py-2 text-sm text-gray-400 bg-gray-50">NPR / person / day</div>
+                  <div className="flex items-center border border-slate-200 rounded-none px-3.5 py-2 text-[11px] font-bold text-slate-500 bg-slate-50">NPR / person / day</div>
                 </div>
-                <p className="text-[11px] text-gray-400 mt-1">Added automatically to NPR bookings based on the departure date range. Leave blank if no permit is required.</p>
               </div>
 
               {/* Commission */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Commission % <span className="font-normal text-gray-400">(overrides supplier default)</span>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">
+                  Commission % Override
                 </label>
                 <input
                   type="number" min={0} max={100} step={0.5}
                   value={form.commissionPercent ?? ''}
                   onChange={(e) => setForm((f) => ({ ...f, commissionPercent: e.target.value ? Number(e.target.value) : undefined }))}
-                  placeholder="Leave blank to use supplier default"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  placeholder="Leave blank for supplier default"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-[#FF5B00]"
                 />
               </div>
 
               {/* Highlights */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Highlights <span className="font-normal text-gray-400">(one per line)</span>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">
+                  Highlights <span className="font-normal text-slate-400 lowercase">(one line each)</span>
                 </label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={hlInput}
                   onChange={(e) => setHlInput(e.target.value)}
-                  placeholder={"Views of Everest\nKhumbu icefall crossing\nTeahouse accommodation"}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none font-mono"
+                  placeholder={"Panoramas of Everest\nSherpa heritage guided tour\nLuxury teahouses"}
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs focus:outline-none focus:border-[#FF5B00] resize-none font-mono"
                 />
               </div>
 
               {/* Images */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Image URLs <span className="font-normal text-gray-400">(one per line)</span>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">
+                  Image URLs <span className="font-normal text-slate-400 lowercase">(one line each)</span>
                 </label>
                 <textarea
                   rows={3}
                   value={imgInput}
                   onChange={(e) => setImgInput(e.target.value)}
-                  placeholder="https://example.com/image1.jpg"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none font-mono"
+                  placeholder="https://example.com/tour-image.jpg"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs focus:outline-none focus:border-[#FF5B00] resize-none font-mono"
                 />
               </div>
 
               {/* Custom slug */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  URL Slug <span className="font-normal text-gray-400">(auto-generated if blank)</span>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1">
+                  URL Slug <span className="font-normal text-slate-400 lowercase">(auto-generated if empty)</span>
                 </label>
                 <input
                   type="text"
                   value={form.slug ?? ''}
                   onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value || undefined }))}
                   placeholder="everest-base-camp-trek"
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 font-mono"
+                  className="w-full border border-slate-300 rounded-none px-3.5 py-2 text-xs font-mono focus:outline-none focus:border-[#FF5B00]"
                 />
               </div>
 
@@ -490,15 +496,15 @@ export default function AdminProductsPage() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors mt-2"
+                className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-extrabold text-xs uppercase tracking-wider py-3.5 rounded-none transition-colors mt-2 shadow-xs cursor-pointer"
               >
-                {saving ? 'Saving…' : panel === 'new' ? 'Create Product' : 'Save Changes'}
+                {saving ? 'Saving Product…' : panel === 'new' ? 'Create Product' : 'Save Product Changes'}
               </button>
 
               {panel === 'edit' && editing && (
                 <Link
                   href={`/admin/products/${editing.id}/departures`}
-                  className="block text-center text-sm text-blue-600 hover:underline font-medium mt-1"
+                  className="block text-center text-xs font-extrabold text-[#19284D] hover:text-[#FF5B00] uppercase tracking-wider mt-2"
                 >
                   Manage Departure Dates →
                 </Link>
@@ -510,3 +516,4 @@ export default function AdminProductsPage() {
     </div>
   );
 }
+
