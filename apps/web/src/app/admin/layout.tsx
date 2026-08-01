@@ -227,16 +227,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <Link
         key={item.href}
         href={item.href}
-        className={`relative flex items-center gap-3 px-3.5 py-2 rounded-none text-xs font-semibold transition-all whitespace-nowrap ${
+        className={`relative flex items-center gap-3 px-4 py-2.5 rounded-none text-sm font-bold transition-all whitespace-nowrap ${
           active
             ? 'bg-[#FF5B00] text-white shadow-xs'
             : 'text-slate-300 hover:bg-[#14203E] hover:text-white'
         }`}
       >
-        <IconComp className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+        <IconComp className={`w-5 h-5 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
         <span>{item.label}</span>
         {badge > 0 && (
-          <span className="ml-auto text-[10px] font-extrabold bg-[#FF5B00] text-white rounded-none min-w-[18px] h-[18px] flex items-center justify-center px-1 border border-white/20">
+          <span className="ml-auto text-xs font-extrabold bg-[#FF5B00] text-white rounded-none min-w-[20px] h-[20px] flex items-center justify-center px-1 border border-white/20">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
@@ -249,7 +249,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* ── Mobile horizontal nav (in document flow — sharp 90° geometry) ── */}
       <div className="md:hidden bg-[#19284D] shrink-0 overflow-x-auto border-b border-slate-800">
-        <div className="flex gap-1 px-3 py-2 min-w-max">
+        <div className="flex gap-1.5 px-3 py-2.5 min-w-max">
           {NAV_FLAT.map((item) => {
             const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
             const badge  = item.href === '/admin/contact' && unreadMessages > 0 ? unreadMessages : 0;
@@ -258,14 +258,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex items-center gap-2 px-3 py-1.5 rounded-none text-xs font-semibold shrink-0 transition-colors ${
+                className={`relative flex items-center gap-2 px-3.5 py-2 rounded-none text-xs font-bold shrink-0 transition-colors ${
                   active ? 'bg-[#FF5B00] text-white' : 'text-slate-300 hover:bg-[#14203E] hover:text-white'
                 }`}
               >
-                <IconComp className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+                <IconComp className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                 <span>{item.label}</span>
                 {badge > 0 && (
-                  <span className="ml-1 text-[9px] font-extrabold bg-[#FF5B00] text-white rounded-none px-1">
+                  <span className="ml-1 text-[10px] font-extrabold bg-[#FF5B00] text-white rounded-none px-1.5 py-0.5">
                     {badge > 9 ? '9+' : badge}
                   </span>
                 )}
@@ -276,23 +276,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* ── Desktop sidebar — TripTurbo Navy & Sunset Orange ── */}
-      <aside className="hidden md:flex w-60 shrink-0 bg-[#19284D] text-slate-300 flex-col border-r border-slate-800/80 shadow-md">
-        <div className="px-4 py-4 border-b border-slate-800/80 bg-[#14203E] flex items-center gap-3">
-          <div className="w-8 h-8 bg-[#FF5B00] text-white flex items-center justify-center font-extrabold text-sm rounded-none shrink-0 shadow-xs">
+      <aside className="hidden md:flex w-64 shrink-0 bg-[#19284D] text-slate-300 flex-col border-r border-slate-800/80 shadow-md">
+        <div className="px-4 py-4.5 border-b border-slate-800/80 bg-[#14203E] flex items-center gap-3">
+          <div className="w-9 h-9 bg-[#FF5B00] text-white flex items-center justify-center font-extrabold text-base rounded-none shrink-0 shadow-xs">
             YN
           </div>
           <div className="overflow-hidden">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5B00]">Admin Control</p>
-            <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-[#FF5B00]">Admin Control</p>
+            <p className="text-sm font-extrabold text-white truncate">{user.fullName}</p>
           </div>
         </div>
-        <nav className="p-3 space-y-4 flex-1 overflow-y-auto">
+        <nav className="p-3.5 space-y-5 flex-1 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3.5 mb-1.5">
+              <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400 px-4 mb-2">
                 {group.label}
               </p>
-              <div className="space-y-0.5">
+              <div className="space-y-1">
                 {group.items.map(renderNavItem)}
               </div>
             </div>
