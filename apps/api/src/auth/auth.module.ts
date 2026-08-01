@@ -13,7 +13,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService): JwtModuleOptions => {
-        const expiresIn = config.get<string>('JWT_EXPIRES_IN', '7d') as NonNullable<
+        const expiresIn = config.get<string>('JWT_EXPIRES_IN', '30d') as NonNullable<
           JwtModuleOptions['signOptions']
         >['expiresIn'];
 
