@@ -140,7 +140,7 @@ export default function Header() {
                 </div>
                 <button
                   onClick={logout}
-                  className="text-xs bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 px-4 py-2.5 font-bold transition-colors cursor-pointer"
+                  className="text-xs bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-[#FF5B00] px-4 py-2.5 font-bold transition-colors cursor-pointer"
                 >
                   Sign out
                 </button>
@@ -221,7 +221,7 @@ export default function Header() {
                   logout();
                   setMobileOpen(false);
                 }}
-                className="text-left text-rose-600 font-bold py-1"
+                className="text-left text-[#FF5B00] font-bold py-1"
               >
                 Sign out
               </button>

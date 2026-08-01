@@ -52,7 +52,7 @@ export default function WishlistPage() {
 
   if (authLoading || loading) return (
     <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
     </div>
   );
 
@@ -67,7 +67,7 @@ export default function WishlistPage() {
         <div className="text-center py-16">
           <p className="text-5xl mb-4">♡</p>
           <p className="text-gray-500 mb-6">Browse tours and tap the heart to save them here.</p>
-          <Link href="/catalog" className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-none transition-colors text-sm">
+          <Link href="/catalog" className="bg-[#FF5B00] hover:bg-[#e05000] text-white font-semibold px-6 py-3 rounded-none transition-colors text-sm">
             Explore packages
           </Link>
         </div>
@@ -87,7 +87,7 @@ export default function WishlistPage() {
                   )}
                 </div>
                 <div className="p-4">
-                  <p className="font-semibold text-gray-900 group-hover:text-red-600 transition-colors line-clamp-2 leading-snug mb-1">
+                  <p className="font-semibold text-gray-900 group-hover:text-[#FF5B00] transition-colors line-clamp-2 leading-snug mb-1">
                     {pkg.title}
                   </p>
                   <p className="text-xs text-gray-500 flex items-center gap-1 mb-3">
@@ -102,7 +102,7 @@ export default function WishlistPage() {
               <div className="px-4 pb-4">
                 <button
                   onClick={() => remove(pkg.id)}
-                  className="w-full text-xs text-red-500 hover:text-red-700 font-medium py-1.5 hover:bg-red-50 rounded-lg transition-colors"
+                  className="w-full text-xs text-red-500 hover:text-[#e05000] font-medium py-1.5 hover:bg-[#FFF4EE] rounded-lg transition-colors"
                 >
                   ♥ Remove from saved
                 </button>

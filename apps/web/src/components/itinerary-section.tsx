@@ -35,7 +35,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
 
   if (loading) return (
     <div className="flex justify-center py-8">
-      <div className="w-6 h-6 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+      <div className="w-6 h-6 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
     </div>
   );
 
@@ -54,7 +54,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                 onClick={() => setOpenDay(isOpen ? null : day.dayNumber)}
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex-shrink-0 w-8 h-8 rounded-none bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                  <span className="flex-shrink-0 w-8 h-8 rounded-none bg-[#FF5B00] text-white text-xs font-bold flex items-center justify-center">
                     {day.dayNumber}
                   </span>
                   <span className="font-semibold text-gray-900">{day.title}</span>

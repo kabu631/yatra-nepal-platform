@@ -58,7 +58,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
             value={from}
             onChange={(e) => setFrom(e.target.value)}
             placeholder={mode === 'flight' ? 'Departure city / code' : 'Departure city'}
-            className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors"
+            className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-[#FF5B00] bg-white transition-colors"
           />
           <datalist id={`${mode}-from-cities`}>
             {cities.map((c) => <option key={c} value={c} />)}
@@ -70,7 +70,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
       <button
         type="button"
         onClick={swap}
-        className="self-end sm:mb-0.5 w-10 h-10 rounded-none border-2 border-gray-200 bg-white hover:border-red-400 hover:text-red-600 flex items-center justify-center text-gray-500 font-bold text-lg transition-colors shrink-0"
+        className="self-end sm:mb-0.5 w-10 h-10 rounded-none border-2 border-gray-200 bg-white hover:border-[#FF5B00] hover:text-[#FF5B00] flex items-center justify-center text-gray-500 font-bold text-lg transition-colors shrink-0"
         title="Swap"
       >
         â‡„
@@ -84,7 +84,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
           value={to}
           onChange={(e) => setTo(e.target.value)}
           placeholder={mode === 'flight' ? 'Arrival city / code' : 'Arrival city'}
-          className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors"
+          className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-[#FF5B00] bg-white transition-colors"
         />
         <datalist id={`${mode}-to-cities`}>
           {cities.map((c) => <option key={c} value={c} />)}
@@ -101,13 +101,13 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
           value={date}
           onChange={(e) => setDate(e.target.value)}
           min={today}
-          className="w-full px-4 py-3 text-sm font-medium text-gray-800 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors"
+          className="w-full px-4 py-3 text-sm font-medium text-gray-800 border-2 border-gray-200 rounded-none focus:outline-none focus:border-[#FF5B00] bg-white transition-colors"
         />
       </div>
 
       <button
         type="submit"
-        className="shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-none transition-colors text-sm sm:self-end"
+        className="shrink-0 bg-[#FF5B00] hover:bg-[#e05000] text-white font-bold px-8 py-3 rounded-none transition-colors text-sm sm:self-end"
       >
         Search {mode === 'flight' ? 'Flights' : 'Buses'}
       </button>

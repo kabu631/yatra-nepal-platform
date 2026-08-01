@@ -47,9 +47,9 @@ function ResetPasswordInner() {
   if (!token) {
     return (
       <div className="text-center space-y-3">
-        <p className="text-red-600 font-medium">Missing reset token.</p>
+        <p className="text-[#FF5B00] font-medium">Missing reset token.</p>
         <p className="text-sm text-gray-500">Please use the link from your email.</p>
-        <Link href="/forgot-password" className="text-sm text-red-600 hover:underline">
+        <Link href="/forgot-password" className="text-sm text-[#FF5B00] hover:underline">
           Request a new reset link
         </Link>
       </div>
@@ -67,7 +67,7 @@ function ResetPasswordInner() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
           {status === 'error' && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+            <div className="bg-[#FFF4EE] border border-[#FF5B00]/30 text-red-700 text-sm px-4 py-3 rounded-lg">
               {message}
             </div>
           )}
@@ -81,7 +81,7 @@ function ResetPasswordInner() {
               required
               minLength={8}
               placeholder="At least 8 characters"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
             />
           </div>
 
@@ -94,14 +94,14 @@ function ResetPasswordInner() {
               required
               minLength={8}
               placeholder="Repeat your new password"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
             />
           </div>
 
           <button
             type="submit"
             disabled={status === 'loading'}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
+            className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
           >
             {status === 'loading' ? 'Saving…' : 'Set new password'}
           </button>
@@ -116,7 +116,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="text-2xl font-extrabold text-red-600 tracking-tight">Yatra Nepal</Link>
+          <Link href="/" className="text-2xl font-extrabold text-[#FF5B00] tracking-tight">Yatra Nepal</Link>
           <h1 className="mt-4 text-xl font-bold text-gray-900">Set a new password</h1>
           <p className="mt-1 text-sm text-gray-500">Choose a strong password you haven&apos;t used before.</p>
         </div>

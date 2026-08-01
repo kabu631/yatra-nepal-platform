@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 const POPULAR = ['Pokhara', 'Kathmandu', 'Chitwan', 'Lumbini', 'Nagarkot', 'Bandipur', 'Mustang'];
 
-const INPUT = 'w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors';
+const INPUT = 'w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-[#FF5B00] bg-white transition-colors';
 const LABEL = 'block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5';
 
 interface Props {
@@ -93,7 +93,7 @@ export default function HotelSearchForm({ defaultLocation, defaultCheckin, defau
 
       <button
         type="submit"
-        className="shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-none transition-colors text-sm sm:self-end"
+        className="shrink-0 bg-[#FF5B00] hover:bg-[#e05000] text-white font-bold px-8 py-3 rounded-none transition-colors text-sm sm:self-end"
       >
         Search Hotels
       </button>

@@ -83,7 +83,7 @@ export default function NationalityModal() {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
         <div className="bg-white rounded-none shadow-2xl w-full max-w-md p-8 text-center">
-          <div className="w-14 h-14 bg-red-600 rounded-none mx-auto mb-5 flex items-center justify-center">
+          <div className="w-14 h-14 bg-[#FF5B00] rounded-none mx-auto mb-5 flex items-center justify-center">
             <span className="text-2xl">🏔️</span>
           </div>
           <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Welcome to Yatra Nepal</h2>
@@ -94,11 +94,11 @@ export default function NationalityModal() {
           <div className="grid grid-cols-2 gap-4">
             <button
               onClick={chooseNepali}
-              className="group flex flex-col items-center gap-3 p-6 rounded-none border-2 border-gray-100 hover:border-red-500 hover:bg-red-50 transition-all"
+              className="group flex flex-col items-center gap-3 p-6 rounded-none border-2 border-gray-100 hover:border-[#FF5B00] hover:bg-[#FFF4EE] transition-all"
             >
               <span className="text-4xl">🇳🇵</span>
               <div>
-                <p className="font-bold text-gray-900 text-sm group-hover:text-red-700">Nepali National</p>
+                <p className="font-bold text-gray-900 text-sm group-hover:text-[#e05000]">Nepali National</p>
                 <p className="text-xs text-gray-400 mt-0.5">Prices in NPR</p>
               </div>
             </button>
@@ -165,7 +165,7 @@ export default function NationalityModal() {
               <option value="Other">Other (not listed)</option>
             </optgroup>
           </select>
-          {countryError && <p className="text-red-600 text-xs mt-1.5 font-medium">{countryError}</p>}
+          {countryError && <p className="text-[#FF5B00] text-xs mt-1.5 font-medium">{countryError}</p>}
         </div>
 
         {/* Government policy notice */}

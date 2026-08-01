@@ -639,8 +639,8 @@ function BookingNewInner() {
     return (
       <PageShell>
         <div className="text-center py-20">
-          <p className="text-red-600 font-medium">{pageError}</p>
-          <Link href="/catalog" className="mt-4 inline-block text-sm text-red-600 hover:underline">← Back to catalog</Link>
+          <p className="text-[#FF5B00] font-medium">{pageError}</p>
+          <Link href="/catalog" className="mt-4 inline-block text-sm text-[#FF5B00] hover:underline">← Back to catalog</Link>
         </div>
       </PageShell>
     );
@@ -669,7 +669,7 @@ function BookingNewInner() {
     return (
       <PageShell>
         <div className="max-w-2xl mx-auto">
-          <Link href={`/catalog/${product.slug}`} className="text-xs text-red-600 hover:underline mb-4 block">
+          <Link href={`/catalog/${product.slug}`} className="text-xs text-[#FF5B00] hover:underline mb-4 block">
             ← Back to {product.title}
           </Link>
 
@@ -702,15 +702,15 @@ function BookingNewInner() {
                         isFull
                           ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
                           : isMatch
-                          ? 'border-red-400 bg-red-50 hover:border-red-500'
-                          : 'border-gray-200 bg-white hover:border-red-300 hover:bg-red-50/50'
+                          ? 'border-[#FF5B00] bg-[#FFF4EE] hover:border-[#FF5B00]'
+                          : 'border-gray-200 bg-white hover:border-[#FF5B00]/50 hover:bg-[#FFF4EE]/50'
                       }`}
                     >
                       <div>
                         <p className="font-semibold text-gray-900 text-sm">
                           {formatDate(dep.startDate)}
                           {isMatch && !isFull && (
-                            <span className="ml-2 text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-none">Closest match</span>
+                            <span className="ml-2 text-xs font-bold text-[#FF5B00] bg-red-100 px-2 py-0.5 rounded-none">Closest match</span>
                           )}
                         </p>
                         <p className="text-xs text-gray-500 mt-0.5">to {formatDate(dep.endDate)}</p>
@@ -768,7 +768,7 @@ function BookingNewInner() {
               </button>
               <button
                 onClick={() => handleFakeVerify(false)}
-                className="flex-1 bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-none transition-colors"
+                className="flex-1 bg-[#FFF4EE]0 hover:bg-[#FF5B00] text-white font-semibold py-3 rounded-none transition-colors"
               >
                 ❌ Payment failed
               </button>
@@ -819,7 +819,7 @@ function BookingNewInner() {
           <h2 className="text-lg font-bold text-gray-900 mb-3">Choose payment method</h2>
           <div className="space-y-2 mb-6">
             {PROVIDERS.map((p) => (
-              <label key={p.id} className={`flex items-center gap-3 p-4 rounded-none border-2 cursor-pointer transition-colors ${provider === p.id ? 'border-red-500 bg-red-50' : 'border-gray-200 hover:border-gray-300'}`}>
+              <label key={p.id} className={`flex items-center gap-3 p-4 rounded-none border-2 cursor-pointer transition-colors ${provider === p.id ? 'border-[#FF5B00] bg-[#FFF4EE]' : 'border-gray-200 hover:border-gray-300'}`}>
                 <input
                   type="radio"
                   name="provider"
@@ -838,7 +838,7 @@ function BookingNewInner() {
           </div>
 
           {formError && (
-            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div className="mb-4 px-4 py-3 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-lg text-red-700 text-sm">
               {formError}
             </div>
           )}
@@ -846,7 +846,7 @@ function BookingNewInner() {
           <button
             onClick={handlePay}
             disabled={submitting}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-none transition-colors"
+            className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold py-3.5 rounded-none transition-colors"
           >
             {submitting ? 'Initiating payment…' : `Pay with ${PROVIDERS.find(p => p.id === provider)?.label}`}
           </button>
@@ -861,7 +861,7 @@ function BookingNewInner() {
       <div className="max-w-2xl mx-auto">
         {/* Trip summary */}
         <div className="bg-white rounded-none shadow-sm border border-gray-100 p-5 mb-6">
-          <Link href={`/catalog/${product.slug}`} className="text-xs text-red-600 hover:underline mb-2 block">
+          <Link href={`/catalog/${product.slug}`} className="text-xs text-[#FF5B00] hover:underline mb-2 block">
             ← {product.title}
           </Link>
           <div className="flex flex-wrap gap-4 text-sm text-gray-700">
@@ -880,7 +880,7 @@ function BookingNewInner() {
           <h1 className="text-xl font-bold text-gray-900 mb-5">Complete your booking</h1>
 
           {formError && (
-            <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div className="mb-4 px-4 py-3 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-lg text-red-700 text-sm">
               {formError}
             </div>
           )}
@@ -945,8 +945,8 @@ function BookingNewInner() {
                                   statusA === 'occupied'
                                     ? 'bg-gray-200 border-gray-200 text-gray-400 cursor-not-allowed'
                                     : selectedSeats.includes(seatA)
-                                    ? 'bg-red-600 border-red-600 text-white shadow-md'
-                                    : 'bg-white border-gray-300 text-gray-600 hover:border-red-500 hover:text-red-500'
+                                    ? 'bg-[#FF5B00] border-[#FF5B00] text-white shadow-md'
+                                    : 'bg-white border-gray-300 text-gray-600 hover:border-[#FF5B00] hover:text-red-500'
                                 }`}
                               >
                                 {seatA}
@@ -959,8 +959,8 @@ function BookingNewInner() {
                                   statusB === 'occupied'
                                     ? 'bg-gray-200 border-gray-200 text-gray-400 cursor-not-allowed'
                                     : selectedSeats.includes(seatB)
-                                    ? 'bg-red-600 border-red-600 text-white shadow-md'
-                                    : 'bg-white border-gray-300 text-gray-600 hover:border-red-500 hover:text-red-500'
+                                    ? 'bg-[#FF5B00] border-[#FF5B00] text-white shadow-md'
+                                    : 'bg-white border-gray-300 text-gray-600 hover:border-[#FF5B00] hover:text-red-500'
                                 }`}
                               >
                                 {seatB}
@@ -972,7 +972,7 @@ function BookingNewInner() {
                       
                       <div className="flex gap-4 justify-center mt-6 pt-4 border-t border-gray-200 text-xs text-gray-500">
                         <span className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-white border border-gray-300 inline-block"></span> Available</span>
-                        <span className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-red-600 inline-block"></span> Selected</span>
+                        <span className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-[#FF5B00] inline-block"></span> Selected</span>
                         <span className="flex items-center gap-1.5"><span className="w-3.5 h-3.5 rounded bg-gray-200 inline-block"></span> Booked</span>
                       </div>
                     </div>
@@ -985,7 +985,7 @@ function BookingNewInner() {
                     <select
                       value={boardingPoint}
                       onChange={(e) => setBoardingPoint(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                     >
                       <option value="Kalanki">Kalanki (Kathmandu)</option>
                       <option value="Gongabu Bus Park">Gongabu Bus Park (Kathmandu)</option>
@@ -997,7 +997,7 @@ function BookingNewInner() {
                     <select
                       value={dropoffPoint}
                       onChange={(e) => setDropoffPoint(e.target.value)}
-                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                     >
                       <option value="Lakeside Pokhara">Lakeside (Pokhara)</option>
                       <option value="Pokhara Bus Park">Tourist Bus Park (Pokhara)</option>
@@ -1020,7 +1020,7 @@ function BookingNewInner() {
                       onChange={(e) => { setHotelCheckIn(e.target.value); if (hotelCheckOut && hotelCheckOut <= e.target.value) setHotelCheckOut(''); }}
                       min={today}
                       required
-                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                     />
                   </div>
                   <div>
@@ -1031,7 +1031,7 @@ function BookingNewInner() {
                       onChange={(e) => setHotelCheckOut(e.target.value)}
                       min={nextDay(hotelCheckIn)}
                       required
-                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                      className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                     />
                   </div>
                 </div>
@@ -1050,7 +1050,7 @@ function BookingNewInner() {
                         }}
                         placeholder={`Guest ${i + 1} Full Name`}
                         required
-                        className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                        className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                       />
                     </div>
                   ))}
@@ -1069,7 +1069,7 @@ function BookingNewInner() {
                       onClick={() => setFlightInternational(false)}
                       className={`text-xs font-bold pb-1.5 transition-all relative cursor-pointer outline-none ${
                         !flightInternational
-                          ? 'text-red-600 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-red-600'
+                          ? 'text-[#FF5B00] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF5B00]'
                           : 'text-gray-500 hover:text-gray-700'
                       }`}
                     >
@@ -1080,7 +1080,7 @@ function BookingNewInner() {
                       onClick={() => setFlightInternational(true)}
                       className={`text-xs font-bold pb-1.5 transition-all relative cursor-pointer outline-none ${
                         flightInternational
-                          ? 'text-red-600 after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-red-600'
+                          ? 'text-[#FF5B00] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF5B00]'
                           : 'text-gray-500 hover:text-gray-700'
                       }`}
                     >
@@ -1090,12 +1090,12 @@ function BookingNewInner() {
                 </div>
 
                 {flightInternational && (
-                  <div className="flex items-center gap-3 bg-red-50/55 border border-red-100/50 rounded-none px-4 py-2.5 text-left w-fit">
+                  <div className="flex items-center gap-3 bg-[#FFF4EE]/55 border border-[#FF5B00]/20/50 rounded-none px-4 py-2.5 text-left w-fit">
                     <label className="text-sm font-semibold text-gray-700">Cabin Class:</label>
                     <select
                       value={flightCabin}
                       onChange={(e) => setFlightCabin(e.target.value)}
-                      className="text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-red-500 cursor-pointer"
+                      className="text-xs font-semibold text-gray-600 bg-white border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#FF5B00] cursor-pointer"
                     >
                       <option value="economy">Economy Class</option>
                       <option value="premium">Premium Class</option>
@@ -1122,7 +1122,7 @@ function BookingNewInner() {
                             }}
                             required
                             placeholder="As in ID"
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                           />
                         </div>
                         <div>
@@ -1134,7 +1134,7 @@ function BookingNewInner() {
                               next[i] = { ...next[i], gender: e.target.value as any };
                               setPassengers(next);
                             }}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                           >
                             <option value="male">Male</option>
                             <option value="female">Female</option>
@@ -1153,7 +1153,7 @@ function BookingNewInner() {
                             }}
                             max={today}
                             required
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                           />
                         </div>
                       </div>
@@ -1170,7 +1170,7 @@ function BookingNewInner() {
                                 setPassengers(next);
                               }}
                               required
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                             />
                           </div>
                           <div>
@@ -1185,7 +1185,7 @@ function BookingNewInner() {
                               }}
                               min={today}
                               required
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                             />
                           </div>
                           <div>
@@ -1200,7 +1200,7 @@ function BookingNewInner() {
                               }}
                               required
                               placeholder="e.g. Nepalese"
-                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                             />
                           </div>
                         </div>
@@ -1246,7 +1246,7 @@ function BookingNewInner() {
 
                     return (
                       <div key={addon.id}
-                        className={`rounded-none border-2 transition-all ${isChecked ? 'border-red-400 bg-red-50/30 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}
+                        className={`rounded-none border-2 transition-all ${isChecked ? 'border-[#FF5B00] bg-[#FFF4EE]/30 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}
                       >
                         {/* Card header — always visible */}
                         <label htmlFor={`addon-${addon.id}`}
@@ -1298,7 +1298,7 @@ function BookingNewInner() {
                         </label>
 
                         {isChecked && (
-                          <div className="border-t border-dashed border-red-200 mx-4 pb-4 pt-3 space-y-4">
+                          <div className="border-t border-dashed border-[#FF5B00]/30 mx-4 pb-4 pt-3 space-y-4">
                             {/* Date / Departure selection */}
                             {addon.departures && addon.departures.length > 0 ? (
                               <div>
@@ -1306,7 +1306,7 @@ function BookingNewInner() {
                                 <select
                                   value={state.departureId}
                                   onChange={(e) => handleAddonDepartureChange(addon.id, e.target.value)}
-                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                                 >
                                   {addon.departures.map((d: any) => (
                                     <option key={d.id} value={d.id}>
@@ -1334,7 +1334,7 @@ function BookingNewInner() {
                                       }))}
                                       min={today}
                                       required
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                                     />
                                   </div>
                                   <div>
@@ -1348,7 +1348,7 @@ function BookingNewInner() {
                                       }))}
                                       min={nextDay(state.checkIn || '')}
                                       required
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                                     />
                                   </div>
                                 </div>
@@ -1371,7 +1371,7 @@ function BookingNewInner() {
                                       }}
                                       placeholder={`Guest ${i + 1} Full Name`}
                                       required
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                                     />
                                   ))}
                                 </div>
@@ -1389,7 +1389,7 @@ function BookingNewInner() {
                                         ...prev,
                                         [addon.id]: { ...prev[addon.id], boardingPoint: e.target.value }
                                       }))}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                                     >
                                       <option value="Kalanki">Kalanki (Kathmandu)</option>
                                       <option value="Gongabu Bus Park">Gongabu Bus Park (Kathmandu)</option>
@@ -1404,7 +1404,7 @@ function BookingNewInner() {
                                         ...prev,
                                         [addon.id]: { ...prev[addon.id], dropoffPoint: e.target.value }
                                       }))}
-                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-red-500 text-gray-800"
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00] text-gray-800"
                                     >
                                       <option value="Lakeside Pokhara">Lakeside (Pokhara)</option>
                                       <option value="Pokhara Bus Park">Tourist Bus Park (Pokhara)</option>
@@ -1443,8 +1443,8 @@ function BookingNewInner() {
                                                   statusA === 'occupied'
                                                     ? 'bg-gray-200 border-gray-200 text-gray-400 cursor-not-allowed'
                                                     : state.selectedSeats?.includes(seatA)
-                                                    ? 'bg-red-600 border-red-600 text-white shadow-sm'
-                                                    : 'bg-white border-gray-300 text-gray-600 hover:border-red-500 hover:text-red-500'
+                                                    ? 'bg-[#FF5B00] border-[#FF5B00] text-white shadow-sm'
+                                                    : 'bg-white border-gray-300 text-gray-600 hover:border-[#FF5B00] hover:text-red-500'
                                                 }`}
                                               >
                                                 {seatA}
@@ -1457,8 +1457,8 @@ function BookingNewInner() {
                                                   statusB === 'occupied'
                                                     ? 'bg-gray-200 border-gray-200 text-gray-400 cursor-not-allowed'
                                                     : state.selectedSeats?.includes(seatB)
-                                                    ? 'bg-red-600 border-red-600 text-white shadow-sm'
-                                                    : 'bg-white border-gray-300 text-gray-600 hover:border-red-500 hover:text-red-500'
+                                                    ? 'bg-[#FF5B00] border-[#FF5B00] text-white shadow-sm'
+                                                    : 'bg-white border-gray-300 text-gray-600 hover:border-[#FF5B00] hover:text-red-500'
                                                 }`}
                                               >
                                                 {seatB}
@@ -1529,7 +1529,7 @@ function BookingNewInner() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 />
               </div>
               <div>
@@ -1540,7 +1540,7 @@ function BookingNewInner() {
                   onChange={(e) => setPhone(e.target.value)}
                   required
                   placeholder="+977 98XXXXXXXX"
-                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 />
               </div>
             </div>
@@ -1560,7 +1560,7 @@ function BookingNewInner() {
                       if (appliedCode) { setAppliedCode(''); setPromoDiscount(0); setPromoStatus('idle'); setPromoMsg(''); }
                     }}
                     placeholder="Enter code"
-                    className="flex-1 px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-red-500 uppercase"
+                    className="flex-1 px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#FF5B00] uppercase"
                   />
                   <button
                     type="button"
@@ -1617,7 +1617,7 @@ function BookingNewInner() {
                       if (loyaltyApplied) { setLoyaltyApplied(0); setLoyaltyDiscount(0); setLoyaltyStatus('idle'); setLoyaltyMsg(''); }
                     }}
                     placeholder="Points to redeem"
-                    className="flex-1 px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="flex-1 px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                   />
                   <button
                     type="button"
@@ -1667,14 +1667,14 @@ function BookingNewInner() {
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
                 placeholder="Dietary requirements, accessibility needs, group details…"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] resize-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-none transition-colors"
+              className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold py-3.5 rounded-none transition-colors"
             >
               {submitting ? 'Creating booking…' : 'Continue to payment'}
             </button>
@@ -1699,7 +1699,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
 function Spinner() {
   return (
     <div className="flex justify-center py-16">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
     </div>
   );
 }

@@ -42,7 +42,7 @@ export default async function BlogPostPage({ params }: Props) {
           {apiPost ? (
             <>
               {apiPost.category && (
-                <span className="inline-block text-xs font-bold text-red-600 uppercase tracking-wider mb-3">
+                <span className="inline-block text-xs font-bold text-[#FF5B00] uppercase tracking-wider mb-3">
                   {apiPost.category}
                 </span>
               )}
@@ -76,7 +76,7 @@ export default async function BlogPostPage({ params }: Props) {
             </>
           ) : (
             <>
-              <span className="inline-block text-xs font-bold text-red-600 uppercase tracking-wider mb-3">
+              <span className="inline-block text-xs font-bold text-[#FF5B00] uppercase tracking-wider mb-3">
                 {staticPost!.category}
               </span>
               <h1 className="text-4xl font-extrabold text-gray-900 mb-4 leading-tight">
@@ -102,7 +102,7 @@ export default async function BlogPostPage({ params }: Props) {
               />
 
               <div className="mt-12 pt-8 border-t border-gray-100">
-                <Link href="/blog" className="text-sm text-red-600 hover:underline font-medium">
+                <Link href="/blog" className="text-sm text-[#FF5B00] hover:underline font-medium">
                   ← Back to all articles
                 </Link>
               </div>

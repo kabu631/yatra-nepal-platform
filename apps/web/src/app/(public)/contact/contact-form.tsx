@@ -55,7 +55,7 @@ export default function ContactForm() {
             <input
               type="text" required value={name} onChange={(e) => setName(e.target.value)}
               placeholder="Your Name"
-              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
             />
           </div>
           <div>
@@ -63,14 +63,14 @@ export default function ContactForm() {
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
             <select
               value={subject} onChange={(e) => setSubject(e.target.value)}
-              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
             >
               <option value="Booking Query">Booking Inquiry</option>
               <option value="Custom Trek">Custom / Private Group Trek</option>
@@ -82,12 +82,12 @@ export default function ContactForm() {
             <textarea
               required rows={5} value={message} onChange={(e) => setMessage(e.target.value)}
               placeholder="How can we help you?"
-              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] resize-none"
             />
           </div>
           <button
             type="submit" disabled={submitting}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-3 rounded-none transition-colors"
+            className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-bold py-3 rounded-none transition-colors"
           >
             {submitting ? 'Sending…' : 'Send Message'}
           </button>

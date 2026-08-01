@@ -38,7 +38,7 @@ export default function MyBookingsPage() {
   if (authLoading || loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 flex justify-center">
-        <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+        <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
       </div>
     );
   }
@@ -48,7 +48,7 @@ export default function MyBookingsPage() {
       <h1 className="text-2xl font-bold text-gray-900 mb-6">My bookings</h1>
 
       {error && (
-        <div className="mb-6 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+        <div className="mb-6 px-4 py-3 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-lg text-red-700 text-sm">
           {error}
         </div>
       )}
@@ -60,7 +60,7 @@ export default function MyBookingsPage() {
           <p className="text-sm text-gray-500 mt-1">Your upcoming trips will appear here.</p>
           <Link
             href="/catalog"
-            className="mt-6 inline-block bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
+            className="mt-6 inline-block bg-[#FF5B00] hover:bg-[#e05000] text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
           >
             Explore tours
           </Link>
@@ -73,7 +73,7 @@ export default function MyBookingsPage() {
               <Link
                 key={b.id}
                 href={`/bookings/${b.id}`}
-                className="flex items-center justify-between bg-white rounded-none shadow-sm border border-gray-100 p-4 hover:shadow-md hover:border-red-100 transition-all"
+                className="flex items-center justify-between bg-white rounded-none shadow-sm border border-gray-100 p-4 hover:shadow-md hover:border-[#FF5B00]/20 transition-all"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-gray-900 truncate">{b.package.title}</p>

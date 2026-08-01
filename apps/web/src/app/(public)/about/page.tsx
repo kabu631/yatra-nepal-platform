@@ -17,7 +17,7 @@ export default async function AboutPage() {
 
         <div className="flex-1 min-w-0">
           <div className="mb-8">
-            <span className="text-xs font-semibold uppercase tracking-widest text-red-600 bg-red-50 px-3 py-1 rounded-none">
+            <span className="text-xs font-semibold uppercase tracking-widest text-[#FF5B00] bg-[#FFF4EE] px-3 py-1 rounded-none">
               Our Story
             </span>
             <h1 className="text-4xl font-extrabold text-gray-900 mt-4 mb-2">
@@ -70,7 +70,7 @@ export default async function AboutPage() {
             </p>
             <Link
               href="/catalog"
-              className="bg-red-600 hover:bg-red-700 text-white font-bold px-7 py-3 rounded-none transition-colors inline-block text-sm"
+              className="bg-[#FF5B00] hover:bg-[#e05000] text-white font-bold px-7 py-3 rounded-none transition-colors inline-block text-sm"
             >
               Explore Now
             </Link>

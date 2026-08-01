@@ -129,7 +129,7 @@ function HotelCard({ hotel, idx, checkin, checkout, guests }: {
               className={`px-5 py-2.5 rounded-none text-sm font-bold transition-colors ${
                 isSoldOut
                   ? 'bg-gray-100 text-gray-400 cursor-not-allowed pointer-events-none'
-                  : 'bg-rose-600 hover:bg-rose-700 text-white'
+                  : 'bg-[#FF5B00] hover:bg-[#e05000] text-white'
               }`}
             >
               {isSoldOut ? 'Full' : 'View Rooms'}
@@ -220,7 +220,7 @@ export default async function HotelsPage({ searchParams }: Props) {
             <div className="text-5xl mb-4">🏨</div>
             <p className="font-semibold text-gray-700">No hotels found</p>
             <p className="text-sm text-gray-500 mt-1">Try a different destination or leave empty to see all hotels</p>
-            <Link href="/hotels" className="inline-block mt-4 text-sm text-rose-600 hover:underline">View all hotels</Link>
+            <Link href="/hotels" className="inline-block mt-4 text-sm text-[#FF5B00] hover:underline">View all hotels</Link>
           </div>
         ) : (
           <div className="space-y-4">

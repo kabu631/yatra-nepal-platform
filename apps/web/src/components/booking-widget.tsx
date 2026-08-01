@@ -22,7 +22,7 @@ function addDays(date: string, n: number) {
 }
 
 const FIELD_CLS =
-  'w-full px-3 py-2.5 border border-gray-200 rounded-none text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-500 bg-gray-50 focus:bg-white transition-colors';
+  'w-full px-3 py-2.5 border border-gray-200 rounded-none text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-[#FF5B00] bg-gray-50 focus:bg-white transition-colors';
 
 export default function BookingWidget({
   slug, category,
@@ -94,12 +94,12 @@ export default function BookingWidget({
         <label className="block text-xs font-semibold text-gray-600 mb-1">{label}</label>
         <div className="flex items-center gap-3">
           <button type="button" onClick={() => onChange(Math.max(min, value - 1))}
-            className="w-9 h-9 rounded-none border border-gray-200 text-gray-600 hover:border-red-400 hover:text-red-600 font-bold text-lg transition-colors flex items-center justify-center">
+            className="w-9 h-9 rounded-none border border-gray-200 text-gray-600 hover:border-[#FF5B00] hover:text-[#FF5B00] font-bold text-lg transition-colors flex items-center justify-center">
             âˆ’
           </button>
           <span className="flex-1 text-center font-semibold text-gray-900">{value}</span>
           <button type="button" onClick={() => onChange(Math.min(max, value + 1))}
-            className="w-9 h-9 rounded-none border border-gray-200 text-gray-600 hover:border-red-400 hover:text-red-600 font-bold text-lg transition-colors flex items-center justify-center">
+            className="w-9 h-9 rounded-none border border-gray-200 text-gray-600 hover:border-[#FF5B00] hover:text-[#FF5B00] font-bold text-lg transition-colors flex items-center justify-center">
             +
           </button>
         </div>
@@ -128,7 +128,7 @@ export default function BookingWidget({
         <button
           type="button"
           onClick={reset}
-          className="text-xs text-red-600 hover:underline font-semibold"
+          className="text-xs text-[#FF5B00] hover:underline font-semibold"
         >
           Change
         </button>
@@ -231,7 +231,7 @@ export default function BookingWidget({
       {/* CTA */}
       <button type="submit"
         disabled={isInternational && !hasInternationalPrice}
-        className="w-full bg-red-600 hover:bg-red-700 active:bg-red-800 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-none transition-colors shadow-sm text-sm">
+        className="w-full bg-[#FF5B00] hover:bg-[#e05000] active:bg-[#c44600] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-none transition-colors shadow-sm text-sm">
         Check Availability
       </button>
 

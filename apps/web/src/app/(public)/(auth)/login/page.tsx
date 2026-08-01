@@ -39,7 +39,7 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div className="mb-5 px-4 py-3 bg-red-50 border border-red-300 rounded-none text-red-800 text-xs font-bold">
+            <div className="mb-5 px-4 py-3 bg-[#FFF4EE] border border-red-300 rounded-none text-red-800 text-xs font-bold">
               {error}
             </div>
           )}

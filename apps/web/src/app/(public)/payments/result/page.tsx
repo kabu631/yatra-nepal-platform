@@ -91,7 +91,7 @@ function PaymentResultContent() {
   if (status === 'verifying') {
     return (
       <div className="max-w-md mx-auto px-4 py-24 text-center">
-        <div className="w-10 h-10 border-4 border-red-200 border-t-red-600 rounded-none animate-spin mx-auto mb-6" />
+        <div className="w-10 h-10 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin mx-auto mb-6" />
         <p className="text-gray-600 font-medium">Verifying your payment…</p>
         <p className="text-xs text-gray-400 mt-2">Do not close this tab</p>
       </div>
@@ -118,7 +118,7 @@ function PaymentResultContent() {
       <div className="flex justify-center gap-3">
         <Link
           href="/bookings"
-          className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-none text-sm transition-colors"
+          className="px-5 py-2.5 bg-[#FF5B00] hover:bg-[#e05000] text-white font-semibold rounded-none text-sm transition-colors"
         >
           My bookings
         </Link>

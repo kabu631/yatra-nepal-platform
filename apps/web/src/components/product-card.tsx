@@ -89,7 +89,7 @@ export default function ProductCard({ product }: Props) {
 
         {/* Slots Left Badge */}
         {slots !== null && slots > 0 && slots <= 3 && (
-          <span className="absolute bottom-3 left-3 text-[10px] font-extrabold px-3 py-1 rounded-none bg-rose-600 text-white shadow-sm uppercase tracking-wider">
+          <span className="absolute bottom-3 left-3 text-[10px] font-extrabold px-3 py-1 rounded-none bg-[#FF5B00] text-white shadow-sm uppercase tracking-wider">
             {slots === 1 ? '1 Spot Left' : `${slots} Spots Left`}
           </span>
         )}
@@ -153,7 +153,7 @@ export default function ProductCard({ product }: Props) {
         <div className="text-left sm:text-right">
           <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">Starting from</p>
           {originalFormatted && (
-            <p className="text-xs line-through text-rose-500 font-medium">{originalFormatted}</p>
+            <p className="text-xs line-through text-[#FF5B00] font-medium">{originalFormatted}</p>
           )}
           <p className="text-xl sm:text-2xl font-extrabold text-[#19284D] tracking-tight">
             {formatPrice(displayPrice, displayCurrency)}

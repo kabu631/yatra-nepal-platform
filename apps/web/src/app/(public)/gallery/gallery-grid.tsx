@@ -24,7 +24,7 @@ export default function GalleryGrid() {
             key={cat}
             onClick={() => setActiveCategory(cat)}
             className={`px-4 py-2 rounded-none text-xs font-semibold transition-all ${
-              activeCategory === cat ? 'bg-red-600 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              activeCategory === cat ? 'bg-[#FF5B00] text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
             {cat}

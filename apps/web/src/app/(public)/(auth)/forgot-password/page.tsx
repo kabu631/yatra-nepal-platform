@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="text-2xl font-extrabold text-red-600 tracking-tight">Yatra Nepal</Link>
+          <Link href="/" className="text-2xl font-extrabold text-[#FF5B00] tracking-tight">Yatra Nepal</Link>
           <h1 className="mt-4 text-xl font-bold text-gray-900">Forgot your password?</h1>
           <p className="mt-1 text-sm text-gray-500">
             Enter your email and we&apos;ll send you a reset link.
@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
               <p className="text-sm text-gray-500">Check your inbox and follow the link in the email.</p>
               <Link
                 href="/login"
-                className="block mt-4 text-sm text-red-600 hover:underline font-medium"
+                className="block mt-4 text-sm text-[#FF5B00] hover:underline font-medium"
               >
                 ← Back to login
               </Link>
@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
               {status === 'error' && (
-                <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+                <div className="bg-[#FFF4EE] border border-[#FF5B00]/30 text-red-700 text-sm px-4 py-3 rounded-lg">
                   {message}
                 </div>
               )}
@@ -73,21 +73,21 @@ export default function ForgotPasswordPage() {
                   required
                   autoFocus
                   placeholder="you@example.com"
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={status === 'loading'}
-                className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
+                className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
               >
                 {status === 'loading' ? 'Sending…' : 'Send reset link'}
               </button>
 
               <p className="text-center text-sm text-gray-500">
                 Remembered it?{' '}
-                <Link href="/login" className="text-red-600 hover:underline font-medium">
+                <Link href="/login" className="text-[#FF5B00] hover:underline font-medium">
                   Log in
                 </Link>
               </p>

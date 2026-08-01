@@ -114,7 +114,7 @@ function FlightCard({ flight, idx, date }: { flight: ProductCard; idx: number; d
         {/* Seats */}
         <div className="px-5 py-5 sm:w-32 shrink-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-center gap-2">
           {isSold ? (
-            <p className="text-sm font-bold text-red-600">Sold out</p>
+            <p className="text-sm font-bold text-[#FF5B00]">Sold out</p>
           ) : (
             <>
               <p className="text-lg font-black text-gray-900">{seats}</p>

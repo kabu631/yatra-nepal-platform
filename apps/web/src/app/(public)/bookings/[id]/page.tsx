@@ -54,7 +54,7 @@ export default function BookingDetailPage() {
   if (authLoading || (!booking && !error)) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-20 flex justify-center">
-        <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+        <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
       </div>
     );
   }
@@ -62,8 +62,8 @@ export default function BookingDetailPage() {
   if (error) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16 text-center">
-        <p className="text-red-600 font-medium">{error}</p>
-        <Link href="/bookings" className="mt-4 inline-block text-sm text-red-600 hover:underline">← My bookings</Link>
+        <p className="text-[#FF5B00] font-medium">{error}</p>
+        <Link href="/bookings" className="mt-4 inline-block text-sm text-[#FF5B00] hover:underline">← My bookings</Link>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export default function BookingDetailPage() {
         </div>
       )}
       {verified && booking.status === 'CANCELLED' && (
-        <div className="mb-6 px-5 py-4 bg-red-50 border border-red-200 rounded-none flex items-center gap-3">
+        <div className="mb-6 px-5 py-4 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-none flex items-center gap-3">
           <span className="text-2xl">❌</span>
           <div>
             <p className="font-semibold text-red-800">Payment failed</p>
@@ -97,7 +97,7 @@ export default function BookingDetailPage() {
 
       <div className="flex items-start justify-between mb-6">
         <div>
-          <Link href="/bookings" className="text-sm text-gray-500 hover:text-red-600 mb-2 block">
+          <Link href="/bookings" className="text-sm text-gray-500 hover:text-[#FF5B00] mb-2 block">
             ← My bookings
           </Link>
           <h1 className="text-2xl font-bold text-gray-900">Booking details</h1>
@@ -111,7 +111,7 @@ export default function BookingDetailPage() {
       <div className="bg-white rounded-none shadow-sm border border-gray-100 divide-y divide-gray-100">
         {/* Product */}
         <div className="p-5">
-          <Link href={`/catalog/${booking.package.slug}`} className="text-lg font-semibold text-gray-900 hover:text-red-600 transition-colors">
+          <Link href={`/catalog/${booking.package.slug}`} className="text-lg font-semibold text-gray-900 hover:text-[#FF5B00] transition-colors">
             {booking.package.title}
           </Link>
           <p className="text-sm text-gray-500 mt-1">{booking.package.location}</p>
@@ -149,12 +149,12 @@ export default function BookingDetailPage() {
         {canCancel && (
           <div className="p-5">
             {error && (
-              <p className="text-sm text-red-600 mb-3">{error}</p>
+              <p className="text-sm text-[#FF5B00] mb-3">{error}</p>
             )}
             <button
               onClick={handleCancel}
               disabled={cancelling}
-              className="text-sm text-red-600 hover:text-red-700 font-medium disabled:opacity-60 transition-colors"
+              className="text-sm text-[#FF5B00] hover:text-[#e05000] font-medium disabled:opacity-60 transition-colors"
             >
               {cancelling ? 'Cancelling…' : 'Cancel this booking'}
             </button>

@@ -193,7 +193,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
           </div>
           <button
             onClick={openNew}
-            className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2.5 rounded-none transition-colors flex items-center gap-2"
+            className="bg-[#FF5B00] hover:bg-[#e05000] text-white text-sm font-semibold px-4 py-2.5 rounded-none transition-colors flex items-center gap-2"
           >
             <span className="text-lg leading-none">+</span> Add New
           </button>
@@ -204,12 +204,12 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
           placeholder={`Search ${config.title.toLowerCase()}â€¦`}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-sm mb-5 px-4 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+          className="w-full max-w-sm mb-5 px-4 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
         />
 
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
           </div>
         ) : (
           <div className="bg-white rounded-none shadow-sm border border-gray-100 overflow-hidden">
@@ -217,7 +217,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
               <div className="text-center py-16 text-gray-400">
                 <p className="text-4xl mb-3">{config.icon}</p>
                 <p className="font-medium text-gray-500">No {config.title.toLowerCase()} yet</p>
-                <button onClick={openNew} className="mt-3 text-sm text-red-600 hover:underline">
+                <button onClick={openNew} className="mt-3 text-sm text-[#FF5B00] hover:underline">
                   Add the first one â†’
                 </button>
               </div>
@@ -262,7 +262,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                                 </Link>
                               )}
                               <Link href={`/catalog/${p.slug}`} target="_blank" className="text-xs text-red-500 hover:underline">View â†—</Link>
-                              <button onClick={() => handleDelete(p.id, p.title)} className="text-xs text-gray-400 hover:text-red-600 transition-colors">âœ•</button>
+                              <button onClick={() => handleDelete(p.id, p.title)} className="text-xs text-gray-400 hover:text-[#FF5B00] transition-colors">âœ•</button>
                             </div>
                           </td>
                         </tr>
@@ -289,7 +289,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
 
             <div className="p-5 space-y-4">
               {formErr && (
-                <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg">{formErr}</div>
+                <div className="bg-[#FFF4EE] border border-[#FF5B00]/30 text-red-700 text-sm px-3 py-2 rounded-lg">{formErr}</div>
               )}
 
               {/* Category */}
@@ -299,7 +299,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   <select
                     value={form.category}
                     onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                   >
                     {config.categories.map((c) => (
                       <option key={c.value} value={c.value}>{c.emoji} {c.label}</option>
@@ -315,7 +315,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   type="text" value={form.title}
                   onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
                   placeholder={`e.g. ${config.categories[0]?.label}`}
-                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 />
               </div>
 
@@ -325,7 +325,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                 <select
                   value={form.supplierId}
                   onChange={(e) => setForm((f) => ({ ...f, supplierId: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 >
                   <option value="">â€” Select supplier â€”</option>
                   {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -338,7 +338,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                 <input
                   type="text" value={form.location}
                   onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 />
               </div>
 
@@ -348,7 +348,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                 <textarea
                   rows={4} value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] resize-none"
                 />
               </div>
 
@@ -359,7 +359,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   <input
                     type="number" min={1} value={form.durationDays}
                     onChange={(e) => setForm((f) => ({ ...f, durationDays: Number(e.target.value) }))}
-                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                   />
                 </div>
                 <div>
@@ -367,7 +367,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   <input
                     type="number" min={1} value={form.maxGroupSize}
                     onChange={(e) => setForm((f) => ({ ...f, maxGroupSize: Number(e.target.value) }))}
-                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                   />
                 </div>
               </div>
@@ -380,7 +380,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                     type="number" min={0} value={form.priceAmount}
                     onChange={(e) => setForm((f) => ({ ...f, priceAmount: Number(e.target.value) }))}
                     placeholder="Amount in paisa/cents"
-                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                   />
                   <p className="text-xs text-gray-400 mt-1">
                     = {form.priceCurrency} {(form.priceAmount / 100).toLocaleString()}
@@ -391,7 +391,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   <select
                     value={form.priceCurrency}
                     onChange={(e) => setForm((f) => ({ ...f, priceCurrency: e.target.value }))}
-                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                   >
                     <option value="NPR">NPR</option>
                     <option value="USD">USD</option>
@@ -412,8 +412,8 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                           onClick={() => toggleQuickHighlight(item)}
                           className={`text-xs px-2.5 py-1 rounded-none border transition-colors ${
                             active
-                              ? 'bg-red-600 text-white border-red-600'
-                              : 'bg-white text-gray-600 border-gray-200 hover:border-red-400'
+                              ? 'bg-[#FF5B00] text-white border-[#FF5B00]'
+                              : 'bg-white text-gray-600 border-gray-200 hover:border-[#FF5B00]'
                           }`}
                         >
                           {active ? 'âœ“ ' : ''}{item}
@@ -433,7 +433,7 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   rows={4} value={form._hlInput}
                   onChange={(e) => setForm((f) => ({ ...f, _hlInput: e.target.value }))}
                   placeholder={config.highlightsPlaceholder}
-                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none font-mono"
+                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] resize-none font-mono"
                 />
               </div>
 
@@ -456,13 +456,13 @@ export default function ServiceProductsPage({ config }: { config: ServiceConfig 
                   type="number" min={0} max={100} step={0.5}
                   value={form.commissionPercent ?? ''}
                   onChange={(e) => setForm((f) => ({ ...f, commissionPercent: e.target.value ? Number(e.target.value) : undefined }))}
-                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
                 />
               </div>
 
               <button
                 onClick={handleSave} disabled={saving}
-                className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-3 rounded-none transition-colors mt-2"
+                className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-bold py-3 rounded-none transition-colors mt-2"
               >
                 {saving ? 'Savingâ€¦' : panel === 'new' ? `Create ${config.title.replace(/s$/, '')}` : 'Save Changes'}
               </button>

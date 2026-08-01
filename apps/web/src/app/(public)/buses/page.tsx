@@ -58,7 +58,7 @@ function BusResultCard({
   const isSoldOut = seats === 0;
 
   return (
-    <div className={`bg-white rounded-none border ${isSoldOut ? 'border-gray-200 opacity-60' : 'border-gray-100 hover:border-red-200 hover:shadow-md'} transition-all p-0 overflow-hidden`}>
+    <div className={`bg-white rounded-none border ${isSoldOut ? 'border-gray-200 opacity-60' : 'border-gray-100 hover:border-[#FF5B00]/30 hover:shadow-md'} transition-all p-0 overflow-hidden`}>
       {/* Header strip */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-gray-50 bg-gray-50/60">
         <div className="flex items-center gap-2">
@@ -105,7 +105,7 @@ function BusResultCard({
         {/* Seat info */}
         <div className="sm:w-32 shrink-0 text-center sm:text-left">
           {isSoldOut ? (
-            <p className="text-sm font-semibold text-red-600">Sold out</p>
+            <p className="text-sm font-semibold text-[#FF5B00]">Sold out</p>
           ) : (
             <>
               <p className="text-sm font-bold text-gray-900">{seats} seats</p>
@@ -129,7 +129,7 @@ function BusResultCard({
             className={`px-5 py-2.5 rounded-none text-sm font-bold transition-colors ${
               isSoldOut
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed pointer-events-none'
-                : 'bg-red-600 hover:bg-red-700 text-white'
+                : 'bg-[#FF5B00] hover:bg-[#e05000] text-white'
             }`}
           >
             {isSoldOut ? 'Full' : 'Book Now'}
@@ -246,7 +246,7 @@ export default async function BusesPage({ searchParams }: Props) {
             <div className="text-5xl mb-4">🚌</div>
             <p className="font-semibold text-gray-700">No buses found</p>
             <p className="text-sm text-gray-500 mt-1">Try different cities or leave the route empty to see all buses</p>
-            <Link href="/buses" className="inline-block mt-4 text-sm text-red-600 hover:underline">View all buses</Link>
+            <Link href="/buses" className="inline-block mt-4 text-sm text-[#FF5B00] hover:underline">View all buses</Link>
           </div>
         ) : (
           <div className="space-y-4 pb-12">

@@ -96,8 +96,8 @@ export default function ImageManager({ images, onChange, token }: Props) {
         onClick={() => fileRef.current?.click()}
         className={`relative flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-none py-6 cursor-pointer transition-colors
           ${dragOver
-            ? 'border-red-500 bg-red-50'
-            : 'border-gray-200 hover:border-red-400 hover:bg-gray-50 bg-white'}`}
+            ? 'border-[#FF5B00] bg-[#FFF4EE]'
+            : 'border-gray-200 hover:border-[#FF5B00] hover:bg-gray-50 bg-white'}`}
       >
         <input
           ref={fileRef}
@@ -109,7 +109,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
         />
         {uploading ? (
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <div className="w-4 h-4 border-2 border-gray-300 border-t-red-600 rounded-none animate-spin" />
+            <div className="w-4 h-4 border-2 border-gray-300 border-t-[#FF5B00] rounded-none animate-spin" />
             Uploadingâ€¦
           </div>
         ) : (
@@ -124,7 +124,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
       </div>
 
       {uploadErr && (
-        <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{uploadErr}</p>
+        <p className="text-xs text-[#FF5B00] bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-lg px-3 py-2">{uploadErr}</p>
       )}
 
       {/* Add by URL */}
@@ -135,7 +135,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
           onChange={(e) => { setUrlInput(e.target.value); setUrlErr(''); }}
           onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())}
           placeholder="Or paste an image URLâ€¦"
-          className="flex-1 border border-gray-200 rounded-none px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500"
+          className="flex-1 border border-gray-200 rounded-none px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
         />
         <button
           type="button"
@@ -145,7 +145,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
           Add URL
         </button>
       </div>
-      {urlErr && <p className="text-xs text-red-600">{urlErr}</p>}
+      {urlErr && <p className="text-xs text-[#FF5B00]">{urlErr}</p>}
 
       {/* Image grid */}
       {images.length > 0 && (
@@ -173,7 +173,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
 
                 {/* Cover badge */}
                 {i === 0 && (
-                  <span className="absolute top-1 left-1 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-none">
+                  <span className="absolute top-1 left-1 bg-[#FF5B00] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-none">
                     Cover
                   </span>
                 )}
@@ -204,7 +204,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
                     type="button"
                     onClick={() => remove(i)}
                     title="Remove image"
-                    className="w-7 h-7 rounded-none bg-red-500 text-white flex items-center justify-center text-xs font-bold hover:bg-red-600 transition-colors"
+                    className="w-7 h-7 rounded-none bg-[#FFF4EE]0 text-white flex items-center justify-center text-xs font-bold hover:bg-[#FF5B00] transition-colors"
                   >
                     âœ•
                   </button>
@@ -216,7 +216,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="aspect-square rounded-none border-2 border-dashed border-gray-200 hover:border-red-400 hover:bg-red-50 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-red-500 transition-colors"
+              className="aspect-square rounded-none border-2 border-dashed border-gray-200 hover:border-[#FF5B00] hover:bg-[#FFF4EE] flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-red-500 transition-colors"
             >
               <span className="text-xl">+</span>
               <span className="text-[10px] font-medium">Add more</span>

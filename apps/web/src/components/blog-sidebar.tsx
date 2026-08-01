@@ -23,31 +23,31 @@ export default function BlogSidebar({ currentSlug }: Props) {
 
       {/* Other articles */}
       {otherPosts.length > 0 && (
-        <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 pt-4 pb-3">
+        <div className="bg-white rounded-none border border-slate-200/80 shadow-sm overflow-hidden">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-4 pt-4 pb-3">
             More Articles
           </p>
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-slate-100">
             {otherPosts.map((post) => (
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
-                className="flex items-start gap-3 px-4 py-3 hover:bg-gray-50 transition-colors group"
+                className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50 transition-colors group"
               >
                 <span className={`flex-shrink-0 w-10 h-10 rounded-none bg-gradient-to-br ${post.color} flex items-center justify-center text-lg`}>
                   {post.emoji}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold text-gray-800 group-hover:text-red-600 transition-colors line-clamp-2 leading-snug">
+                  <p className="text-xs font-semibold text-slate-800 group-hover:text-[#FF5B00] transition-colors line-clamp-2 leading-snug">
                     {post.title}
                   </p>
-                  <p className="text-[10px] text-gray-400 mt-0.5">{post.readTime}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{post.readTime}</p>
                 </div>
               </Link>
             ))}
           </div>
-          <div className="px-4 py-3 border-t border-gray-50">
-            <Link href="/blog" className="text-xs font-semibold text-red-600 hover:underline">
+          <div className="px-4 py-3 border-t border-slate-100">
+            <Link href="/blog" className="text-xs font-bold text-[#FF5B00] hover:underline uppercase tracking-wider">
               View all articles →
             </Link>
           </div>
@@ -55,8 +55,8 @@ export default function BlogSidebar({ currentSlug }: Props) {
       )}
 
       {/* Categories */}
-      <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 pt-4 pb-3">
+      <div className="bg-white rounded-none border border-slate-200/80 shadow-sm overflow-hidden">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 px-4 pt-4 pb-3">
           Browse by Category
         </p>
         <nav className="pb-3">
@@ -64,7 +64,7 @@ export default function BlogSidebar({ currentSlug }: Props) {
             <Link
               key={label}
               href={`/blog?category=${encodeURIComponent(label)}`}
-              className="flex items-center gap-2.5 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+              className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-600 hover:bg-[#FFF4EE] hover:text-[#FF5B00] transition-colors"
             >
               <span>{emoji}</span>
               <span className="font-medium">{label}</span>
@@ -74,14 +74,14 @@ export default function BlogSidebar({ currentSlug }: Props) {
       </div>
 
       {/* Newsletter / CTA */}
-      <div className="bg-red-600 text-white rounded-none p-5">
+      <div className="bg-[#19284D] text-white rounded-none p-5 shadow-sm">
         <p className="text-sm font-bold mb-1">Plan your Nepal trip</p>
-        <p className="text-xs opacity-80 mb-4 leading-relaxed">
+        <p className="text-xs text-slate-300 mb-4 leading-relaxed">
           Browse hundreds of verified tours, treks, and adventures — from Everest to Chitwan.
         </p>
         <Link
           href="/catalog"
-          className="block text-center bg-white text-red-600 font-bold text-sm px-4 py-2.5 rounded-none hover:bg-red-50 transition-colors"
+          className="block text-center bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold text-sm px-4 py-2.5 rounded-none transition-colors shadow-sm uppercase tracking-wider"
         >
           Explore Tours →
         </Link>
@@ -90,7 +90,7 @@ export default function BlogSidebar({ currentSlug }: Props) {
       {/* Back to blog */}
       <Link
         href="/blog"
-        className="flex items-center gap-2 text-sm text-gray-500 hover:text-red-600 transition-colors font-medium"
+        className="flex items-center gap-2 text-sm text-slate-500 hover:text-[#FF5B00] transition-colors font-medium"
       >
         ← Back to Blog
       </Link>

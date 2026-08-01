@@ -50,7 +50,7 @@ export default function RegisterPage() {
           </div>
 
           {error && (
-            <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            <div className="mb-5 px-4 py-3 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-lg text-red-700 text-sm">
               {error}
             </div>
           )}
@@ -68,7 +68,7 @@ export default function RegisterPage() {
                 required
                 autoComplete="name"
                 placeholder="Ram Bahadur Thapa"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
               />
             </div>
 
@@ -84,7 +84,7 @@ export default function RegisterPage() {
                 required
                 autoComplete="email"
                 placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
               />
             </div>
 
@@ -100,7 +100,7 @@ export default function RegisterPage() {
                 onChange={(e) => setPhone(e.target.value)}
                 autoComplete="tel"
                 placeholder="+977 98XXXXXXXX"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
               />
             </div>
 
@@ -116,7 +116,7 @@ export default function RegisterPage() {
                 required
                 autoComplete="new-password"
                 placeholder="Min. 8 chars, uppercase + number"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
               />
             </div>
 
@@ -132,14 +132,14 @@ export default function RegisterPage() {
                 required
                 autoComplete="new-password"
                 placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition"
+                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors"
+              className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors"
             >
               {loading ? 'Creating account…' : 'Create account'}
             </button>
@@ -147,7 +147,7 @@ export default function RegisterPage() {
 
           <p className="mt-6 text-center text-sm text-gray-500">
             Already have an account?{' '}
-            <Link href="/login" className="text-red-600 font-semibold hover:underline">
+            <Link href="/login" className="text-[#FF5B00] font-semibold hover:underline">
               Sign in
             </Link>
           </p>

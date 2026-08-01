@@ -122,7 +122,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
           {user && !submitted && !showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
+              className="bg-[#FF5B00] hover:bg-[#e05000] text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
             >
               Write a review
             </button>
@@ -142,7 +142,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
             <h3 className="font-semibold text-gray-900">Your review</h3>
 
             {formStatus === 'error' && (
-              <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg">
+              <div className="bg-[#FFF4EE] border border-[#FF5B00]/30 text-red-700 text-sm px-4 py-3 rounded-lg">
                 {formError}
               </div>
             )}
@@ -170,7 +170,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Amazing experience!"
-                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
               />
             </div>
 
@@ -183,7 +183,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                 minLength={10}
                 rows={4}
                 placeholder="Tell other travellers about your experience..."
-                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] resize-none"
               />
             </div>
 
@@ -191,7 +191,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
               <button
                 type="submit"
                 disabled={formStatus === 'loading'}
-                className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-none text-sm transition-colors"
+                className="bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-none text-sm transition-colors"
               >
                 {formStatus === 'loading' ? 'Submittingâ€¦' : 'Submit review'}
               </button>
@@ -209,7 +209,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
         {/* Review list */}
         {loading ? (
           <div className="flex justify-center py-10">
-            <div className="w-7 h-7 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
+            <div className="w-7 h-7 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
           </div>
         ) : reviews.length === 0 ? (
           <p className="text-gray-400 text-sm py-6 text-center">
@@ -246,7 +246,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
 
         {!user && (
           <p className="text-center text-sm text-gray-500 mt-4">
-            <a href="/login" className="text-red-600 hover:underline font-medium">Log in</a> to leave a review.
+            <a href="/login" className="text-[#FF5B00] hover:underline font-medium">Log in</a> to leave a review.
           </p>
         )}
       </div>

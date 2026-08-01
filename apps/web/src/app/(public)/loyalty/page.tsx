@@ -148,7 +148,7 @@ export default function LoyaltyPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/register"
-              className="bg-white text-red-700 font-bold px-6 py-3 rounded-none hover:bg-red-50 transition-colors shadow"
+              className="bg-white text-red-700 font-bold px-6 py-3 rounded-none hover:bg-[#FFF4EE] transition-colors shadow"
             >
               Join for free
             </Link>
@@ -165,7 +165,7 @@ export default function LoyaltyPage() {
       {/* ── How it works ── */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
         <div className="text-center mb-10">
-          <p className="text-xs font-bold uppercase tracking-widest text-red-600 mb-1">Simple &amp; transparent</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#FF5B00] mb-1">Simple &amp; transparent</p>
           <h2 className="text-2xl font-extrabold text-gray-900">How it works</h2>
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -184,7 +184,7 @@ export default function LoyaltyPage() {
       <div className="bg-gray-50 border-y border-gray-100 py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
-            <p className="text-xs font-bold uppercase tracking-widest text-red-600 mb-1">Membership levels</p>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#FF5B00] mb-1">Membership levels</p>
             <h2 className="text-2xl font-extrabold text-gray-900">Four tiers, better rewards every step</h2>
             <p className="text-sm text-gray-500 mt-1">Points multiply and discounts grow as you climb</p>
           </div>
@@ -228,7 +228,7 @@ export default function LoyaltyPage() {
       {/* ── Earn table ── */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
         <div className="text-center mb-8">
-          <p className="text-xs font-bold uppercase tracking-widest text-red-600 mb-1">All categories covered</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-[#FF5B00] mb-1">All categories covered</p>
           <h2 className="text-2xl font-extrabold text-gray-900">Ways to earn points</h2>
         </div>
         <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
@@ -243,7 +243,7 @@ export default function LoyaltyPage() {
               {EARN_TABLE.map(({ category, points }, i) => (
                 <tr key={i} className={i % 2 === 0 ? '' : 'bg-gray-50/50'}>
                   <td className="px-5 py-3 text-gray-700">{category}</td>
-                  <td className="px-5 py-3 text-right font-semibold text-red-600">{points}</td>
+                  <td className="px-5 py-3 text-right font-semibold text-[#FF5B00]">{points}</td>
                 </tr>
               ))}
             </tbody>
@@ -257,7 +257,7 @@ export default function LoyaltyPage() {
       </div>
 
       {/* ── Redeem ── */}
-      <div className="bg-gradient-to-br from-red-50 to-orange-50 border-y border-red-100 py-14">
+      <div className="bg-gradient-to-br from-[#FFF4EE] to-[#FFF4EE] border-y border-[#FF5B00]/20 py-14">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center">
           <span className="text-4xl block mb-3">🎁</span>
           <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Redeeming is easy</h2>
@@ -272,8 +272,8 @@ export default function LoyaltyPage() {
               { points: '500 pts', value: 'NPR 500 off' },
               { points: '1,000 pts', value: 'NPR 1,000 off' },
             ].map(({ points, value }) => (
-              <div key={points} className="bg-white rounded-none border border-red-100 px-5 py-4 shadow-sm">
-                <p className="text-xl font-extrabold text-red-600">{points}</p>
+              <div key={points} className="bg-white rounded-none border border-[#FF5B00]/20 px-5 py-4 shadow-sm">
+                <p className="text-xl font-extrabold text-[#FF5B00]">{points}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{value}</p>
               </div>
             ))}
@@ -308,7 +308,7 @@ export default function LoyaltyPage() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
             href="/register"
-            className="bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-none transition-colors shadow"
+            className="bg-[#FF5B00] hover:bg-[#e05000] text-white font-bold px-8 py-3 rounded-none transition-colors shadow"
           >
             Create free account
           </Link>
