@@ -227,13 +227,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <Link
         key={item.href}
         href={item.href}
-        className={`relative flex items-center gap-2.5 px-3 py-2.5 rounded-none text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap ${
+        className={`relative flex items-center gap-3 px-3.5 py-2 rounded-none text-xs font-semibold transition-all whitespace-nowrap ${
           active
-            ? 'bg-[#FF5B00] text-white shadow-sm'
-            : 'text-slate-300 hover:bg-white/10 hover:text-white'
+            ? 'bg-[#FF5B00] text-white shadow-xs'
+            : 'text-slate-300 hover:bg-[#14203E] hover:text-white'
         }`}
       >
-        <IconComp className={active ? 'text-white' : 'text-slate-400'} />
+        <IconComp className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
         <span>{item.label}</span>
         {badge > 0 && (
           <span className="ml-auto text-[10px] font-extrabold bg-[#FF5B00] text-white rounded-none min-w-[18px] h-[18px] flex items-center justify-center px-1 border border-white/20">
@@ -258,11 +258,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <Link
                 key={item.href}
                 href={item.href}
-                className={`relative flex items-center gap-1.5 px-3 py-2 rounded-none text-[11px] font-extrabold uppercase tracking-wider shrink-0 transition-colors ${
-                  active ? 'bg-[#FF5B00] text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                className={`relative flex items-center gap-2 px-3 py-1.5 rounded-none text-xs font-semibold shrink-0 transition-colors ${
+                  active ? 'bg-[#FF5B00] text-white' : 'text-slate-300 hover:bg-[#14203E] hover:text-white'
                 }`}
               >
-                <IconComp className={active ? 'text-white' : 'text-slate-400'} />
+                <IconComp className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                 <span>{item.label}</span>
                 {badge > 0 && (
                   <span className="ml-1 text-[9px] font-extrabold bg-[#FF5B00] text-white rounded-none px-1">
@@ -276,21 +276,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* ── Desktop sidebar — TripTurbo Navy & Sunset Orange ── */}
-      <aside className="hidden md:flex w-60 shrink-0 bg-[#19284D] text-slate-300 flex-col border-r border-slate-800 shadow-lg">
-        <div className="px-5 py-5 border-b border-slate-800/80 bg-[#14203E]">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 bg-[#FF5B00] rounded-none inline-block"></span>
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5B00]">Admin Control Center</p>
+      <aside className="hidden md:flex w-60 shrink-0 bg-[#19284D] text-slate-300 flex-col border-r border-slate-800/80 shadow-md">
+        <div className="px-4 py-4 border-b border-slate-800/80 bg-[#14203E] flex items-center gap-3">
+          <div className="w-8 h-8 bg-[#FF5B00] text-white flex items-center justify-center font-extrabold text-sm rounded-none shrink-0 shadow-xs">
+            YN
           </div>
-          <p className="text-sm font-heading font-bold text-white truncate">{user.fullName}</p>
+          <div className="overflow-hidden">
+            <p className="text-[10px] font-extrabold uppercase tracking-widest text-[#FF5B00]">Admin Control</p>
+            <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
+          </div>
         </div>
-        <nav className="p-3 space-y-6 flex-1 overflow-y-auto">
+        <nav className="p-3 space-y-4 flex-1 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 px-3 mb-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3.5 mb-1.5">
                 {group.label}
               </p>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {group.items.map(renderNavItem)}
               </div>
             </div>

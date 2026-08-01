@@ -67,14 +67,14 @@ export default function AdminDashboard() {
   if (!stats) return null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
             Executive Overview
           </div>
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[#19284D] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-heading font-bold text-[#19284D] tracking-tight">
             Dashboard &amp; Analytics
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">Platform performance overview — lifetime metrics</p>
@@ -82,20 +82,20 @@ export default function AdminDashboard() {
       </div>
 
       {/* Revenue row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div className="bg-[#FF5B00] text-white rounded-none p-6 shadow-md border border-[#e05000] relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-white/10 rounded-none pointer-events-none rotate-12" />
-          <p className="text-white/80 text-xs font-extrabold uppercase tracking-widest mb-1">Total Revenue</p>
-          <p className="text-3xl sm:text-4xl font-heading font-extrabold tracking-tight mb-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-[#FF5B00] text-white rounded-none p-5 shadow-xs border border-[#e05000] relative overflow-hidden">
+          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-white/10 rounded-none pointer-events-none rotate-12" />
+          <p className="text-white/80 text-[10px] font-extrabold uppercase tracking-widest mb-1">Total Revenue</p>
+          <p className="text-2xl sm:text-3xl font-heading font-bold tracking-tight mb-1">
             {formatPrice(stats.revenue, 'NPR')}
           </p>
           <p className="text-white/90 text-xs font-medium">Confirmed &amp; completed bookings snapshot</p>
         </div>
 
-        <div className="bg-[#19284D] text-white rounded-none p-6 shadow-md border border-slate-800 relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-[#FF5B00]/10 rounded-none pointer-events-none rotate-12" />
-          <p className="text-[#FF5B00] text-xs font-extrabold uppercase tracking-widest mb-1">Commission Earned</p>
-          <p className="text-3xl sm:text-4xl font-heading font-extrabold tracking-tight mb-1">
+        <div className="bg-[#19284D] text-white rounded-none p-5 shadow-xs border border-slate-800 relative overflow-hidden">
+          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-[#FF5B00]/10 rounded-none pointer-events-none rotate-12" />
+          <p className="text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-widest mb-1">Commission Earned</p>
+          <p className="text-2xl sm:text-3xl font-heading font-bold tracking-tight mb-1">
             {formatPrice(stats.commission, 'NPR')}
           </p>
           <p className="text-slate-300 text-xs font-medium">Platform commission margin collected</p>
@@ -103,7 +103,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Booking status row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Total Bookings', value: stats.bookings.total,     color: 'bg-white border-slate-200 text-[#19284D]', href: '/admin/bookings' },
           { label: 'Pending',        value: stats.bookings.pending,    color: 'bg-amber-50/60 border-amber-200 text-amber-900', href: '/admin/bookings' },
@@ -111,10 +111,10 @@ export default function AdminDashboard() {
           { label: 'Completed',      value: stats.bookings.completed,  color: 'bg-blue-50/60 border-blue-200 text-blue-900', href: '/admin/bookings' },
         ].map(({ label, value, color, href }) => (
           <Link key={label} href={href}
-            className={`rounded-none border p-5 shadow-xs hover:border-[#FF5B00] transition-colors ${color}`}
+            className={`rounded-none border p-4 shadow-xs hover:border-[#FF5B00] transition-colors ${color}`}
           >
-            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">{label}</p>
-            <p className="text-2xl sm:text-3xl font-heading font-extrabold text-[#19284D]">{value}</p>
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">{label}</p>
+            <p className="text-xl sm:text-2xl font-heading font-bold text-[#19284D]">{value}</p>
           </Link>
         ))}
       </div>
