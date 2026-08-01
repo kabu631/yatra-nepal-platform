@@ -63,7 +63,7 @@ function FlightCard({ flight, idx, date }: { flight: ProductCard; idx: number; d
   const dur      = mins < 60 ? `${mins}m` : `${Math.floor(mins/60)}h ${mins%60 ? (mins%60)+'m' : ''}`.trim();
 
   return (
-    <div className={`bg-white rounded-2xl border transition-all overflow-hidden ${isSold ? 'border-gray-200 opacity-60' : 'border-gray-100 hover:border-sky-200 hover:shadow-lg'}`}>
+    <div className={`bg-white rounded-none border transition-all overflow-hidden ${isSold ? 'border-gray-200 opacity-60' : 'border-gray-100 hover:border-sky-200 hover:shadow-lg'}`}>
       {/* Airline header */}
       <div className="flex items-center justify-between px-5 py-3 bg-gray-50/70 border-b border-gray-100">
         <div className="flex items-center gap-2.5">
@@ -74,8 +74,8 @@ function FlightCard({ flight, idx, date }: { flight: ProductCard; idx: number; d
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {intl && <span className="text-xs font-medium bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-full">Intl</span>}
-          <span className="text-xs font-medium bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-full">Economy</span>
+          {intl && <span className="text-xs font-medium bg-purple-100 text-purple-700 px-2.5 py-0.5 rounded-none">Intl</span>}
+          <span className="text-xs font-medium bg-sky-100 text-sky-700 px-2.5 py-0.5 rounded-none">Economy</span>
         </div>
       </div>
 
@@ -122,7 +122,7 @@ function FlightCard({ flight, idx, date }: { flight: ProductCard; idx: number; d
             </>
           )}
           {!isSold && seats <= 5 && (
-            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-full">Almost full</span>
+            <span className="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-none">Almost full</span>
           )}
         </div>
 
@@ -137,7 +137,7 @@ function FlightCard({ flight, idx, date }: { flight: ProductCard; idx: number; d
           </div>
           <Link
             href={`/catalog/${flight.slug}`}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-colors whitespace-nowrap ${isSold ? 'bg-gray-100 text-gray-400 pointer-events-none' : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'}`}
+            className={`px-5 py-2.5 rounded-none text-sm font-bold transition-colors whitespace-nowrap ${isSold ? 'bg-gray-100 text-gray-400 pointer-events-none' : 'bg-sky-600 hover:bg-sky-700 text-white shadow-sm'}`}
           >
             {isSold ? 'Full' : 'Book Now →'}
           </Link>
@@ -187,8 +187,8 @@ export default async function FlightsPage({ searchParams }: Props) {
           <div className="flex items-center gap-3 mb-6">
             <span className="text-4xl drop-shadow">✈️</span>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold drop-shadow-lg">Flight Search</h1>
-              <p className="text-sky-200 text-sm mt-0.5">Domestic & international flights from Nepal</p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">Flight Search</h1>
+              <p className="text-white/90 text-sm mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">Domestic & international flights from Nepal</p>
             </div>
           </div>
 
@@ -202,7 +202,7 @@ export default async function FlightsPage({ searchParams }: Props) {
               <Link
                 key={`${r.from}-${r.to}`}
                 href={`/flights?from=${encodeURIComponent(r.from)}&to=${encodeURIComponent(r.to)}&type=${r.type}`}
-                className="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full transition-colors backdrop-blur-sm"
+                className="text-xs bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-none transition-colors backdrop-blur-sm"
               >
                 {getCode(r.from)} → {getCode(r.to)}
               </Link>
@@ -229,13 +229,13 @@ export default async function FlightsPage({ searchParams }: Props) {
             )}
             <p className="text-sm text-gray-500 mt-0.5">{shown.length} flight{shown.length !== 1 ? 's' : ''} found</p>
           </div>
-          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex items-center gap-2">
+          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-none px-4 py-2.5 flex items-center gap-2">
             <span>⚡</span> Real-time airline schedules coming soon
           </div>
         </div>
 
         {shown.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center">
+          <div className="bg-white rounded-none border border-gray-100 p-16 text-center">
             <div className="text-5xl mb-4">✈️</div>
             <p className="font-semibold text-gray-700">No {type} flights found</p>
             <p className="text-sm text-gray-500 mt-1">

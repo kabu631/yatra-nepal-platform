@@ -227,7 +227,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <Link
         key={item.href}
         href={item.href}
-        className={`relative flex items-center gap-3 px-4 py-2.5 rounded-none text-sm font-bold transition-all whitespace-nowrap ${
+        className={`relative flex items-center gap-3 px-4 py-2.5 rounded-none text-base font-bold transition-all whitespace-nowrap ${
           active
             ? 'bg-[#FF5B00] text-white shadow-xs'
             : 'text-slate-300 hover:bg-[#14203E] hover:text-white'
@@ -282,14 +282,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             YN
           </div>
           <div className="overflow-hidden">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-[#FF5B00]">Admin Control</p>
-            <p className="text-sm font-extrabold text-white truncate">{user.fullName}</p>
+            <p className="text-sm font-extrabold uppercase tracking-wider text-[#FF5B00]">Admin Control</p>
+            <p className="text-base font-extrabold text-white truncate">{user.fullName}</p>
           </div>
         </div>
         <nav className="p-3.5 space-y-5 flex-1 overflow-y-auto">
           {NAV_GROUPS.map((group) => (
             <div key={group.label}>
-              <p className="text-xs font-extrabold uppercase tracking-widest text-slate-400 px-4 mb-2">
+              <p className="text-sm font-extrabold uppercase tracking-widest text-slate-400 px-4 mb-2">
                 {group.label}
               </p>
               <div className="space-y-1">

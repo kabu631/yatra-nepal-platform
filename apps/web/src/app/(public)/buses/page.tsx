@@ -58,14 +58,14 @@ function BusResultCard({
   const isSoldOut = seats === 0;
 
   return (
-    <div className={`bg-white rounded-2xl border ${isSoldOut ? 'border-gray-200 opacity-60' : 'border-gray-100 hover:border-red-200 hover:shadow-md'} transition-all p-0 overflow-hidden`}>
+    <div className={`bg-white rounded-none border ${isSoldOut ? 'border-gray-200 opacity-60' : 'border-gray-100 hover:border-red-200 hover:shadow-md'} transition-all p-0 overflow-hidden`}>
       {/* Header strip */}
       <div className="flex items-center justify-between px-5 py-3 border-b border-gray-50 bg-gray-50/60">
         <div className="flex items-center gap-2">
           <span className="text-lg">🚌</span>
           <span className="text-sm font-semibold text-gray-700 line-clamp-1">{bus.title}</span>
         </div>
-        <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">{busType}</span>
+        <span className="text-xs font-medium px-2 py-0.5 rounded-none bg-indigo-100 text-indigo-700">{busType}</span>
       </div>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 px-5 py-4">
@@ -126,7 +126,7 @@ function BusResultCard({
           </div>
           <Link
             href={`/catalog/${bus.slug}`}
-            className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+            className={`px-5 py-2.5 rounded-none text-sm font-bold transition-colors ${
               isSoldOut
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed pointer-events-none'
                 : 'bg-red-600 hover:bg-red-700 text-white'
@@ -183,12 +183,12 @@ export default async function BusesPage({ searchParams }: Props) {
           <div className="flex items-center gap-3 mb-6">
             <span className="text-4xl drop-shadow">🚌</span>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold">Bus Tickets</h1>
-              <p className="text-indigo-200 text-sm mt-0.5">Book tourist & luxury buses across Nepal</p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">Bus Tickets</h1>
+              <p className="text-white/90 text-sm mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">Book tourist & luxury buses across Nepal</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 shadow-xl">
+          <div className="bg-white rounded-none p-5 shadow-xl">
             <TransportSearchForm
               mode="bus"
               defaultFrom={from}
@@ -204,7 +204,7 @@ export default async function BusesPage({ searchParams }: Props) {
               <Link
                 key={`${r.from}-${r.to}`}
                 href={`/buses?from=${encodeURIComponent(r.from)}&to=${encodeURIComponent(r.to)}`}
-                className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-full transition-colors"
+                className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-none transition-colors"
               >
                 {r.from} → {r.to}
               </Link>
@@ -235,14 +235,14 @@ export default async function BusesPage({ searchParams }: Props) {
             </p>
           </div>
 
-          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-4 py-2.5 flex items-center gap-2">
+          <div className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-none px-4 py-2.5 flex items-center gap-2">
             <span>⚡</span>
             Real-time schedules from operator API coming soon
           </div>
         </div>
 
         {buses.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center">
+          <div className="bg-white rounded-none border border-gray-100 p-16 text-center">
             <div className="text-5xl mb-4">🚌</div>
             <p className="font-semibold text-gray-700">No buses found</p>
             <p className="text-sm text-gray-500 mt-1">Try different cities or leave the route empty to see all buses</p>

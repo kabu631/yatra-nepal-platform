@@ -46,7 +46,7 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
   }
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-xl overflow-hidden">
+    <form onSubmit={handleSubmit} className="bg-white rounded-none shadow-xl overflow-hidden">
       {/* Domestic / International toggle */}
       <div className="flex border-b border-gray-100">
         {(['domestic', 'international'] as FlightType[]).map((t) => (
@@ -68,7 +68,7 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
       <div className="p-5 space-y-4">
         {/* Trip type + cabin + passengers */}
         <div className="flex flex-wrap gap-3 items-center">
-          <div className="flex items-center gap-3 bg-gray-50 rounded-xl px-4 py-2">
+          <div className="flex items-center gap-3 bg-gray-50 rounded-none px-4 py-2">
             {(['one-way', 'round-trip'] as const).map((t) => (
               <label key={t} className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
                 <input type="radio" name="tripType" checked={trip === t} onChange={() => setTrip(t)} className="accent-sky-600" />
@@ -77,12 +77,12 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
             ))}
           </div>
           <select value={pax} onChange={(e) => setPax(parseInt(e.target.value))}
-            className="text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer">
+            className="text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-100 rounded-none px-3 py-2.5 focus:outline-none cursor-pointer">
             {[1,2,3,4,5,6].map((n) => <option key={n} value={n}>{n} Passenger{n>1?'s':''}</option>)}
           </select>
           {type === 'international' && (
             <select value={cabin} onChange={(e) => setCabin(e.target.value)}
-              className="text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-100 rounded-xl px-3 py-2.5 focus:outline-none cursor-pointer">
+              className="text-xs font-semibold text-gray-700 bg-gray-50 border border-gray-100 rounded-none px-3 py-2.5 focus:outline-none cursor-pointer">
               <option value="economy">Economy</option>
               <option value="premium">Premium Economy</option>
               <option value="business">Business</option>
@@ -101,7 +101,7 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
                 value={from}
                 onChange={(e) => setFrom(e.target.value)}
                 placeholder={type === 'domestic' ? 'e.g. Kathmandu' : 'e.g. Kathmandu'}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:border-sky-500 transition-colors pr-9"
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-none text-sm font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:border-sky-500 transition-colors pr-9"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 text-sm">📍</span>
               <datalist id="flight-from-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
@@ -121,7 +121,7 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
                 placeholder={type === 'domestic' ? 'e.g. Pokhara' : 'e.g. Doha'}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:border-sky-500 transition-colors pr-9"
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-none text-sm font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:border-sky-500 transition-colors pr-9"
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 text-sm">📍</span>
               <datalist id="flight-to-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
@@ -131,20 +131,20 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
           <div className="w-44 shrink-0">
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Departure</label>
             <input type="date" value={date} min={today} onChange={(e) => { setDate(e.target.value); if (returnDate && e.target.value > returnDate) setReturnDate(''); }}
-              className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-800 focus:outline-none focus:border-sky-500 transition-colors" />
+              className="w-full px-4 py-3 border-2 border-gray-200 rounded-none text-sm font-semibold text-gray-800 focus:outline-none focus:border-sky-500 transition-colors" />
           </div>
 
           {trip === 'round-trip' && (
             <div className="w-44 shrink-0">
               <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Return</label>
               <input type="date" value={returnDate} min={date || today} onChange={(e) => setReturnDate(e.target.value)}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl text-sm font-semibold text-gray-800 focus:outline-none focus:border-sky-500 transition-colors" />
+                className="w-full px-4 py-3 border-2 border-gray-200 rounded-none text-sm font-semibold text-gray-800 focus:outline-none focus:border-sky-500 transition-colors" />
             </div>
           )}
 
           <button
             type="submit"
-            className="shrink-0 bg-sky-600 hover:bg-sky-700 text-white font-bold px-8 py-3 rounded-xl transition-colors text-sm shadow-sm whitespace-nowrap self-end"
+            className="shrink-0 bg-sky-600 hover:bg-sky-700 text-white font-bold px-8 py-3 rounded-none transition-colors text-sm shadow-sm whitespace-nowrap self-end"
           >
             Search Flights
           </button>

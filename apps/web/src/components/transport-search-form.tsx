@@ -58,7 +58,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
             value={from}
             onChange={(e) => setFrom(e.target.value)}
             placeholder={mode === 'flight' ? 'Departure city / code' : 'Departure city'}
-            className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-red-500 bg-white transition-colors"
+            className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors"
           />
           <datalist id={`${mode}-from-cities`}>
             {cities.map((c) => <option key={c} value={c} />)}
@@ -84,7 +84,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
           value={to}
           onChange={(e) => setTo(e.target.value)}
           placeholder={mode === 'flight' ? 'Arrival city / code' : 'Arrival city'}
-          className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-red-500 bg-white transition-colors"
+          className="w-full px-4 py-3 text-sm font-medium text-gray-800 placeholder-gray-400 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors"
         />
         <datalist id={`${mode}-to-cities`}>
           {cities.map((c) => <option key={c} value={c} />)}
@@ -101,13 +101,13 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
           value={date}
           onChange={(e) => setDate(e.target.value)}
           min={today}
-          className="w-full px-4 py-3 text-sm font-medium text-gray-800 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-red-500 bg-white transition-colors"
+          className="w-full px-4 py-3 text-sm font-medium text-gray-800 border-2 border-gray-200 rounded-none focus:outline-none focus:border-red-500 bg-white transition-colors"
         />
       </div>
 
       <button
         type="submit"
-        className="shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-xl transition-colors text-sm sm:self-end"
+        className="shrink-0 bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-none transition-colors text-sm sm:self-end"
       >
         Search {mode === 'flight' ? 'Flights' : 'Buses'}
       </button>

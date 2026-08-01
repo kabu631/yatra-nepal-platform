@@ -58,7 +58,7 @@ function HotelCard({ hotel, idx, checkin, checkout, guests }: {
   const isSoldOut = rooms === 0;
 
   return (
-    <div className={`bg-white rounded-2xl border ${isSoldOut ? 'border-gray-100 opacity-60' : 'border-gray-100 hover:border-rose-200 hover:shadow-md'} transition-all overflow-hidden flex flex-col sm:flex-row`}>
+    <div className={`bg-white rounded-none border ${isSoldOut ? 'border-gray-100 opacity-60' : 'border-gray-100 hover:border-rose-200 hover:shadow-md'} transition-all overflow-hidden flex flex-col sm:flex-row`}>
       {/* Image placeholder */}
       <div className="sm:w-52 h-48 sm:h-auto shrink-0 bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center relative">
         <span className="text-6xl opacity-70">🏨</span>
@@ -80,19 +80,19 @@ function HotelCard({ hotel, idx, checkin, checkout, guests }: {
             </p>
           </div>
           {!isSoldOut && (
-            <span className="shrink-0 text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded-full">
+            <span className="shrink-0 text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded-none">
               {rooms} rooms left
             </span>
           )}
           {isSoldOut && (
-            <span className="shrink-0 text-xs font-medium bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded-full">Sold out</span>
+            <span className="shrink-0 text-xs font-medium bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded-none">Sold out</span>
           )}
         </div>
 
         {/* Amenities */}
         <div className="flex flex-wrap gap-1.5">
           {amenities.map((a) => (
-            <span key={a} className="text-xs bg-gray-50 border border-gray-100 text-gray-600 px-2.5 py-1 rounded-full">
+            <span key={a} className="text-xs bg-gray-50 border border-gray-100 text-gray-600 px-2.5 py-1 rounded-none">
               {a}
             </span>
           ))}
@@ -126,7 +126,7 @@ function HotelCard({ hotel, idx, checkin, checkout, guests }: {
             </div>
             <Link
               href={`/catalog/${hotel.slug}${checkin ? `?checkin=${checkin}&checkout=${checkout}&guests=${guests ?? 2}` : ''}`}
-              className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+              className={`px-5 py-2.5 rounded-none text-sm font-bold transition-colors ${
                 isSoldOut
                   ? 'bg-gray-100 text-gray-400 cursor-not-allowed pointer-events-none'
                   : 'bg-rose-600 hover:bg-rose-700 text-white'
@@ -167,12 +167,12 @@ export default async function HotelsPage({ searchParams }: Props) {
           <div className="flex items-center gap-3 mb-6">
             <span className="text-4xl drop-shadow">🏨</span>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold">Hotels in Nepal</h1>
-              <p className="text-rose-200 text-sm mt-0.5">Boutique stays, lakeside resorts & mountain retreats</p>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">Hotels in Nepal</h1>
+              <p className="text-white/90 text-sm mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">Boutique stays, lakeside resorts & mountain retreats</p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 shadow-xl">
+          <div className="bg-white rounded-none p-5 shadow-xl">
             <HotelSearchForm
               defaultLocation={location}
               defaultCheckin={checkin}
@@ -188,7 +188,7 @@ export default async function HotelsPage({ searchParams }: Props) {
               <Link
                 key={d}
                 href={`/hotels?location=${encodeURIComponent(d)}`}
-                className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-full transition-colors"
+                className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-none transition-colors"
               >
                 {d}
               </Link>
@@ -216,7 +216,7 @@ export default async function HotelsPage({ searchParams }: Props) {
         </div>
 
         {hotels.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-100 p-16 text-center">
+          <div className="bg-white rounded-none border border-gray-100 p-16 text-center">
             <div className="text-5xl mb-4">🏨</div>
             <p className="font-semibold text-gray-700">No hotels found</p>
             <p className="text-sm text-gray-500 mt-1">Try a different destination or leave empty to see all hotels</p>
