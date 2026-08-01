@@ -23,7 +23,7 @@ export default function GalleryGrid() {
           <button
             key={cat}
             onClick={() => setActiveCategory(cat)}
-            className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-none text-xs font-semibold transition-all ${
               activeCategory === cat ? 'bg-red-600 text-white shadow-md' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
             }`}
           >
@@ -36,11 +36,11 @@ export default function GalleryGrid() {
         {filtered.map((item) => (
           <div
             key={item.id}
-            className="group bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-[320px]"
+            className="group bg-white rounded-none border border-gray-100 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col h-[320px]"
           >
             <div className={`h-40 bg-gradient-to-br ${item.color} flex items-center justify-center text-6xl relative group-hover:scale-105 transition-transform duration-300`}>
               <span className="drop-shadow-md select-none">{item.image}</span>
-              <span className="absolute top-3 right-3 text-[10px] bg-white/20 backdrop-blur-sm text-white px-2 py-1 rounded-full font-bold uppercase">
+              <span className="absolute top-3 right-3 text-[10px] bg-white/20 backdrop-blur-sm text-white px-2 py-1 rounded-none font-bold uppercase">
                 {item.category}
               </span>
             </div>

@@ -44,7 +44,7 @@ export default function BlogPage() {
           <button
             key={cat}
             onClick={() => { setActiveCategory(cat); setSearch(''); }}
-            className={`px-4 py-2 rounded-full text-xs font-semibold transition-all ${
+            className={`px-4 py-2 rounded-none text-xs font-semibold transition-all ${
               activeCategory === cat
                 ? 'bg-red-600 text-white shadow-md'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -63,7 +63,7 @@ export default function BlogPage() {
             placeholder={`Search in ${activeCategory === 'All' ? 'all categories' : activeCategory}...`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 bg-white text-gray-800"
+            className="w-full px-4 py-2.5 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 bg-white text-gray-800"
           />
           {search && (
             <button
@@ -82,7 +82,7 @@ export default function BlogPage() {
           <Link
             key={post.slug}
             href={`/blog/${post.slug}`}
-            className="group flex flex-col md:flex-row bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 h-full min-h-[220px]"
+            className="group flex flex-col md:flex-row bg-white border border-gray-100 rounded-none overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 h-full min-h-[220px]"
           >
             {/* Emoji Card Banner */}
             <div className={`w-full md:w-44 bg-gradient-to-br ${post.color} flex items-center justify-center text-5xl p-6 relative group-hover:scale-[1.02] transition-transform duration-300 flex-shrink-0`}>

@@ -81,7 +81,7 @@ function ResetPasswordInner() {
               required
               minLength={8}
               placeholder="At least 8 characters"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
 
@@ -94,14 +94,14 @@ function ResetPasswordInner() {
               required
               minLength={8}
               placeholder="Repeat your new password"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
 
           <button
             type="submit"
             disabled={status === 'loading'}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors"
+            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
           >
             {status === 'loading' ? 'Saving…' : 'Set new password'}
           </button>
@@ -120,7 +120,7 @@ export default function ResetPasswordPage() {
           <h1 className="mt-4 text-xl font-bold text-gray-900">Set a new password</h1>
           <p className="mt-1 text-sm text-gray-500">Choose a strong password you haven&apos;t used before.</p>
         </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 p-8">
           <Suspense fallback={<div className="text-center text-gray-400 text-sm">Loading…</div>}>
             <ResetPasswordInner />
           </Suspense>

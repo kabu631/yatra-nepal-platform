@@ -58,7 +58,7 @@ function HeroSlotCard({ slot, label, icon, description, gradient, token }: {
   const currentSrc = `/hero/${slot}.jpg?v=${imgKey}`;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-none border border-gray-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
       {/* Image preview area */}
       <div className={`relative h-48 bg-gradient-to-br ${gradient} flex items-center justify-center overflow-hidden`}>
         {/* Current image (if it exists) */}
@@ -80,12 +80,12 @@ function HeroSlotCard({ slot, label, icon, description, gradient, token }: {
         {/* Upload loading spinner */}
         {state.status === 'uploading' && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-20">
-            <div className="w-8 h-8 border-4 border-white/30 border-t-white rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-white/30 border-t-white rounded-none animate-spin" />
           </div>
         )}
         {/* Success tick */}
         {state.status === 'success' && (
-          <div className="absolute top-3 right-3 z-20 bg-green-500 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm font-bold shadow">
+          <div className="absolute top-3 right-3 z-20 bg-green-500 text-white rounded-none w-7 h-7 flex items-center justify-center text-sm font-bold shadow">
             ✓
           </div>
         )}
@@ -118,7 +118,7 @@ function HeroSlotCard({ slot, label, icon, description, gradient, token }: {
         <button
           onClick={() => inputRef.current?.click()}
           disabled={state.status === 'uploading'}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 border-dashed border-gray-300 text-gray-600 hover:border-red-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-sm font-bold border-2 border-dashed border-gray-300 text-gray-600 hover:border-red-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <span>📤</span>
           {state.status === 'uploading' ? 'Uploading…' : 'Upload Image'}
@@ -143,7 +143,7 @@ export default function HeroImagesPage() {
       </div>
 
       {/* Tips */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 mb-6 text-sm text-blue-800 flex gap-2">
+      <div className="bg-blue-50 border border-blue-200 rounded-none px-4 py-3 mb-6 text-sm text-blue-800 flex gap-2">
         <span className="text-base shrink-0">💡</span>
         <div>
           <strong>Tips:</strong> Use wide landscape photos (1920×1080 or wider). Keep files under 5 MB.

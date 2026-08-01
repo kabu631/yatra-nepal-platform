@@ -673,7 +673,7 @@ function BookingNewInner() {
             ← Back to {product.title}
           </Link>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-4">
+          <div className="bg-white rounded-none shadow-sm border border-gray-100 p-6 mb-4">
             <h2 className="text-lg font-bold text-gray-900 mb-1">Select a departure date</h2>
             <p className="text-sm text-gray-500 mb-5">
               {prefillDate ? `Showing departures on or after ${prefillDate}` : 'Choose your preferred departure below'}
@@ -698,7 +698,7 @@ function BookingNewInner() {
                       key={dep.id}
                       disabled={isFull}
                       onClick={() => setSelectedDepId(dep.id)}
-                      className={`w-full text-left flex items-center justify-between p-4 rounded-xl border-2 transition-all ${
+                      className={`w-full text-left flex items-center justify-between p-4 rounded-none border-2 transition-all ${
                         isFull
                           ? 'border-gray-100 bg-gray-50 opacity-60 cursor-not-allowed'
                           : isMatch
@@ -710,7 +710,7 @@ function BookingNewInner() {
                         <p className="font-semibold text-gray-900 text-sm">
                           {formatDate(dep.startDate)}
                           {isMatch && !isFull && (
-                            <span className="ml-2 text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-full">Closest match</span>
+                            <span className="ml-2 text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded-none">Closest match</span>
                           )}
                         </p>
                         <p className="text-xs text-gray-500 mt-0.5">to {formatDate(dep.endDate)}</p>
@@ -749,7 +749,7 @@ function BookingNewInner() {
     return (
       <PageShell>
         <div className="max-w-md mx-auto">
-          <div className="bg-white rounded-2xl shadow-lg border-2 border-dashed border-gray-300 p-8 text-center">
+          <div className="bg-white rounded-none shadow-lg border-2 border-dashed border-gray-300 p-8 text-center">
             <p className="text-4xl mb-4">🧪</p>
             <h2 className="text-xl font-bold text-gray-900 mb-1">Test Payment Gateway</h2>
             <p className="text-sm text-gray-500 mb-2">Booking: {booking?.id}</p>
@@ -762,13 +762,13 @@ function BookingNewInner() {
             <div className="flex gap-3">
               <button
                 onClick={() => handleFakeVerify(true)}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-xl transition-colors"
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-none transition-colors"
               >
                 ✅ Payment successful
               </button>
               <button
                 onClick={() => handleFakeVerify(false)}
-                className="flex-1 bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-xl transition-colors"
+                className="flex-1 bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-none transition-colors"
               >
                 ❌ Payment failed
               </button>
@@ -794,7 +794,7 @@ function BookingNewInner() {
 
         <div className="max-w-lg mx-auto">
           {/* Booking summary card */}
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-5 mb-6">
+          <div className="bg-green-50 border border-green-200 rounded-none p-5 mb-6">
             <p className="text-green-700 font-semibold text-sm mb-3">✅ Booking created</p>
             <div className="text-sm text-gray-700 space-y-1">
               <p><span className="font-medium">Tour:</span> {booking.package.title}</p>
@@ -819,7 +819,7 @@ function BookingNewInner() {
           <h2 className="text-lg font-bold text-gray-900 mb-3">Choose payment method</h2>
           <div className="space-y-2 mb-6">
             {PROVIDERS.map((p) => (
-              <label key={p.id} className={`flex items-center gap-3 p-4 rounded-xl border-2 cursor-pointer transition-colors ${provider === p.id ? 'border-red-500 bg-red-50' : 'border-gray-200 hover:border-gray-300'}`}>
+              <label key={p.id} className={`flex items-center gap-3 p-4 rounded-none border-2 cursor-pointer transition-colors ${provider === p.id ? 'border-red-500 bg-red-50' : 'border-gray-200 hover:border-gray-300'}`}>
                 <input
                   type="radio"
                   name="provider"
@@ -846,7 +846,7 @@ function BookingNewInner() {
           <button
             onClick={handlePay}
             disabled={submitting}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl transition-colors"
+            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-none transition-colors"
           >
             {submitting ? 'Initiating payment…' : `Pay with ${PROVIDERS.find(p => p.id === provider)?.label}`}
           </button>
@@ -860,7 +860,7 @@ function BookingNewInner() {
     <PageShell>
       <div className="max-w-2xl mx-auto">
         {/* Trip summary */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-6">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 p-5 mb-6">
           <Link href={`/catalog/${product.slug}`} className="text-xs text-red-600 hover:underline mb-2 block">
             ← {product.title}
           </Link>
@@ -876,7 +876,7 @@ function BookingNewInner() {
         </div>
 
         {/* Booking form */}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 p-6">
           <h1 className="text-xl font-bold text-gray-900 mb-5">Complete your booking</h1>
 
           {formError && (
@@ -920,7 +920,7 @@ function BookingNewInner() {
                   {loadingSeats ? (
                     <Spinner />
                   ) : (
-                    <div className="border border-gray-200 rounded-2xl p-6 bg-gray-50 max-w-sm mx-auto shadow-inner">
+                    <div className="border border-gray-200 rounded-none p-6 bg-gray-50 max-w-sm mx-auto shadow-inner">
                       {/* Bus cabin driver side at front */}
                       <div className="flex justify-between items-center mb-6 pb-2 border-b border-gray-200">
                         <span className="text-xs font-bold text-gray-400 uppercase">Front</span>
@@ -1090,7 +1090,7 @@ function BookingNewInner() {
                 </div>
 
                 {flightInternational && (
-                  <div className="flex items-center gap-3 bg-red-50/55 border border-red-100/50 rounded-xl px-4 py-2.5 text-left w-fit">
+                  <div className="flex items-center gap-3 bg-red-50/55 border border-red-100/50 rounded-none px-4 py-2.5 text-left w-fit">
                     <label className="text-sm font-semibold text-gray-700">Cabin Class:</label>
                     <select
                       value={flightCabin}
@@ -1107,7 +1107,7 @@ function BookingNewInner() {
                 {passengers.map((p, i) => {
                   const isInt = flightInternational;
                   return (
-                    <div key={i} className="border border-gray-200 rounded-xl p-4 space-y-3 bg-gray-50/50 text-left">
+                    <div key={i} className="border border-gray-200 rounded-none p-4 space-y-3 bg-gray-50/50 text-left">
                       <h3 className="text-sm font-bold text-gray-800">Passenger {i + 1}</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
@@ -1246,14 +1246,14 @@ function BookingNewInner() {
 
                     return (
                       <div key={addon.id}
-                        className={`rounded-2xl border-2 transition-all ${isChecked ? 'border-red-400 bg-red-50/30 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}
+                        className={`rounded-none border-2 transition-all ${isChecked ? 'border-red-400 bg-red-50/30 shadow-sm' : 'border-gray-200 bg-white hover:border-gray-300'}`}
                       >
                         {/* Card header — always visible */}
                         <label htmlFor={`addon-${addon.id}`}
                           className="flex items-start gap-3 p-4 cursor-pointer"
                         >
                           {/* Thumbnail */}
-                          <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gray-100 flex items-center justify-center">
+                          <div className="w-16 h-16 rounded-none overflow-hidden shrink-0 bg-gray-100 flex items-center justify-center">
                             {addon.images?.[0]
                               ? <img src={addon.images[0]} alt={addon.title} className="w-full h-full object-cover" />
                               : <span className="text-2xl">{emoji}</span>
@@ -1420,7 +1420,7 @@ function BookingNewInner() {
                                   {state.loadingSeats ? (
                                     <Spinner />
                                   ) : (
-                                    <div className="border border-gray-200 rounded-2xl p-4 bg-gray-50 max-w-[280px] mx-auto shadow-inner">
+                                    <div className="border border-gray-200 rounded-none p-4 bg-gray-50 max-w-[280px] mx-auto shadow-inner">
                                       <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
                                         <span className="text-[10px] font-bold text-gray-400 uppercase">Front</span>
                                         <span className="text-[10px] font-bold text-gray-600">🎡 Driver</span>
@@ -1482,7 +1482,7 @@ function BookingNewInner() {
             )}
 
             {/* Live total */}
-            <div className="bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl px-5 py-4 text-white">
+            <div className="bg-gradient-to-r from-gray-900 to-gray-800 rounded-none px-5 py-4 text-white">
               <div className="flex justify-between items-center mb-1">
                 <span className="text-sm text-gray-300">Package ({travelers} traveler{travelers > 1 ? 's' : ''})</span>
                 <span className="text-sm font-semibold">{formatPrice(totalAmount, currency)}</span>
@@ -1674,7 +1674,7 @@ function BookingNewInner() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl transition-colors"
+              className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-none transition-colors"
             >
               {submitting ? 'Creating booking…' : 'Continue to payment'}
             </button>
@@ -1699,7 +1699,7 @@ function PageShell({ children }: { children: React.ReactNode }) {
 function Spinner() {
   return (
     <div className="flex justify-center py-16">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
     </div>
   );
 }

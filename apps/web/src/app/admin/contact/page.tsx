@@ -66,7 +66,7 @@ export default function AdminContactPage() {
 
   if (loading) return (
     <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
     </div>
   );
 
@@ -81,7 +81,7 @@ export default function AdminContactPage() {
           <p className="text-sm text-gray-500 mt-1">
             {messages.length} total
             {unread > 0 && (
-              <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+              <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-none text-xs font-semibold bg-red-100 text-red-700">
                 {unread} unread
               </span>
             )}
@@ -90,7 +90,7 @@ export default function AdminContactPage() {
       </div>
 
       {messages.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm flex flex-col items-center justify-center py-20 text-gray-400">
+        <div className="bg-white rounded-none border border-gray-100 shadow-sm flex flex-col items-center justify-center py-20 text-gray-400">
           <span className="text-5xl mb-4">📭</span>
           <p className="font-semibold text-gray-500">No messages yet</p>
           <p className="text-sm mt-1">Messages sent via the contact form will appear here</p>
@@ -98,7 +98,7 @@ export default function AdminContactPage() {
       ) : (
         <div className="flex gap-5 min-h-[500px]">
           {/* Message list */}
-          <div className="w-full lg:w-2/5 shrink-0 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+          <div className="w-full lg:w-2/5 shrink-0 bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden flex flex-col">
             <div className="divide-y divide-gray-50 overflow-y-auto flex-1">
               {messages.map((msg) => (
                 <button
@@ -132,7 +132,7 @@ export default function AdminContactPage() {
           </div>
 
           {/* Message detail */}
-          <div className="flex-1 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+          <div className="flex-1 bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
             {selected ? (
               <div className="h-full flex flex-col">
                 {/* Detail header */}
@@ -140,7 +140,7 @@ export default function AdminContactPage() {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="text-base font-bold text-gray-900">{selected.name}</h2>
-                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${SUBJECT_BADGE[selected.subject] ?? 'bg-gray-100 text-gray-600'}`}>
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-none ${SUBJECT_BADGE[selected.subject] ?? 'bg-gray-100 text-gray-600'}`}>
                         {selected.subject}
                       </span>
                     </div>

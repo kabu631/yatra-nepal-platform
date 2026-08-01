@@ -22,7 +22,7 @@ function Stars({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg' }) 
   return (
     <span className={cls} aria-label={`${rating} out of 5 stars`}>
       {[1,2,3,4,5].map((s) => (
-        <span key={s} className={s <= rating ? 'text-yellow-400' : 'text-gray-200'}>★</span>
+        <span key={s} className={s <= rating ? 'text-yellow-400' : 'text-gray-200'}>â˜…</span>
       ))}
     </span>
   );
@@ -30,7 +30,7 @@ function Stars({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'lg' }) 
 
 function ReviewCard({ review }: { review: ReviewItem }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
+    <div className="bg-white rounded-none border border-gray-100 p-5 shadow-sm">
       <div className="flex items-start justify-between gap-2 mb-2">
         <div>
           <p className="font-semibold text-gray-900 text-sm">{review.user.fullName}</p>
@@ -122,7 +122,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
           {user && !submitted && !showForm && (
             <button
               onClick={() => setShowForm(true)}
-              className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+              className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
             >
               Write a review
             </button>
@@ -131,14 +131,14 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
 
         {/* Submitted confirmation */}
         {submitted && (
-          <div className="mb-6 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-xl">
+          <div className="mb-6 bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-none">
             Thank you! Your review has been submitted and will appear after moderation.
           </div>
         )}
 
         {/* Review form */}
         {showForm && !submitted && (
-          <form onSubmit={handleSubmit} className="bg-gray-50 rounded-2xl border border-gray-100 p-5 mb-8 space-y-4">
+          <form onSubmit={handleSubmit} className="bg-gray-50 rounded-none border border-gray-100 p-5 mb-8 space-y-4">
             <h3 className="font-semibold text-gray-900">Your review</h3>
 
             {formStatus === 'error' && (
@@ -157,7 +157,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                     onClick={() => setRating(s)}
                     className={`text-2xl transition-colors ${s <= rating ? 'text-yellow-400' : 'text-gray-300 hover:text-yellow-300'}`}
                   >
-                    ★
+                    â˜…
                   </button>
                 ))}
               </div>
@@ -170,7 +170,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Amazing experience!"
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
 
@@ -183,7 +183,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                 minLength={10}
                 rows={4}
                 placeholder="Tell other travellers about your experience..."
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
               />
             </div>
 
@@ -191,9 +191,9 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
               <button
                 type="submit"
                 disabled={formStatus === 'loading'}
-                className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors"
+                className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-none text-sm transition-colors"
               >
-                {formStatus === 'loading' ? 'Submitting…' : 'Submit review'}
+                {formStatus === 'loading' ? 'Submittingâ€¦' : 'Submit review'}
               </button>
               <button
                 type="button"
@@ -209,7 +209,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
         {/* Review list */}
         {loading ? (
           <div className="flex justify-center py-10">
-            <div className="w-7 h-7 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+            <div className="w-7 h-7 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
           </div>
         ) : reviews.length === 0 ? (
           <p className="text-gray-400 text-sm py-6 text-center">
@@ -228,7 +228,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                     onClick={() => setPage(page - 1)}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
                   >
-                    ← Prev
+                    â† Prev
                   </button>
                 )}
                 {page < meta.totalPages && (
@@ -236,7 +236,7 @@ export default function ReviewSection({ packageId }: { packageId: string }) {
                     onClick={() => setPage(page + 1)}
                     className="px-4 py-2 rounded-lg text-sm font-medium bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
                   >
-                    Next →
+                    Next â†’
                   </button>
                 )}
               </div>

@@ -52,7 +52,7 @@ export default function WishlistPage() {
 
   if (authLoading || loading) return (
     <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
     </div>
   );
 
@@ -67,14 +67,14 @@ export default function WishlistPage() {
         <div className="text-center py-16">
           <p className="text-5xl mb-4">♡</p>
           <p className="text-gray-500 mb-6">Browse tours and tap the heart to save them here.</p>
-          <Link href="/catalog" className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors text-sm">
+          <Link href="/catalog" className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-3 rounded-none transition-colors text-sm">
             Explore packages
           </Link>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {items.map(({ id, package: pkg }) => (
-            <div key={id} className="group bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+            <div key={id} className="group bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
               <Link href={`/catalog/${pkg.slug}`} className="block">
                 <div className="relative h-36 bg-gray-100">
                   {pkg.images[0] ? (

@@ -19,7 +19,7 @@ export default function HeroPrice({ priceAmount, priceCurrency, foreignPriceAmou
   const currency = isInt && foreignPriceAmount !== null ? 'USD' : priceCurrency;
 
   return (
-    <div className="bg-white/10 rounded-xl px-4 py-3">
+    <div className="bg-white/10 rounded-none px-4 py-3">
       <p className="text-xs text-white/60 mb-0.5">
         From{priceUnit ? ` / ${priceUnit}` : ''}
         {isInt && !hasInternationalPrice && (

@@ -68,7 +68,7 @@ export default function AdminSuppliersPage() {
 
       {/* Form panel */}
       {showForm && (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 p-6 mb-6">
           <h2 className="text-lg font-bold text-gray-900 mb-4">{editing.id ? 'Edit Supplier' : 'New Supplier'}</h2>
           <form onSubmit={handleSave} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {error && <p className="col-span-2 text-sm text-red-600 bg-red-50 px-4 py-2 rounded-lg">{error}</p>}
@@ -120,7 +120,7 @@ export default function AdminSuppliersPage() {
       {loading ? (
         <div className="text-center py-16 text-gray-400">Loading&hellip;</div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
@@ -141,7 +141,7 @@ export default function AdminSuppliersPage() {
                   <td className="px-5 py-3.5 text-gray-500">{s.email}</td>
                   <td className="px-5 py-3.5 text-gray-500">{s.commissionPercent}%</td>
                   <td className="px-5 py-3.5">
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${s.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-none ${s.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'}`}>
                       {s.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>

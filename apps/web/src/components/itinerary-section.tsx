@@ -16,9 +16,9 @@ interface ItineraryDay {
 }
 
 const MEAL_ICON: Record<string, string> = {
-  Breakfast: '🍳',
-  Lunch: '🍱',
-  Dinner: '🍽️',
+  Breakfast: 'ðŸ³',
+  Lunch: 'ðŸ±',
+  Dinner: 'ðŸ½ï¸',
 };
 
 export default function ItinerarySection({ packageId }: { packageId: string }) {
@@ -35,7 +35,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
 
   if (loading) return (
     <div className="flex justify-center py-8">
-      <div className="w-6 h-6 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-6 h-6 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
     </div>
   );
 
@@ -48,13 +48,13 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
         {days.map((day) => {
           const isOpen = openDay === day.dayNumber;
           return (
-            <div key={day.id} className="border border-gray-200 rounded-xl overflow-hidden">
+            <div key={day.id} className="border border-gray-200 rounded-none overflow-hidden">
               <button
                 className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50 transition-colors"
                 onClick={() => setOpenDay(isOpen ? null : day.dayNumber)}
               >
                 <div className="flex items-center gap-3">
-                  <span className="flex-shrink-0 w-8 h-8 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                  <span className="flex-shrink-0 w-8 h-8 rounded-none bg-red-600 text-white text-xs font-bold flex items-center justify-center">
                     {day.dayNumber}
                   </span>
                   <span className="font-semibold text-gray-900">{day.title}</span>
@@ -62,7 +62,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                 <div className="flex items-center gap-3 text-sm text-gray-400 flex-shrink-0">
                   {day.distance && <span>{day.distance}</span>}
                   {day.elevation && <span>{day.elevation}</span>}
-                  <span className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>▼</span>
+                  <span className={`transition-transform ${isOpen ? 'rotate-180' : ''}`}>â–¼</span>
                 </div>
               </button>
 
@@ -76,8 +76,8 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                         <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Meals</p>
                         <div className="flex gap-2">
                           {day.meals.map((m) => (
-                            <span key={m} className="flex items-center gap-1 bg-orange-50 text-orange-700 px-2 py-0.5 rounded-full text-xs font-medium">
-                              {MEAL_ICON[m] ?? '🍴'} {m}
+                            <span key={m} className="flex items-center gap-1 bg-orange-50 text-orange-700 px-2 py-0.5 rounded-none text-xs font-medium">
+                              {MEAL_ICON[m] ?? 'ðŸ´'} {m}
                             </span>
                           ))}
                         </div>
@@ -87,7 +87,7 @@ export default function ItinerarySection({ packageId }: { packageId: string }) {
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-1">Stay</p>
                         <span className="flex items-center gap-1 text-gray-700 text-xs">
-                          🏠 {day.accommodation}
+                          ðŸ  {day.accommodation}
                         </span>
                       </div>
                     )}

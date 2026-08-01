@@ -21,7 +21,7 @@ export default function GlobalError({
           )}
           <button
             onClick={reset}
-            className="mt-8 bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors text-sm"
+            className="mt-8 bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
           >
             Reload page
           </button>

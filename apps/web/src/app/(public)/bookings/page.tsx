@@ -38,7 +38,7 @@ export default function MyBookingsPage() {
   if (authLoading || loading) {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 flex justify-center">
-        <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
       </div>
     );
   }
@@ -60,7 +60,7 @@ export default function MyBookingsPage() {
           <p className="text-sm text-gray-500 mt-1">Your upcoming trips will appear here.</p>
           <Link
             href="/catalog"
-            className="mt-6 inline-block bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors text-sm"
+            className="mt-6 inline-block bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
           >
             Explore tours
           </Link>
@@ -73,7 +73,7 @@ export default function MyBookingsPage() {
               <Link
                 key={b.id}
                 href={`/bookings/${b.id}`}
-                className="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-gray-100 p-4 hover:shadow-md hover:border-red-100 transition-all"
+                className="flex items-center justify-between bg-white rounded-none shadow-sm border border-gray-100 p-4 hover:shadow-md hover:border-red-100 transition-all"
               >
                 <div className="min-w-0">
                   <p className="font-semibold text-gray-900 truncate">{b.package.title}</p>
@@ -82,7 +82,7 @@ export default function MyBookingsPage() {
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2 ml-4 shrink-0">
-                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${style.color}`}>
+                  <span className={`text-xs font-semibold px-2.5 py-1 rounded-none ${style.color}`}>
                     {style.label}
                   </span>
                   <p className="text-sm font-bold text-gray-900">

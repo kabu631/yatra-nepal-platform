@@ -113,7 +113,7 @@ export default function AdminCmsPage() {
               <h2 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 px-1">
                 {group.group}
               </h2>
-              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden divide-y divide-gray-50">
+              <div className="bg-white rounded-none shadow-sm border border-gray-100 overflow-hidden divide-y divide-gray-50">
                 {group.pages.map((def) => {
                   const page = pagesMap[def.slug];
                   return (
@@ -131,7 +131,7 @@ export default function AdminCmsPage() {
                           <>
                             <button
                               onClick={() => handleToggle(page)}
-                              className={`text-xs font-semibold px-2.5 py-1 rounded-full transition-colors cursor-pointer border ${
+                              className={`text-xs font-semibold px-2.5 py-1 rounded-none transition-colors cursor-pointer border ${
                                 page.isPublished
                                   ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
                                   : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'

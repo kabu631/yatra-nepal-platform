@@ -110,7 +110,7 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
 
           <button
             type="button" onClick={swap}
-            className="self-end mb-0.5 w-10 h-10 rounded-full border-2 border-gray-200 bg-white hover:border-sky-400 hover:text-sky-600 flex items-center justify-center text-gray-500 text-lg font-bold transition-colors shrink-0"
+            className="self-end mb-0.5 w-10 h-10 rounded-none border-2 border-gray-200 bg-white hover:border-sky-400 hover:text-sky-600 flex items-center justify-center text-gray-500 text-lg font-bold transition-colors shrink-0"
           >⇄</button>
 
           <div className="flex-1 min-w-[130px]">

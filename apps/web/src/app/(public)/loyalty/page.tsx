@@ -148,13 +148,13 @@ export default function LoyaltyPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/register"
-              className="bg-white text-red-700 font-bold px-6 py-3 rounded-xl hover:bg-red-50 transition-colors shadow"
+              className="bg-white text-red-700 font-bold px-6 py-3 rounded-none hover:bg-red-50 transition-colors shadow"
             >
               Join for free
             </Link>
             <Link
               href="/catalog"
-              className="bg-white/10 border border-white/30 text-white font-semibold px-6 py-3 rounded-xl hover:bg-white/20 transition-colors"
+              className="bg-white/10 border border-white/30 text-white font-semibold px-6 py-3 rounded-none hover:bg-white/20 transition-colors"
             >
               Browse packages
             </Link>
@@ -170,7 +170,7 @@ export default function LoyaltyPage() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {HOW_IT_WORKS.map(({ step, icon, title, body }) => (
-            <div key={step} className="relative bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <div key={step} className="relative bg-white rounded-none border border-gray-100 shadow-sm p-5">
               <span className="absolute top-4 right-4 text-xs font-extrabold text-gray-200">{step}</span>
               <span className="text-3xl mb-3 block">{icon}</span>
               <h3 className="font-bold text-gray-900 mb-1">{title}</h3>
@@ -193,7 +193,7 @@ export default function LoyaltyPage() {
             {TIERS.map((tier) => (
               <div
                 key={tier.name}
-                className={`relative bg-white rounded-2xl border shadow-sm overflow-hidden ${tier.featured ? 'border-purple-300 ring-2 ring-purple-200' : 'border-gray-100'}`}
+                className={`relative bg-white rounded-none border shadow-sm overflow-hidden ${tier.featured ? 'border-purple-300 ring-2 ring-purple-200' : 'border-gray-100'}`}
               >
                 {tier.featured && (
                   <div className="bg-purple-600 text-white text-[10px] font-extrabold uppercase tracking-widest text-center py-1">
@@ -231,7 +231,7 @@ export default function LoyaltyPage() {
           <p className="text-xs font-bold uppercase tracking-widest text-red-600 mb-1">All categories covered</p>
           <h2 className="text-2xl font-extrabold text-gray-900">Ways to earn points</h2>
         </div>
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-100">
@@ -272,7 +272,7 @@ export default function LoyaltyPage() {
               { points: '500 pts', value: 'NPR 500 off' },
               { points: '1,000 pts', value: 'NPR 1,000 off' },
             ].map(({ points, value }) => (
-              <div key={points} className="bg-white rounded-xl border border-red-100 px-5 py-4 shadow-sm">
+              <div key={points} className="bg-white rounded-none border border-red-100 px-5 py-4 shadow-sm">
                 <p className="text-xl font-extrabold text-red-600">{points}</p>
                 <p className="text-xs text-gray-500 mt-0.5">{value}</p>
               </div>
@@ -288,7 +288,7 @@ export default function LoyaltyPage() {
         </div>
         <div className="space-y-4">
           {FAQS.map(({ q, a }) => (
-            <details key={q} className="group bg-white rounded-2xl border border-gray-100 shadow-sm">
+            <details key={q} className="group bg-white rounded-none border border-gray-100 shadow-sm">
               <summary className="flex items-center justify-between px-5 py-4 cursor-pointer font-semibold text-gray-900 text-sm select-none list-none">
                 {q}
                 <span className="text-gray-400 group-open:rotate-180 transition-transform shrink-0 ml-2">▾</span>
@@ -308,13 +308,13 @@ export default function LoyaltyPage() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
             href="/register"
-            className="bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-xl transition-colors shadow"
+            className="bg-red-600 hover:bg-red-700 text-white font-bold px-8 py-3 rounded-none transition-colors shadow"
           >
             Create free account
           </Link>
           <Link
             href="/catalog"
-            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-3 rounded-xl transition-colors"
+            className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold px-8 py-3 rounded-none transition-colors"
           >
             Explore Nepal packages
           </Link>

@@ -10,7 +10,7 @@ export default function AdminLoading() {
       {/* Stats row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-2xl p-5 border border-gray-100">
+          <div key={i} className="bg-white rounded-none p-5 border border-gray-100">
             <div className="h-4 w-20 bg-gray-200 rounded mb-3" />
             <div className="h-8 w-24 bg-gray-200 rounded" />
           </div>
@@ -18,7 +18,7 @@ export default function AdminLoading() {
       </div>
 
       {/* Table skeleton */}
-      <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden">
+      <div className="bg-white rounded-none border border-gray-100 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100">
           <div className="h-5 w-40 bg-gray-200 rounded" />
         </div>

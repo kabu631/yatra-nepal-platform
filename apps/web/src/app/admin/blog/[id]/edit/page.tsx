@@ -53,7 +53,7 @@ export default function EditBlogPost() {
         <h1 className="text-2xl font-bold text-gray-900">Edit Blog Post</h1>
         <p className="text-sm text-gray-500 mt-1 font-mono">/blog/{form.slug}</p>
       </div>
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="bg-white rounded-none shadow-sm border border-gray-100 p-6 space-y-5">
         {error && <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-lg">{error}</p>}
 
         <div>

@@ -70,10 +70,10 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
       <button
         type="button"
         onClick={swap}
-        className="self-end sm:mb-0.5 w-10 h-10 rounded-full border-2 border-gray-200 bg-white hover:border-red-400 hover:text-red-600 flex items-center justify-center text-gray-500 font-bold text-lg transition-colors shrink-0"
+        className="self-end sm:mb-0.5 w-10 h-10 rounded-none border-2 border-gray-200 bg-white hover:border-red-400 hover:text-red-600 flex items-center justify-center text-gray-500 font-bold text-lg transition-colors shrink-0"
         title="Swap"
       >
-        ⇄
+        â‡„
       </button>
 
       {/* To */}

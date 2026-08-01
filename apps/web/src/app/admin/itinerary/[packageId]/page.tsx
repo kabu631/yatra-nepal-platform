@@ -137,7 +137,7 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
 
   if (loading) return (
     <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
     </div>
   );
 
@@ -160,14 +160,14 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
           <button
             type="button"
             onClick={addDay}
-            className="bg-white border border-gray-300 hover:border-gray-400 text-gray-700 text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+            className="bg-white border border-gray-300 hover:border-gray-400 text-gray-700 text-sm font-semibold px-4 py-2 rounded-none transition-colors"
           >
             + Add Day
           </button>
           <button
             type="submit"
             disabled={saving || days.length === 0}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 rounded-xl transition-colors"
+            className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 rounded-none transition-colors"
           >
             {saving ? 'Saving…' : saved ? '✓ Saved' : 'Save Itinerary'}
           </button>
@@ -177,10 +177,10 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
       {error && <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-lg">{error}</p>}
 
       {days.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300">
+        <div className="text-center py-16 bg-white rounded-none border border-dashed border-gray-300">
           <p className="text-gray-400 text-sm mb-3">No itinerary days yet.</p>
           <button type="button" onClick={addDay}
-            className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-xl">
+            className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-none">
             + Add First Day
           </button>
         </div>
@@ -189,13 +189,13 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
           {days.map((day, idx) => {
             const isEditing = editIdx === idx;
             return (
-              <div key={idx} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+              <div key={idx} className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
                 {/* Day header row */}
                 <div
                   className="flex items-center gap-3 px-5 py-4 cursor-pointer hover:bg-gray-50 transition-colors"
                   onClick={() => setEditIdx(isEditing ? null : idx)}
                 >
-                  <span className="flex-shrink-0 w-8 h-8 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center">
+                  <span className="flex-shrink-0 w-8 h-8 rounded-none bg-red-600 text-white text-xs font-bold flex items-center justify-center">
                     {day.dayNumber}
                   </span>
                   <span className="flex-1 font-semibold text-gray-900 truncate">
@@ -223,7 +223,7 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
                           value={day.title}
                           onChange={(e) => updateDay(idx, { title: e.target.value })}
                           placeholder="e.g. Fly to Lukla — Trek to Phakding"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -234,7 +234,7 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
                           value={day.description}
                           onChange={(e) => updateDay(idx, { description: e.target.value })}
                           placeholder="Describe the day's activities, scenery, and key moments…"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
                         />
                       </div>
                       <div>
@@ -265,7 +265,7 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
                           value={day.accommodation}
                           onChange={(e) => updateDay(idx, { accommodation: e.target.value })}
                           placeholder="e.g. Teahouse at Phakding"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
                       </div>
                       <div>
@@ -274,7 +274,7 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
                           value={day.distance}
                           onChange={(e) => updateDay(idx, { distance: e.target.value })}
                           placeholder="e.g. 8 km"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
                       </div>
                       <div>
@@ -283,7 +283,7 @@ export default function ItineraryBuilderPage({ params }: { params: Promise<{ pac
                           value={day.elevation}
                           onChange={(e) => updateDay(idx, { elevation: e.target.value })}
                           placeholder="e.g. 2610m"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                         />
                       </div>
                     </div>

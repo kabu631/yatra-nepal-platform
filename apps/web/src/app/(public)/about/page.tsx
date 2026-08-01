@@ -17,7 +17,7 @@ export default async function AboutPage() {
 
         <div className="flex-1 min-w-0">
           <div className="mb-8">
-            <span className="text-xs font-semibold uppercase tracking-widest text-red-600 bg-red-50 px-3 py-1 rounded-full">
+            <span className="text-xs font-semibold uppercase tracking-widest text-red-600 bg-red-50 px-3 py-1 rounded-none">
               Our Story
             </span>
             <h1 className="text-4xl font-extrabold text-gray-900 mt-4 mb-2">
@@ -63,14 +63,14 @@ export default async function AboutPage() {
             </div>
           )}
 
-          <div className="mt-12 bg-gray-900 text-white rounded-3xl p-8">
+          <div className="mt-12 bg-gray-900 text-white rounded-none p-8">
             <h2 className="text-2xl font-bold mb-2">Ready to Explore Nepal?</h2>
             <p className="text-gray-400 mb-5 text-sm">
               Browse hundreds of tours, treks, and experiences handpicked by our team.
             </p>
             <Link
               href="/catalog"
-              className="bg-red-600 hover:bg-red-700 text-white font-bold px-7 py-3 rounded-xl transition-colors inline-block text-sm"
+              className="bg-red-600 hover:bg-red-700 text-white font-bold px-7 py-3 rounded-none transition-colors inline-block text-sm"
             >
               Explore Now
             </Link>

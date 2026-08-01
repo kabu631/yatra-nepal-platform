@@ -82,8 +82,8 @@ export default function NationalityModal() {
   if (step === 1) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-        <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md p-8 text-center">
-          <div className="w-14 h-14 bg-red-600 rounded-2xl mx-auto mb-5 flex items-center justify-center">
+        <div className="bg-white rounded-none shadow-2xl w-full max-w-md p-8 text-center">
+          <div className="w-14 h-14 bg-red-600 rounded-none mx-auto mb-5 flex items-center justify-center">
             <span className="text-2xl">🏔️</span>
           </div>
           <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Welcome to Yatra Nepal</h2>
@@ -94,7 +94,7 @@ export default function NationalityModal() {
           <div className="grid grid-cols-2 gap-4">
             <button
               onClick={chooseNepali}
-              className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-gray-100 hover:border-red-500 hover:bg-red-50 transition-all"
+              className="group flex flex-col items-center gap-3 p-6 rounded-none border-2 border-gray-100 hover:border-red-500 hover:bg-red-50 transition-all"
             >
               <span className="text-4xl">🇳🇵</span>
               <div>
@@ -105,7 +105,7 @@ export default function NationalityModal() {
 
             <button
               onClick={proceedInternational}
-              className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-gray-100 hover:border-blue-500 hover:bg-blue-50 transition-all"
+              className="group flex flex-col items-center gap-3 p-6 rounded-none border-2 border-gray-100 hover:border-blue-500 hover:bg-blue-50 transition-all"
             >
               <span className="text-4xl">🌍</span>
               <div>
@@ -126,7 +126,7 @@ export default function NationalityModal() {
   // ── Step 2: country selection + policy notice ─────────────────────────────
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-6 overflow-y-auto">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg my-auto">
+      <div className="bg-white rounded-none shadow-2xl w-full max-w-lg my-auto">
 
         {/* Header */}
         <div className="p-6 pb-0">
@@ -151,7 +151,7 @@ export default function NationalityModal() {
           <select
             value={country}
             onChange={(e) => { setCountry(e.target.value); setCountryError(''); }}
-            className="w-full px-3.5 py-3 border-2 border-gray-200 rounded-xl text-sm text-gray-800 bg-white focus:outline-none focus:border-blue-500 transition-colors"
+            className="w-full px-3.5 py-3 border-2 border-gray-200 rounded-none text-sm text-gray-800 bg-white focus:outline-none focus:border-blue-500 transition-colors"
           >
             <option value="">— Select your country —</option>
             {COUNTRY_GROUPS.map(({ group, countries }) => (
@@ -169,7 +169,7 @@ export default function NationalityModal() {
         </div>
 
         {/* Government policy notice */}
-        <div className="mx-6 mt-5 bg-amber-50 border border-amber-200 rounded-2xl p-4">
+        <div className="mx-6 mt-5 bg-amber-50 border border-amber-200 rounded-none p-4">
           <div className="flex items-start gap-2 mb-3">
             <span className="text-lg mt-0.5">⚠️</span>
             <h3 className="text-sm font-extrabold text-amber-900">Important Notice for International Visitors</h3>
@@ -219,13 +219,13 @@ export default function NationalityModal() {
         <div className="p-6 pt-4 flex gap-3">
           <button
             onClick={() => setStep(1)}
-            className="flex-none px-4 py-3 rounded-xl border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:border-gray-300 transition-colors"
+            className="flex-none px-4 py-3 rounded-none border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:border-gray-300 transition-colors"
           >
             Back
           </button>
           <button
             onClick={confirmInternational}
-            className="flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors shadow-sm"
+            className="flex-1 py-3 rounded-none bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors shadow-sm"
           >
             Confirm & View Prices in USD
           </button>

@@ -125,7 +125,7 @@ export default function AdminPromosPage() {
         </div>
         <button
           onClick={openNew}
-          className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+          className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
         >
           + New code
         </button>
@@ -133,7 +133,7 @@ export default function AdminPromosPage() {
 
       {/* Form */}
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="bg-white rounded-none border border-gray-100 shadow-sm p-6 space-y-4">
           <h2 className="font-bold text-gray-900">{editId ? 'Edit' : 'New'} promo code</h2>
 
           {error && <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-lg">{error}</p>}
@@ -142,17 +142,17 @@ export default function AdminPromosPage() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Code *</label>
               <input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                placeholder="SUMMER20" className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500 font-mono" />
+                placeholder="SUMMER20" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 font-mono" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
               <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Optional internal note" className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+                placeholder="Optional internal note" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Type *</label>
               <select value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as 'PERCENT' | 'FIXED' })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
                 <option value="PERCENT">Percentage (%)</option>
                 <option value="FIXED">Fixed amount (NPR)</option>
               </select>
@@ -163,22 +163,22 @@ export default function AdminPromosPage() {
               </label>
               <input required type="number" min={1} max={form.discountType === 'PERCENT' ? 100 : undefined}
                 value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Min booking (NPR)</label>
               <input type="number" min={0} value={form.minBookingAmount} onChange={(e) => setForm({ ...form, minBookingAmount: e.target.value })}
-                placeholder="No minimum" className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+                placeholder="No minimum" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Max uses</label>
               <input type="number" min={1} value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })}
-                placeholder="Unlimited" className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+                placeholder="Unlimited" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Expires at</label>
               <input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
+                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
             </div>
             <div className="flex items-center gap-2 pt-6">
               <input type="checkbox" id="isActive" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
@@ -189,7 +189,7 @@ export default function AdminPromosPage() {
 
           <div className="flex gap-3 pt-2">
             <button type="submit" disabled={saving}
-              className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors">
+              className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-none text-sm transition-colors">
               {saving ? 'Saving…' : editId ? 'Update' : 'Create'}
             </button>
             <button type="button" onClick={() => setShowForm(false)} className="text-gray-500 hover:text-gray-700 text-sm font-medium">
@@ -202,12 +202,12 @@ export default function AdminPromosPage() {
       {/* Table */}
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
         </div>
       ) : promos.length === 0 ? (
         <div className="text-center py-12 text-gray-400">No promo codes yet.</div>
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider">
@@ -243,7 +243,7 @@ export default function AdminPromosPage() {
                     </td>
                     <td className="px-4 py-3">
                       <button onClick={() => toggleActive(p)}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-full ${p.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-none ${p.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
                         {p.isActive ? 'Active' : 'Inactive'}
                       </button>
                     </td>

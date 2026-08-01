@@ -80,7 +80,7 @@ export default function AdminReviewsPage() {
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
         </div>
       ) : reviews.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
@@ -90,7 +90,7 @@ export default function AdminReviewsPage() {
       ) : (
         <div className="space-y-4">
           {reviews.map((r) => (
-            <div key={r.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+            <div key={r.id} className="bg-white rounded-none border border-gray-100 shadow-sm p-5">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-1">
@@ -117,14 +117,14 @@ export default function AdminReviewsPage() {
                   <button
                     onClick={() => moderate(r.id, 'approve')}
                     disabled={actioning === r.id}
-                    className="bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+                    className="bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
                   >
                     {actioning === r.id ? '…' : 'Approve'}
                   </button>
                   <button
                     onClick={() => moderate(r.id, 'reject')}
                     disabled={actioning === r.id}
-                    className="bg-red-100 hover:bg-red-200 disabled:opacity-60 text-red-700 text-sm font-semibold px-4 py-2 rounded-xl transition-colors"
+                    className="bg-red-100 hover:bg-red-200 disabled:opacity-60 text-red-700 text-sm font-semibold px-4 py-2 rounded-none transition-colors"
                   >
                     Reject
                   </button>

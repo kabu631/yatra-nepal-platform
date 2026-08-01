@@ -54,7 +54,7 @@ export default function BookingDetailPage() {
   if (authLoading || (!booking && !error)) {
     return (
       <div className="max-w-2xl mx-auto px-4 sm:px-6 py-20 flex justify-center">
-        <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
       </div>
     );
   }
@@ -77,7 +77,7 @@ export default function BookingDetailPage() {
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
       {/* Payment result banner */}
       {verified && booking.status === 'CONFIRMED' && (
-        <div className="mb-6 px-5 py-4 bg-green-50 border border-green-200 rounded-2xl flex items-center gap-3">
+        <div className="mb-6 px-5 py-4 bg-green-50 border border-green-200 rounded-none flex items-center gap-3">
           <span className="text-2xl">🎉</span>
           <div>
             <p className="font-semibold text-green-800">Payment successful!</p>
@@ -86,7 +86,7 @@ export default function BookingDetailPage() {
         </div>
       )}
       {verified && booking.status === 'CANCELLED' && (
-        <div className="mb-6 px-5 py-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3">
+        <div className="mb-6 px-5 py-4 bg-red-50 border border-red-200 rounded-none flex items-center gap-3">
           <span className="text-2xl">❌</span>
           <div>
             <p className="font-semibold text-red-800">Payment failed</p>
@@ -103,12 +103,12 @@ export default function BookingDetailPage() {
           <h1 className="text-2xl font-bold text-gray-900">Booking details</h1>
           <p className="text-xs text-gray-400 mt-1">Ref: {booking.id}</p>
         </div>
-        <span className={`text-xs font-semibold px-3 py-1.5 rounded-full ${style.color}`}>
+        <span className={`text-xs font-semibold px-3 py-1.5 rounded-none ${style.color}`}>
           {style.label}
         </span>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 divide-y divide-gray-100">
+      <div className="bg-white rounded-none shadow-sm border border-gray-100 divide-y divide-gray-100">
         {/* Product */}
         <div className="p-5">
           <Link href={`/catalog/${booking.package.slug}`} className="text-lg font-semibold text-gray-900 hover:text-red-600 transition-colors">

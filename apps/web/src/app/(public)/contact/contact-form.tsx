@@ -28,11 +28,11 @@ export default function ContactForm() {
   };
 
   return (
-    <div className="bg-white border border-gray-100 rounded-3xl p-6 shadow-sm">
+    <div className="bg-white border border-gray-100 rounded-none p-6 shadow-sm">
       <h2 className="text-lg font-bold text-gray-900 mb-5">Send a Message</h2>
 
       {success ? (
-        <div className="bg-green-50 border border-green-200 text-green-800 rounded-2xl p-6 text-center">
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-none p-6 text-center">
           <p className="text-2xl mb-2">📬</p>
           <h3 className="font-bold mb-1">Message Sent!</h3>
           <p className="text-sm text-green-700">We&apos;ll reply within 24 hours.</p>
@@ -46,7 +46,7 @@ export default function ContactForm() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
-            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5">
+            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-none px-4 py-2.5">
               {error}
             </p>
           )}
@@ -55,7 +55,7 @@ export default function ContactForm() {
             <input
               type="text" required value={name} onChange={(e) => setName(e.target.value)}
               placeholder="Your Name"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
           <div>
@@ -63,14 +63,14 @@ export default function ContactForm() {
             <input
               type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Subject</label>
             <select
               value={subject} onChange={(e) => setSubject(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
             >
               <option value="Booking Query">Booking Inquiry</option>
               <option value="Custom Trek">Custom / Private Group Trek</option>
@@ -82,12 +82,12 @@ export default function ContactForm() {
             <textarea
               required rows={5} value={message} onChange={(e) => setMessage(e.target.value)}
               placeholder="How can we help you?"
-              className="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
+              className="w-full border border-gray-200 rounded-none px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
             />
           </div>
           <button
             type="submit" disabled={submitting}
-            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition-colors"
+            className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold py-3 rounded-none transition-colors"
           >
             {submitting ? 'Sending…' : 'Send Message'}
           </button>

@@ -23,7 +23,7 @@ export default function BlogSidebar({ currentSlug }: Props) {
 
       {/* Other articles */}
       {otherPosts.length > 0 && (
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
           <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 pt-4 pb-3">
             More Articles
           </p>
@@ -34,7 +34,7 @@ export default function BlogSidebar({ currentSlug }: Props) {
                 href={`/blog/${post.slug}`}
                 className="flex items-start gap-3 px-4 py-3 hover:bg-gray-50 transition-colors group"
               >
-                <span className={`flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br ${post.color} flex items-center justify-center text-lg`}>
+                <span className={`flex-shrink-0 w-10 h-10 rounded-none bg-gradient-to-br ${post.color} flex items-center justify-center text-lg`}>
                   {post.emoji}
                 </span>
                 <div className="min-w-0">
@@ -55,7 +55,7 @@ export default function BlogSidebar({ currentSlug }: Props) {
       )}
 
       {/* Categories */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
         <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 pt-4 pb-3">
           Browse by Category
         </p>
@@ -74,14 +74,14 @@ export default function BlogSidebar({ currentSlug }: Props) {
       </div>
 
       {/* Newsletter / CTA */}
-      <div className="bg-red-600 text-white rounded-2xl p-5">
+      <div className="bg-red-600 text-white rounded-none p-5">
         <p className="text-sm font-bold mb-1">Plan your Nepal trip</p>
         <p className="text-xs opacity-80 mb-4 leading-relaxed">
           Browse hundreds of verified tours, treks, and adventures — from Everest to Chitwan.
         </p>
         <Link
           href="/catalog"
-          className="block text-center bg-white text-red-600 font-bold text-sm px-4 py-2.5 rounded-xl hover:bg-red-50 transition-colors"
+          className="block text-center bg-white text-red-600 font-bold text-sm px-4 py-2.5 rounded-none hover:bg-red-50 transition-colors"
         >
           Explore Tours →
         </Link>

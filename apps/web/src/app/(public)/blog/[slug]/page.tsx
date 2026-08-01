@@ -59,14 +59,14 @@ export default async function BlogPostPage({ params }: Props) {
                 {apiPost.tags.length > 0 && (
                   <div className="flex gap-1.5 flex-wrap">
                     {apiPost.tags.map((t) => (
-                      <span key={t} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{t}</span>
+                      <span key={t} className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-none">{t}</span>
                     ))}
                   </div>
                 )}
               </div>
 
               {apiPost.featuredImage && (
-                <img src={apiPost.featuredImage} alt={apiPost.title} className="w-full rounded-2xl mb-8 shadow-sm" />
+                <img src={apiPost.featuredImage} alt={apiPost.title} className="w-full rounded-none mb-8 shadow-sm" />
               )}
 
               <div
@@ -92,7 +92,7 @@ export default async function BlogPostPage({ params }: Props) {
               </div>
 
               {/* Hero emoji banner */}
-              <div className={`w-full h-48 bg-gradient-to-br ${staticPost!.color} rounded-2xl flex items-center justify-center text-7xl mb-10 shadow-sm`}>
+              <div className={`w-full h-48 bg-gradient-to-br ${staticPost!.color} rounded-none flex items-center justify-center text-7xl mb-10 shadow-sm`}>
                 {staticPost!.emoji}
               </div>
 

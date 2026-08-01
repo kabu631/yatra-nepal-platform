@@ -24,7 +24,7 @@ export default function CompanySidebar({ activePath }: Props) {
     <aside className="w-full lg:w-64 shrink-0 space-y-6">
 
       {/* Quick contact card */}
-      <div className="bg-red-600 text-white rounded-2xl p-5">
+      <div className="bg-red-600 text-white rounded-none p-5">
         <p className="text-xs font-bold uppercase tracking-widest mb-3 opacity-80">Need help?</p>
         <p className="text-sm font-semibold mb-1">Talk to our team</p>
         <p className="text-xs opacity-80 mb-4 leading-relaxed">
@@ -32,7 +32,7 @@ export default function CompanySidebar({ activePath }: Props) {
         </p>
         <a
           href="tel:+977-1-4444444"
-          className="block text-center bg-white text-red-600 font-bold text-sm px-4 py-2 rounded-xl hover:bg-red-50 transition-colors"
+          className="block text-center bg-white text-red-600 font-bold text-sm px-4 py-2 rounded-none hover:bg-red-50 transition-colors"
         >
           📞 +977-1-4444444
         </a>
@@ -45,7 +45,7 @@ export default function CompanySidebar({ activePath }: Props) {
       </div>
 
       {/* Navigation */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
         <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400 px-4 pt-4 pb-2">Company</p>
         <nav className="pb-2">
           {COMPANY_LINKS.map(({ href, label, icon }) => {
@@ -89,14 +89,14 @@ export default function CompanySidebar({ activePath }: Props) {
       </div>
 
       {/* Explore CTA */}
-      <div className="bg-gray-900 text-white rounded-2xl p-5">
+      <div className="bg-gray-900 text-white rounded-none p-5">
         <p className="text-sm font-bold mb-1">Ready to explore Nepal?</p>
         <p className="text-xs opacity-60 mb-4 leading-relaxed">
           Browse 500+ tours, treks & adventures with verified local suppliers.
         </p>
         <Link
           href="/catalog"
-          className="block text-center bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition-colors"
+          className="block text-center bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-4 py-2.5 rounded-none transition-colors"
         >
           Browse Experiences →
         </Link>

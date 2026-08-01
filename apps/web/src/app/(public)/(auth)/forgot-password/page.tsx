@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 p-8">
           {status === 'sent' ? (
             <div className="text-center space-y-4">
               <div className="text-5xl">📬</div>
@@ -73,14 +73,14 @@ export default function ForgotPasswordPage() {
                   required
                   autoFocus
                   placeholder="you@example.com"
-                  className="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                  className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={status === 'loading'}
-                className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-xl transition-colors"
+                className="w-full bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
               >
                 {status === 'loading' ? 'Sending…' : 'Send reset link'}
               </button>

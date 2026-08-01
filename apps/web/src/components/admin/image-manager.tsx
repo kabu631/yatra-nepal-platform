@@ -18,7 +18,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
   const [dragOver,     setDragOver]     = useState(false);
   const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
 
-  // ── Upload from disk ────────────────────────────────────────────────────────
+  // â”€â”€ Upload from disk â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async function uploadFiles(files: FileList | File[]) {
     const arr = Array.from(files).filter((f) => f.type.startsWith('image/'));
     if (!arr.length) return;
@@ -44,7 +44,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
     }
   }
 
-  // ── Drag & drop ─────────────────────────────────────────────────────────────
+  // â”€â”€ Drag & drop â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function onDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragOver(false);
@@ -52,7 +52,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
     if (files?.length) uploadFiles(files);
   }
 
-  // ── Add by URL ──────────────────────────────────────────────────────────────
+  // â”€â”€ Add by URL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function addUrl() {
     const url = urlInput.trim();
     if (!url) return;
@@ -69,7 +69,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
     setUrlErr('');
   }
 
-  // ── Reorder (move left / right) ─────────────────────────────────────────────
+  // â”€â”€ Reorder (move left / right) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   function move(index: number, dir: -1 | 1) {
     const next = [...images];
     const swap = index + dir;
@@ -94,7 +94,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
         onDragLeave={() => setDragOver(false)}
         onDrop={onDrop}
         onClick={() => fileRef.current?.click()}
-        className={`relative flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-xl py-6 cursor-pointer transition-colors
+        className={`relative flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-none py-6 cursor-pointer transition-colors
           ${dragOver
             ? 'border-red-500 bg-red-50'
             : 'border-gray-200 hover:border-red-400 hover:bg-gray-50 bg-white'}`}
@@ -109,16 +109,16 @@ export default function ImageManager({ images, onChange, token }: Props) {
         />
         {uploading ? (
           <div className="flex items-center gap-2 text-sm text-gray-500">
-            <div className="w-4 h-4 border-2 border-gray-300 border-t-red-600 rounded-full animate-spin" />
-            Uploading…
+            <div className="w-4 h-4 border-2 border-gray-300 border-t-red-600 rounded-none animate-spin" />
+            Uploadingâ€¦
           </div>
         ) : (
           <>
-            <span className="text-2xl">🖼️</span>
+            <span className="text-2xl">ðŸ–¼ï¸</span>
             <p className="text-sm font-medium text-gray-700">
               Click to upload or drag &amp; drop images here
             </p>
-            <p className="text-xs text-gray-400">JPEG, PNG, WebP, GIF · Max 5 MB each · Multiple allowed</p>
+            <p className="text-xs text-gray-400">JPEG, PNG, WebP, GIF Â· Max 5 MB each Â· Multiple allowed</p>
           </>
         )}
       </div>
@@ -134,13 +134,13 @@ export default function ImageManager({ images, onChange, token }: Props) {
           value={urlInput}
           onChange={(e) => { setUrlInput(e.target.value); setUrlErr(''); }}
           onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addUrl())}
-          placeholder="Or paste an image URL…"
-          className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500"
+          placeholder="Or paste an image URLâ€¦"
+          className="flex-1 border border-gray-200 rounded-none px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-red-500"
         />
         <button
           type="button"
           onClick={addUrl}
-          className="px-3 py-2 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl transition-colors"
+          className="px-3 py-2 text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-none transition-colors"
         >
           Add URL
         </button>
@@ -151,14 +151,14 @@ export default function ImageManager({ images, onChange, token }: Props) {
       {images.length > 0 && (
         <div className="space-y-1.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-            {images.length} image{images.length !== 1 ? 's' : ''} — first is the cover photo
+            {images.length} image{images.length !== 1 ? 's' : ''} â€” first is the cover photo
           </p>
           <div className="grid grid-cols-3 gap-2">
             {images.map((url, i) => (
-              <div key={url} className="relative group rounded-xl overflow-hidden border border-gray-100 bg-gray-50 aspect-square">
+              <div key={url} className="relative group rounded-none overflow-hidden border border-gray-100 bg-gray-50 aspect-square">
                 {brokenImages.has(url) ? (
                   <div className="w-full h-full flex flex-col items-center justify-center text-gray-300 text-xs gap-1">
-                    <span className="text-xl">⚠️</span>
+                    <span className="text-xl">âš ï¸</span>
                     <span>Can't load</span>
                   </div>
                 ) : (
@@ -173,12 +173,12 @@ export default function ImageManager({ images, onChange, token }: Props) {
 
                 {/* Cover badge */}
                 {i === 0 && (
-                  <span className="absolute top-1 left-1 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                  <span className="absolute top-1 left-1 bg-red-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-none">
                     Cover
                   </span>
                 )}
 
-                {/* Controls — appear on hover */}
+                {/* Controls â€” appear on hover */}
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5">
                   <div className="flex gap-1">
                     <button
@@ -186,27 +186,27 @@ export default function ImageManager({ images, onChange, token }: Props) {
                       onClick={() => move(i, -1)}
                       disabled={i === 0}
                       title="Move left"
-                      className="w-7 h-7 rounded-full bg-white/90 text-gray-800 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:bg-white transition-colors"
+                      className="w-7 h-7 rounded-none bg-white/90 text-gray-800 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:bg-white transition-colors"
                     >
-                      ←
+                      â†
                     </button>
                     <button
                       type="button"
                       onClick={() => move(i, 1)}
                       disabled={i === images.length - 1}
                       title="Move right"
-                      className="w-7 h-7 rounded-full bg-white/90 text-gray-800 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:bg-white transition-colors"
+                      className="w-7 h-7 rounded-none bg-white/90 text-gray-800 flex items-center justify-center text-xs font-bold disabled:opacity-30 hover:bg-white transition-colors"
                     >
-                      →
+                      â†’
                     </button>
                   </div>
                   <button
                     type="button"
                     onClick={() => remove(i)}
                     title="Remove image"
-                    className="w-7 h-7 rounded-full bg-red-500 text-white flex items-center justify-center text-xs font-bold hover:bg-red-600 transition-colors"
+                    className="w-7 h-7 rounded-none bg-red-500 text-white flex items-center justify-center text-xs font-bold hover:bg-red-600 transition-colors"
                   >
-                    ✕
+                    âœ•
                   </button>
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function ImageManager({ images, onChange, token }: Props) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="aspect-square rounded-xl border-2 border-dashed border-gray-200 hover:border-red-400 hover:bg-red-50 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-red-500 transition-colors"
+              className="aspect-square rounded-none border-2 border-dashed border-gray-200 hover:border-red-400 hover:bg-red-50 flex flex-col items-center justify-center gap-1 text-gray-400 hover:text-red-500 transition-colors"
             >
               <span className="text-xl">+</span>
               <span className="text-[10px] font-medium">Add more</span>

@@ -31,19 +31,19 @@ export default function Error({
         <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
           <button
             onClick={() => router.back()}
-            className="bg-gray-700 hover:bg-gray-800 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors text-sm"
+            className="bg-gray-700 hover:bg-gray-800 text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
           >
             ← Go back
           </button>
           <button
             onClick={reset}
-            className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-xl transition-colors text-sm"
+            className="bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
           >
             Try again
           </button>
           <Link
             href="/"
-            className="border border-gray-300 hover:border-gray-400 text-gray-700 font-semibold px-6 py-2.5 rounded-xl transition-colors text-sm"
+            className="border border-gray-300 hover:border-gray-400 text-gray-700 font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
           >
             Go home
           </Link>

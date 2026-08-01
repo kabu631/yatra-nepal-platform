@@ -100,7 +100,7 @@ export default function DeparturesPage() {
 
   if (loading) return (
     <div className="flex justify-center py-16">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
     </div>
   );
 
@@ -125,13 +125,13 @@ export default function DeparturesPage() {
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-none">
           {error}
         </div>
       )}
 
       {/* Add / Edit form */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5 mb-6">
+      <div className="bg-white border border-gray-100 rounded-none shadow-sm p-5 mb-6">
         <h2 className="font-bold text-gray-900 mb-4">
           {editingId ? 'Edit Departure' : 'Add New Departure'}
         </h2>
@@ -141,7 +141,7 @@ export default function DeparturesPage() {
             <input type="date" value={form.startDate}
               onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value, endDate: f.endDate < e.target.value ? e.target.value : f.endDate }))}
               min={today}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
           <div>
@@ -149,14 +149,14 @@ export default function DeparturesPage() {
             <input type="date" value={form.endDate}
               onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
               min={form.startDate || today}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-700 mb-1">Total Slots *</label>
             <input type="number" min={1} value={form.totalSlots}
               onChange={(e) => setForm((f) => ({ ...f, totalSlots: Number(e.target.value) }))}
-              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
           </div>
           <div>
@@ -167,11 +167,11 @@ export default function DeparturesPage() {
               <input type="number" min={0} value={form.priceAmount}
                 onChange={(e) => setForm((f) => ({ ...f, priceAmount: e.target.value }))}
                 placeholder="Leave blank"
-                className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="flex-1 border border-gray-200 rounded-none px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
               />
               <select value={form.priceCurrency}
                 onChange={(e) => setForm((f) => ({ ...f, priceCurrency: e.target.value }))}
-                className="border border-gray-200 rounded-xl px-2 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="border border-gray-200 rounded-none px-2 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-500"
               >
                 <option>NPR</option>
                 <option>USD</option>
@@ -181,13 +181,13 @@ export default function DeparturesPage() {
         </div>
         <div className="flex gap-3 mt-4">
           <button onClick={handleSave} disabled={saving}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition-colors"
+            className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-bold px-5 py-2.5 rounded-none text-sm transition-colors"
           >
             {saving ? 'Saving…' : editingId ? 'Save Changes' : 'Add Departure'}
           </button>
           {editingId && (
             <button onClick={cancelEdit}
-              className="text-gray-500 hover:text-gray-700 font-medium text-sm px-4 py-2.5 rounded-xl border border-gray-200"
+              className="text-gray-500 hover:text-gray-700 font-medium text-sm px-4 py-2.5 rounded-none border border-gray-200"
             >
               Cancel
             </button>
@@ -196,7 +196,7 @@ export default function DeparturesPage() {
       </div>
 
       {/* Departures list */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-gray-100 rounded-none shadow-sm overflow-hidden">
         <div className="px-5 py-3 border-b border-gray-50 flex items-center justify-between">
           <h2 className="font-bold text-gray-900">Scheduled Departures</h2>
           <span className="text-xs text-gray-400">{departures.length} total</span>

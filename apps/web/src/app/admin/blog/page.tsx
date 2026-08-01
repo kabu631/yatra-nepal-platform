@@ -47,7 +47,7 @@ export default function AdminBlogPage() {
           <Link href="/admin/blog/new" className="text-red-600 text-sm mt-2 inline-block">Write your first post &rarr;</Link>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-white rounded-none shadow-sm border border-gray-100 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-100">
               <tr>
@@ -70,7 +70,7 @@ export default function AdminBlogPage() {
                   <td className="px-5 py-3.5 text-gray-500">{post.author.fullName}</td>
                   <td className="px-5 py-3.5">
                     <button onClick={() => handleToggle(post)}
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-none transition-colors ${
                         post.isPublished ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                       }`}>
                       {post.isPublished ? 'Published' : 'Draft'}

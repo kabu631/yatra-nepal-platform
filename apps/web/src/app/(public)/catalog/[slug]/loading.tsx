@@ -16,18 +16,18 @@ export default function PackageDetailLoading() {
             </div>
             <div className="grid grid-cols-3 gap-4">
               {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-20 bg-gray-200 rounded-xl" />
+                <div key={i} className="h-20 bg-gray-200 rounded-none" />
               ))}
             </div>
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-12 bg-gray-100 rounded-xl" />
+                <div key={i} className="h-12 bg-gray-100 rounded-none" />
               ))}
             </div>
           </div>
 
           {/* Sidebar booking widget */}
-          <div className="h-96 bg-gray-200 rounded-2xl" />
+          <div className="h-96 bg-gray-200 rounded-none" />
         </div>
       </div>
     </div>
