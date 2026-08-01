@@ -44,18 +44,24 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   return { title };
 }
 
+function safeInt(val?: string): number | undefined {
+  if (!val) return undefined;
+  const parsed = parseInt(val, 10);
+  return isNaN(parsed) ? undefined : parsed;
+}
+
 export default async function CatalogPage({ searchParams }: Props) {
   const sp   = await searchParams;
-  const page = Math.max(1, parseInt(sp.page ?? '1', 10));
+  const page = Math.max(1, safeInt(sp.page) ?? 1);
 
   const result = await catalogApi.list({
     q: sp.q,
     category: sp.category,
     location: sp.location,
-    minPrice:      sp.minPrice      ? parseInt(sp.minPrice)      : undefined,
-    maxPrice:      sp.maxPrice      ? parseInt(sp.maxPrice)      : undefined,
-    minDays:       sp.minDays       ? parseInt(sp.minDays)       : undefined,
-    maxDays:       sp.maxDays       ? parseInt(sp.maxDays)       : undefined,
+    minPrice:      safeInt(sp.minPrice),
+    maxPrice:      safeInt(sp.maxPrice),
+    minDays:       safeInt(sp.minDays),
+    maxDays:       safeInt(sp.maxDays),
     departureFrom: sp.departureFrom,
     departureTo:   sp.departureTo,
     sort: sp.sort,
@@ -134,7 +140,9 @@ export default async function CatalogPage({ searchParams }: Props) {
           </form>
 
           {/* Sort dropdown */}
-          <CatalogSort currentSort={sp.sort ?? ''} />
+          <Suspense fallback={<div className="w-32 h-8 bg-slate-100 rounded-none animate-pulse" />}>
+            <CatalogSort currentSort={sp.sort ?? ''} />
+          </Suspense>
         </div>
       </div>
 

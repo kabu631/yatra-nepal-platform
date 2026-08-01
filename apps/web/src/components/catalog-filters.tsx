@@ -33,6 +33,12 @@ const RATING_OPTIONS = [
 
 const MAX_SLIDER_NPR = 100_000;
 
+function safeNpr(val?: string, defaultVal = 0): number {
+  if (!val) return defaultVal;
+  const num = parseInt(val, 10);
+  return isNaN(num) ? defaultVal : Math.round(num / 100);
+}
+
 interface Props {
   currentCategory?: string;
   currentLocation?: string;
@@ -59,21 +65,19 @@ export default function CatalogFilters({
   const searchParams = useSearchParams();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [minNpr, setMinNpr] = useState(
-    currentMinPrice ? String(Math.round(parseInt(currentMinPrice) / 100)) : '0',
-  );
-  const [maxNpr, setMaxNpr] = useState(
-    currentMaxPrice ? String(Math.round(parseInt(currentMaxPrice) / 100)) : String(MAX_SLIDER_NPR),
-  );
+  const [minNpr, setMinNpr] = useState(() => String(safeNpr(currentMinPrice, 0)));
+  const [maxNpr, setMaxNpr] = useState(() => String(safeNpr(currentMaxPrice, MAX_SLIDER_NPR)));
   const [minRating, setMinRating] = useState('');
 
   useEffect(() => {
-    setMinNpr(currentMinPrice ? String(Math.round(parseInt(currentMinPrice) / 100)) : '0');
-    setMaxNpr(currentMaxPrice ? String(Math.round(parseInt(currentMaxPrice) / 100)) : String(MAX_SLIDER_NPR));
+    setMinNpr(String(safeNpr(currentMinPrice, 0)));
+    setMaxNpr(String(safeNpr(currentMaxPrice, MAX_SLIDER_NPR)));
   }, [currentMinPrice, currentMaxPrice]);
 
-  const minVal = parseInt(minNpr) || 0;
-  const maxVal = parseInt(maxNpr) || MAX_SLIDER_NPR;
+  const rawMin = parseInt(minNpr, 10);
+  const rawMax = parseInt(maxNpr, 10);
+  const minVal = !isNaN(rawMin) ? rawMin : 0;
+  const maxVal = !isNaN(rawMax) ? rawMax : MAX_SLIDER_NPR;
 
   function clampMin(v: number) {
     return Math.max(0, Math.min(v, maxVal));
