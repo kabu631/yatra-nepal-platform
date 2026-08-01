@@ -60,7 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(accessToken);
     const me = await authApi.me(accessToken);
     setUser(me);
-    router.push('/');
+    if (me.role === 'ADMIN') {
+      router.push('/admin');
+    } else {
+      router.push('/');
+    }
   }
 
   async function register(data: {
