@@ -8,6 +8,7 @@ import { CacheModule } from '@nestjs/cache-manager';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { CacheInvalidationService } from './common/cache-invalidation.service';
+import { CommonModule } from './common/common.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { AdminModule } from './admin/admin.module';
@@ -36,6 +37,7 @@ import { ItineraryModule } from './itinerary/itinerary.module';
       ttl: 300_000, // 5 minutes default TTL
       max: 1000,    // Maximum 1000 items in cache
     }),
+    CommonModule,
     PrismaModule,
     AuthModule,
     AdminModule,
