@@ -18,11 +18,11 @@ function getCookie(name: string): string | null {
   return v ? decodeURIComponent(v[2]) : null;
 }
 
-function setPersistentCookie(name: string, value: string, days = 30) {
+// Session cookie (no max-age/expires) — automatically deleted by browser upon browser closure
+function setSessionCookie(name: string, value: string) {
   if (typeof document === 'undefined') return;
-  const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toUTCString();
   const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
-  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax${isSecure ? '; Secure' : ''}`;
+  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; SameSite=Lax${isSecure ? '; Secure' : ''}`;
 }
 
 function removeCookie(name: string) {
@@ -52,9 +52,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  // Hydrate from localStorage or 30-day persistent cookie on mount
+  // Hydrate from browser session storage / session cookie on mount
   useEffect(() => {
-    let stored = typeof window !== 'undefined' ? localStorage.getItem(TOKEN_KEY) : null;
+    // Erase any legacy persistent localStorage token to enforce browser closure re-login
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+
+    let stored = typeof window !== 'undefined' ? sessionStorage.getItem(TOKEN_KEY) : null;
     if (!stored) {
       stored = getCookie(TOKEN_KEY);
     }
@@ -62,14 +67,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
+
     setToken(stored);
-    setPersistentCookie(TOKEN_KEY, stored, 30);
     authApi
       .me(stored)
       .then((u) => setUser(u))
       .catch(() => {
-        // Token expired or invalid — clear it
-        localStorage.removeItem(TOKEN_KEY);
+        // Token expired or invalid — clear session
+        if (typeof window !== 'undefined') {
+          sessionStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(TOKEN_KEY);
+        }
         removeCookie(TOKEN_KEY);
         setToken(null);
         setUser(null);
@@ -79,8 +87,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function login(email: string, password: string) {
     const { accessToken } = await authApi.login({ email, password });
-    localStorage.setItem(TOKEN_KEY, accessToken);
-    setPersistentCookie(TOKEN_KEY, accessToken, 30);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem(TOKEN_KEY, accessToken);
+      localStorage.removeItem(TOKEN_KEY); // Clean up any persistent token
+    }
+    setSessionCookie(TOKEN_KEY, accessToken);
     setToken(accessToken);
     const me = await authApi.me(accessToken);
     setUser(me);
@@ -103,7 +114,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function logout() {
     authApi.logout().catch(() => {});
-    localStorage.removeItem(TOKEN_KEY);
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(TOKEN_KEY);
+    }
     removeCookie(TOKEN_KEY);
     setToken(null);
     setUser(null);
