@@ -130,14 +130,14 @@ export default function FlightSearchBar({ defaultFrom, defaultTo, defaultDate, d
 
           <div className="w-44 shrink-0">
             <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Departure</label>
-            <input type="date" value={date} min={today} onChange={(e) => { setDate(e.target.value); if (returnDate && e.target.value > returnDate) setReturnDate(''); }}
+            <input type="date" suppressHydrationWarning value={date} min={today} onChange={(e) => { setDate(e.target.value); if (returnDate && e.target.value > returnDate) setReturnDate(''); }}
               className="w-full px-4 py-3 border-2 border-gray-200 rounded-none text-sm font-semibold text-gray-800 focus:outline-none focus:border-sky-500 transition-colors" />
           </div>
 
           {trip === 'round-trip' && (
             <div className="w-44 shrink-0">
               <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Return</label>
-              <input type="date" value={returnDate} min={date || today} onChange={(e) => setReturnDate(e.target.value)}
+              <input type="date" suppressHydrationWarning value={returnDate} min={date || today} onChange={(e) => setReturnDate(e.target.value)}
                 className="w-full px-4 py-3 border-2 border-gray-200 rounded-none text-sm font-semibold text-gray-800 focus:outline-none focus:border-sky-500 transition-colors" />
             </div>
           )}

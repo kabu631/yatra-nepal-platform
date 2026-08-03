@@ -58,6 +58,7 @@ export default function HotelSearchForm({ defaultLocation, defaultCheckin, defau
         <label className={LABEL}>Check-in</label>
         <input
           type="date"
+          suppressHydrationWarning
           value={checkin}
           onChange={(e) => setCheckin(e.target.value)}
           min={today}
@@ -70,6 +71,7 @@ export default function HotelSearchForm({ defaultLocation, defaultCheckin, defau
         <label className={LABEL}>Check-out</label>
         <input
           type="date"
+          suppressHydrationWarning
           value={checkout}
           onChange={(e) => setCheckout(e.target.value)}
           min={checkin || tomorrow}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 type Tab = 'tours' | 'flights' | 'hotels' | 'buses';
@@ -51,7 +51,11 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
   const [busTo,      setBusTo]      = useState('');
   const [busDepDate, setBusDepDate] = useState('');
 
-  const today = new Date().toISOString().split('T')[0];
+  const [today, setToday] = useState('');
+  useEffect(() => {
+    setToday(new Date().toISOString().split('T')[0]);
+  }, []);
+
   function nextDay(d: string) {
     if (!d) return today;
     const dt = new Date(d);
@@ -105,7 +109,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
   return (
     <div id="search-widget" className="w-full mt-2">
       {/* ── Floating Tabs Bar ── */}
-      <div className="flex gap-1 mb-0 overflow-x-auto pb-0 justify-center sm:justify-start">
+      <div className="flex gap-1 mb-0 overflow-x-auto no-scrollbar justify-start sm:justify-start w-full max-w-full pb-0">
         {(
           [
             { id: 'tours',   label: 'Tours & Treks' },
@@ -117,7 +121,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
           <button
             key={tab.id}
             onClick={() => switchTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-3.5 rounded-none font-extrabold text-sm transition-all whitespace-nowrap outline-none cursor-pointer uppercase tracking-wider ${
+            className={`flex items-center gap-1.5 px-2.5 sm:px-6 py-2.5 sm:py-3.5 rounded-none font-extrabold text-[10px] sm:text-sm transition-all whitespace-nowrap outline-none cursor-pointer uppercase tracking-wider shrink-0 ${
               activeTab === tab.id
                 ? 'bg-[#19284D] text-white border-t-2 border-[#FF5B00]'
                 : 'bg-slate-900/80 hover:bg-[#19284D] text-slate-200 backdrop-blur-md'
@@ -129,12 +133,12 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
       </div>
 
       {/* ── Form Card Container ── */}
-      <div className="bg-white text-[#19284D] p-6 sm:p-8 rounded-none shadow-xl border border-slate-200">
+      <div className="bg-white text-[#19284D] p-4 sm:p-6 lg:p-8 rounded-none shadow-xl border border-slate-200">
 
         {/* === TOURS === */}
         {activeTab === 'tours' && (
-          <form onSubmit={handleToursSubmit} className="flex flex-wrap lg:flex-nowrap gap-4 items-end">
-            <div className="flex-1 min-w-[200px] space-y-1.5 text-left">
+          <form onSubmit={handleToursSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-end">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Where to go?</label>
               <div className="relative">
                 <input
@@ -151,7 +155,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               </div>
             </div>
 
-            <div className="flex-1 min-w-[180px] space-y-1.5 text-left">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Tour Category</label>
               <select
                 value={tourCat}
@@ -168,7 +172,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               </select>
             </div>
 
-            <div className="flex-1 min-w-[170px] space-y-1.5 text-left">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Price Range</label>
               <select
                 value={tourBudget}
@@ -186,7 +190,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
 
             <button
               type="submit"
-              className="w-full lg:w-auto bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-8 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap uppercase tracking-wider"
+              className="w-full bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-6 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap uppercase tracking-wider"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -199,13 +203,13 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
         {/* === FLIGHTS === */}
         {activeTab === 'flights' && (
           <form onSubmit={handleFlightsSubmit} className="space-y-4 text-left">
-            <div className="flex gap-6 border-b border-slate-100 pb-2 mb-2">
+            <div className="flex flex-wrap gap-4 sm:gap-6 border-b border-slate-100 pb-2 mb-2">
               {(['domestic', 'international'] as const).map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => setFlightCategory(cat)}
-                  className={`text-sm font-extrabold pb-2 transition-all relative cursor-pointer outline-none uppercase tracking-wider ${
+                  className={`text-xs sm:text-sm font-extrabold pb-2 transition-all relative cursor-pointer outline-none uppercase tracking-wider ${
                     flightCategory === cat
                       ? 'text-[#FF5B00] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#FF5B00]'
                       : 'text-slate-400 hover:text-[#19284D]'
@@ -256,8 +260,8 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               )}
             </div>
 
-            <div className="flex flex-wrap xl:flex-nowrap gap-3 items-end">
-              <div className="flex-1 min-w-[140px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_1fr_1fr] gap-4 items-end">
+              <div className="w-full min-w-0">
                 <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block mb-1">Origin City</label>
                 <input
                   type="text"
@@ -269,11 +273,12 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
                 />
               </div>
 
-              <div className="flex-shrink-0 flex items-end pb-1">
+              {/* Standalone Swap Button */}
+              <div className="hidden sm:flex items-end justify-center pb-[1px]">
                 <button
                   type="button"
                   onClick={() => { setFlightOrigin(flightDest); setFlightDest(flightOrigin); }}
-                  className="w-11 h-11 rounded-none bg-slate-100 text-[#19284D] hover:bg-[#FF5B00] hover:text-white border border-slate-200 flex items-center justify-center transition-all cursor-pointer text-base font-extrabold shadow-sm"
+                  className="flex w-[42px] h-[42px] rounded-lg bg-slate-50 text-[#19284D] hover:bg-[#FF5B00] hover:text-white border border-slate-200 items-center justify-center transition-all cursor-pointer shadow-sm shrink-0"
                   title="Swap Departure & Arrival"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -282,7 +287,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
                 </button>
               </div>
 
-              <div className="flex-1 min-w-[140px]">
+              <div className="w-full min-w-0">
                 <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block mb-1">Destination City</label>
                 <input
                   type="text"
@@ -294,10 +299,11 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
                 />
               </div>
 
-              <div className="w-44 flex-shrink-0">
+              <div className="w-full min-w-0">
                 <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block mb-1">Departure Date</label>
                 <input
                   type="date"
+                  suppressHydrationWarning
                   value={flightDepDate}
                   onChange={(e) => { setFlightDepDate(e.target.value); if (flightRetDate && flightRetDate < e.target.value) setFlightRetDate(e.target.value); }}
                   min={today}
@@ -307,10 +313,11 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               </div>
 
               {flightType === 'round-trip' && (
-                <div className="w-44 flex-shrink-0">
+                <div className="w-full min-w-0">
                   <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block mb-1">Return Date</label>
                   <input
                     type="date"
+                    suppressHydrationWarning
                     value={flightRetDate}
                     onChange={(e) => setFlightRetDate(e.target.value)}
                     min={flightDepDate || today}
@@ -322,7 +329,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
 
               <button
                 type="submit"
-                className="w-full xl:w-auto bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-8 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm uppercase tracking-wider cursor-pointer whitespace-nowrap"
+                className="w-full bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-6 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm uppercase tracking-wider cursor-pointer whitespace-nowrap"
               >
                 SEARCH FLIGHTS
               </button>
@@ -332,8 +339,8 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
 
         {/* === HOTELS === */}
         {activeTab === 'hotels' && (
-          <form onSubmit={handleHotelsSubmit} className="flex flex-wrap lg:flex-nowrap gap-4 items-end">
-            <div className="flex-1 min-w-[200px] space-y-1.5 text-left">
+          <form onSubmit={handleHotelsSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-end">
+            <div className="space-y-1.5 text-left w-full min-w-0 sm:col-span-2 lg:col-span-1">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Destination / Hotel Name</label>
               <div className="relative">
                 <input
@@ -350,10 +357,11 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               </div>
             </div>
 
-            <div className="w-48 flex-shrink-0 space-y-1.5 text-left">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Check-In</label>
               <input
                 type="date"
+                suppressHydrationWarning
                 value={hotelCheckIn}
                 onChange={(e) => { setHotelCheckIn(e.target.value); if (hotelCheckOut && hotelCheckOut <= e.target.value) setHotelCheckOut(''); }}
                 min={today}
@@ -362,10 +370,11 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               />
             </div>
 
-            <div className="w-48 flex-shrink-0 space-y-1.5 text-left">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Check-Out</label>
               <input
                 type="date"
+                suppressHydrationWarning
                 value={hotelCheckOut}
                 onChange={(e) => setHotelCheckOut(e.target.value)}
                 min={nextDay(hotelCheckIn)}
@@ -376,7 +385,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
 
             <button
               type="submit"
-              className="w-full lg:w-auto bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-8 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap uppercase tracking-wider"
+              className="w-full bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-6 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap uppercase tracking-wider"
             >
               <span>FIND HOTELS</span>
             </button>
@@ -385,8 +394,8 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
 
         {/* === BUSES === */}
         {activeTab === 'buses' && (
-          <form onSubmit={handleBusesSubmit} className="flex flex-wrap lg:flex-nowrap gap-4 items-end">
-            <div className="flex-1 min-w-[180px] space-y-1.5 text-left">
+          <form onSubmit={handleBusesSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-end">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Departure City</label>
               <input
                 type="text"
@@ -398,7 +407,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               />
             </div>
 
-            <div className="flex-1 min-w-[180px] space-y-1.5 text-left">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Arrival City</label>
               <input
                 type="text"
@@ -410,10 +419,11 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
               />
             </div>
 
-            <div className="w-48 flex-shrink-0 space-y-1.5 text-left">
+            <div className="space-y-1.5 text-left w-full min-w-0">
               <label className="text-xs font-extrabold text-[#19284D] uppercase tracking-wider block">Journey Date</label>
               <input
                 type="date"
+                suppressHydrationWarning
                 value={busDepDate}
                 onChange={(e) => setBusDepDate(e.target.value)}
                 min={today}
@@ -424,7 +434,7 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
 
             <button
               type="submit"
-              className="w-full lg:w-auto bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-8 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap uppercase tracking-wider"
+              className="w-full bg-[#FF5B00] hover:bg-[#e05000] text-white font-extrabold py-3.5 px-6 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap uppercase tracking-wider"
             >
               <span>FIND BUSES</span>
             </button>
@@ -433,4 +443,5 @@ export default function HomeSearchWidget({ initialTab, onTabChange }: Props) {
       </div>
     </div>
   );
+
 }

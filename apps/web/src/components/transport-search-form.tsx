@@ -98,6 +98,7 @@ export default function TransportSearchForm({ mode, defaultFrom, defaultTo, defa
         </label>
         <input
           type="date"
+          suppressHydrationWarning
           value={date}
           onChange={(e) => setDate(e.target.value)}
           min={today}

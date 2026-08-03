@@ -69,17 +69,17 @@ export default function HeroSection({ initialTab }: { initialTab?: string }) {
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 md:pt-20 pb-16 w-full flex flex-col items-center text-center">
         
         {/* Top Floating Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#FF5B00] text-white text-xs font-extrabold uppercase tracking-widest mb-5 shadow-lg shadow-[#FF5B00]/20">
-          <span>{content.badge}</span>
+        <div className="inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-1.5 bg-[#FF5B00] text-white text-[10px] sm:text-xs font-extrabold uppercase tracking-widest mb-4 sm:mb-5 shadow-lg shadow-[#FF5B00]/20 max-w-full">
+          <span className="truncate">{content.badge}</span>
         </div>
 
         {/* Dynamic Heading */}
-        <h1 className="max-w-4xl text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.15] mb-5 tracking-tight text-white drop-shadow-md">
+        <h1 className="max-w-4xl text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.15] mb-4 sm:mb-5 tracking-tight text-white drop-shadow-md">
           {content.heading}
         </h1>
 
         {/* Subtitle */}
-        <p className="max-w-2xl text-base sm:text-lg text-slate-200 leading-relaxed font-normal mb-8 drop-shadow">
+        <p className="max-w-2xl text-sm sm:text-lg text-slate-200 leading-relaxed font-normal mb-6 sm:mb-8 drop-shadow">
           {content.sub}
         </p>
 

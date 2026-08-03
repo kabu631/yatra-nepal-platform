@@ -135,7 +135,7 @@ export default function LoyaltyPage() {
   return (
     <>
       {/* ── Hero ── */}
-      <div className="bg-gradient-to-br from-red-700 to-red-900 text-white">
+      <div className="bg-gradient-to-br from-[#19284D] to-[#0f1b33] text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-20 text-center">
           <span className="inline-block text-5xl mb-4">⭐</span>
           <h1 className="text-4xl sm:text-5xl font-extrabold mb-4 leading-tight">
@@ -148,7 +148,7 @@ export default function LoyaltyPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link
               href="/register"
-              className="bg-white text-red-700 font-bold px-6 py-3 rounded-none hover:bg-[#FFF4EE] transition-colors shadow"
+              className="bg-[#FF5B00] text-white font-bold px-6 py-3 rounded-none hover:bg-[#e05000] transition-colors shadow"
             >
               Join for free
             </Link>
@@ -300,7 +300,7 @@ export default function LoyaltyPage() {
       </div>
 
       {/* ── CTA ── */}
-      <div className="bg-gray-900 text-white py-14 text-center px-4">
+      <div className="bg-[#19284D] text-white py-14 text-center px-4">
         <h2 className="text-2xl font-extrabold mb-2">Ready to start earning?</h2>
         <p className="text-gray-400 mb-7 text-sm">
           Create a free account and earn points from your very first booking.

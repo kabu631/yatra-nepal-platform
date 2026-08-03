@@ -63,7 +63,7 @@ export default async function AboutPage() {
             </div>
           )}
 
-          <div className="mt-12 bg-gray-900 text-white rounded-none p-8">
+          <div className="mt-12 bg-[#19284D] text-white rounded-none p-8">
             <h2 className="text-2xl font-bold mb-2">Ready to Explore Nepal?</h2>
             <p className="text-gray-400 mb-5 text-sm">
               Browse hundreds of tours, treks, and experiences handpicked by our team.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useNationality } from '@/context/nationality';
 import { formatPrice } from '@/lib/format';
@@ -32,7 +32,10 @@ export default function BookingWidget({
   const router = useRouter();
   const { visitorType, countryName, reset } = useNationality();
 
-  const t = today();
+  const [t, setT] = useState('');
+  useEffect(() => {
+    setT(today());
+  }, []);
 
   // Hotel
   const [checkIn,  setCheckIn]  = useState('');
@@ -168,16 +171,16 @@ export default function BookingWidget({
       {/* ── Hotel inputs ── */}
       {isHotel && (
         <>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Check-in</label>
-              <input type="date" value={checkIn}
+              <input type="date" suppressHydrationWarning value={checkIn}
                 onChange={(e) => { setCheckIn(e.target.value); if (checkOut && checkOut <= e.target.value) setCheckOut(''); }}
                 min={t} className={FIELD_CLS} />
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-600 mb-1">Check-out</label>
-              <input type="date" value={checkOut}
+              <input type="date" suppressHydrationWarning value={checkOut}
                 onChange={(e) => setCheckOut(e.target.value)}
                 min={checkIn ? addDays(checkIn, 1) : addDays(t, 1)}
                 className={FIELD_CLS} />
@@ -193,7 +196,7 @@ export default function BookingWidget({
         <>
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Preferred Start Date</label>
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
+            <input type="date" suppressHydrationWarning value={startDate} onChange={(e) => setStartDate(e.target.value)}
               min={t} className={FIELD_CLS} />
             <p className="text-[11px] text-gray-400 mt-1">Leave blank if your dates are flexible</p>
           </div>
@@ -207,7 +210,7 @@ export default function BookingWidget({
         <>
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Travel Date</label>
-            <input type="date" value={busDate} onChange={(e) => setBusDate(e.target.value)}
+            <input type="date" suppressHydrationWarning value={busDate} onChange={(e) => setBusDate(e.target.value)}
               min={t} className={FIELD_CLS} />
           </div>
           <Stepper value={seats} min={1} max={10} onChange={setSeats}
@@ -220,7 +223,7 @@ export default function BookingWidget({
         <>
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Departure Date</label>
-            <input type="date" value={flightDate} onChange={(e) => setFlightDate(e.target.value)}
+            <input type="date" suppressHydrationWarning value={flightDate} onChange={(e) => setFlightDate(e.target.value)}
               min={t} className={FIELD_CLS} />
           </div>
           <Stepper value={passengers} min={1} max={9} onChange={setPassengers}

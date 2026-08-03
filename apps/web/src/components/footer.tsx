@@ -123,7 +123,7 @@ export default function Footer() {
 
         {/* ── Bottom Bar ── */}
         <div className="border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm font-semibold text-slate-400">
-          <p>© {new Date().getFullYear()} Yatra Nepal Marketplace Ltd. All rights reserved.</p>
+          <p suppressHydrationWarning>© {new Date().getFullYear()} Yatra Nepal Marketplace Ltd. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <span>Kathmandu • Pokhara • Lalitpur</span>
             <span className="text-slate-700">|</span>
