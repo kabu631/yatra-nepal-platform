@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Currency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { slugify } from '../common/utils/slugify';
@@ -12,6 +12,13 @@ import { CacheInvalidationService } from '../common/cache-invalidation.service';
 // Supplier fields included on every product response so callers can compute
 // effectiveCommission = product.commissionPercent ?? supplier.commissionPercent
 const SUPPLIER_SELECT = { select: { id: true, name: true, slug: true, commissionPercent: true } };
+
+/** Departures run forwards in time: the end date can't be before the start. */
+function assertDateOrder(start: string | Date, end: string | Date) {
+  if (new Date(end).getTime() < new Date(start).getTime()) {
+    throw new BadRequestException('The end date must be on or after the start date.');
+  }
+}
 
 @Injectable()
 export class ProductsService {
@@ -42,6 +49,7 @@ export class ProductsService {
         durationDays: dto.durationDays,
         priceAmount: dto.priceAmount,
         priceCurrency: dto.priceCurrency ?? Currency.NPR,
+        foreignPriceAmount: dto.foreignPriceAmount ?? null,
         maxGroupSize: dto.maxGroupSize,
         images: dto.images,
         highlights: dto.highlights,
@@ -59,7 +67,11 @@ export class ProductsService {
     const products = await this.prisma.tourPackage.findMany({
       where: includeInactive ? undefined : { isActive: true },
       orderBy: { createdAt: 'desc' },
-      include: { supplier: SUPPLIER_SELECT },
+      include: {
+        supplier: SUPPLIER_SELECT,
+        // Upcoming dates only — past departures can't be booked.
+        _count: { select: { departures: { where: { startDate: { gte: new Date() } } } } },
+      },
     });
     return products.map((p) => this.withEffectiveCommission(p));
   }
@@ -103,8 +115,9 @@ export class ProductsService {
   // ── Departures ───────────────────────────────────────────────────────────
 
   async addDeparture(productId: string, dto: CreateDepartureDto) {
-    await this.findOne(productId); // ensures product exists
-    return this.prisma.departure.create({
+    const product = await this.findOne(productId); // ensures product exists
+    assertDateOrder(dto.startDate, dto.endDate);
+    const departure = await this.prisma.departure.create({
       data: {
         packageId: productId,
         startDate: new Date(dto.startDate),
@@ -113,8 +126,12 @@ export class ProductsService {
         bookedSlots: 0,
         priceAmount: dto.priceAmount ?? null,
         priceCurrency: dto.priceCurrency ?? Currency.NPR,
+        foreignPriceAmount: dto.foreignPriceAmount ?? null,
       },
     });
+    // Product pages show departure dates, so refresh them straight away.
+    await this.cacheInvalidation.invalidateCatalog(product.slug);
+    return departure;
   }
 
   listDepartures(productId: string) {
@@ -125,9 +142,18 @@ export class ProductsService {
   }
 
   async updateDeparture(departureId: string, dto: UpdateDepartureDto) {
-    const departure = await this.prisma.departure.findUnique({ where: { id: departureId } });
+    const departure = await this.prisma.departure.findUnique({
+      where: { id: departureId },
+      include: { package: { select: { slug: true } } },
+    });
     if (!departure) throw new NotFoundException(`Departure ${departureId} not found`);
-    return this.prisma.departure.update({
+    assertDateOrder(dto.startDate ?? departure.startDate, dto.endDate ?? departure.endDate);
+    if (dto.totalSlots !== undefined && dto.totalSlots < departure.bookedSlots) {
+      throw new BadRequestException(
+        `${departure.bookedSlots} seats are already booked — total seats can't go below that.`,
+      );
+    }
+    const updated = await this.prisma.departure.update({
       where: { id: departureId },
       data: {
         ...(dto.startDate ? { startDate: new Date(dto.startDate) } : {}),
@@ -135,14 +161,26 @@ export class ProductsService {
         ...(dto.totalSlots !== undefined ? { totalSlots: dto.totalSlots } : {}),
         ...(dto.priceAmount !== undefined ? { priceAmount: dto.priceAmount } : {}),
         ...(dto.priceCurrency ? { priceCurrency: dto.priceCurrency } : {}),
+        ...(dto.foreignPriceAmount !== undefined ? { foreignPriceAmount: dto.foreignPriceAmount } : {}),
       },
     });
+    await this.cacheInvalidation.invalidateCatalog(departure.package.slug);
+    return updated;
   }
 
   async removeDeparture(departureId: string) {
-    const departure = await this.prisma.departure.findUnique({ where: { id: departureId } });
+    const departure = await this.prisma.departure.findUnique({
+      where: { id: departureId },
+      include: { package: { select: { slug: true } }, _count: { select: { bookings: true } } },
+    });
     if (!departure) throw new NotFoundException(`Departure ${departureId} not found`);
-    return this.prisma.departure.delete({ where: { id: departureId } });
+    // Bookings keep a reference to their departure, so a booked date can't be erased.
+    if (departure._count.bookings > 0) {
+      throw new ConflictException('This departure already has bookings — edit its seats instead of deleting it.');
+    }
+    const removed = await this.prisma.departure.delete({ where: { id: departureId } });
+    await this.cacheInvalidation.invalidateCatalog(departure.package.slug);
+    return removed;
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────

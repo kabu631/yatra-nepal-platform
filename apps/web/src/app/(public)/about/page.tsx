@@ -1,83 +1,104 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { cmsApi } from '@/lib/api';
-import CmsPageContent from '@/components/cms-page';
-import CompanySidebar from '@/components/company-sidebar';
+import { photos } from '@/lib/photos';
+import { pageMetadata } from '@/lib/seo';
+import { sanitizeRichText } from '@/lib/sanitize-rich-text';
+import { site } from '@/lib/site';
+import PageHero from '@/components/ui/page-hero';
+import Reveal from '@/components/ui/reveal';
 
-export const metadata: Metadata = { title: 'About Us — Yatra Nepal' };
+export const revalidate = 3600;
+
+export const metadata: Metadata = pageMetadata({
+  title: 'About us',
+  description: `${site.name} connects travellers with verified local operators across Nepal — treks, expeditions, cultural tours, flights, hotels and buses, booked in one place.`,
+  path: '/about',
+});
+
+const VALUES = [
+  { title: 'Local first', body: 'Every trip is run by Nepali operators who live where they guide. Your money stays in the mountains.' },
+  { title: 'Honest pricing', body: 'Government dual pricing, shown clearly. No hidden booking fees, no surprise permit charges.' },
+  { title: 'Safety, always', body: 'Licensed guides, vetted lodges and operators who put acclimatisation ahead of itineraries.' },
+  { title: 'Travel lightly', body: 'We favour small groups, community stays and operators who give back to the trails they use.' },
+];
 
 export default async function AboutPage() {
-  const page = await cmsApi.getBySlug('about').catch(() => null);
+  const page = await cmsApi.getBySlug('about');
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-      <div className="flex flex-col lg:flex-row gap-10">
+    <>
+      <PageHero
+        size="lg"
+        eyebrow="Our story"
+        title={<>Nepal, from the <span className="serif-accent text-brand-400">inside</span></>}
+        description="A Kathmandu-born marketplace connecting travellers with the guides, lodges and operators who know these mountains best."
+        image={photos.boudhanath}
+        breadcrumbs={[{ name: 'About', href: '/about' }]}
+      />
 
-        <CompanySidebar activePath="/about" />
-
-        <div className="flex-1 min-w-0">
-          <div className="mb-8">
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#FF5B00] bg-[#FFF4EE] px-3 py-1 rounded-none">
-              Our Story
-            </span>
-            <h1 className="text-4xl font-extrabold text-gray-900 mt-4 mb-2">
-              {page?.title ?? 'About Us'}
-            </h1>
-            <p className="text-gray-500 text-sm">Learn who we are, what we stand for, and why Nepal.</p>
-          </div>
-
+      <section className="container-x grid gap-12 py-16 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-20 lg:py-24">
+        <Reveal variant="zoom" className="relative aspect-[4/5] overflow-hidden">
+          <Image src={photos.lumbiniMonks.src} alt={photos.lumbiniMonks.alt} fill placeholder="blur" sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+        </Reveal>
+        <Reveal>
+          <p className="eyebrow">Who we are</p>
           {page ? (
-            <CmsPageContent page={page} />
+            <div className="cms-content mt-6" dangerouslySetInnerHTML={{ __html: sanitizeRichText(page.content) }} />
           ) : (
-            <div className="space-y-6 text-gray-600 leading-relaxed">
+            <div className="cms-content mt-6">
               <p>
-                Yatra Nepal was founded by a team of passionate mountain guides, travel planners, and
-                tech enthusiasts who grew tired of seeing Nepal's extraordinary experiences remain
-                inaccessible to the world — and vice versa.
+                {site.name} was founded by mountain guides, travel planners and engineers who wanted Nepal&apos;s extraordinary
+                experiences to be as easy to book as they are to love.
               </p>
               <p>
-                We built a platform that connects travellers directly with verified local suppliers:
-                trekking agencies, expedition operators, boutique hotels, cultural tour guides, and
-                transport providers who have spent decades perfecting their craft in the hills, forests,
-                and ancient cities of Nepal.
+                We work directly with verified local operators — trekking agencies, expedition outfitters, boutique hotels,
+                cultural guides and transport companies — and bring them together in one place, with clear prices and secure payment.
               </p>
-              <h2 className="text-xl font-bold text-gray-900 pt-2">Our Mission</h2>
-              <p>
-                To make authentic Nepali travel experiences discoverable, bookable, and trustworthy —
-                for everyone from the first-time Kathmandu visitor to the seasoned Everest expeditioner.
-              </p>
-              <h2 className="text-xl font-bold text-gray-900 pt-2">Why Nepal?</h2>
-              <p>
-                Nepal contains eight of the world's ten highest mountains, two UNESCO World Heritage
-                Cities, subtropical jungles with Bengal tigers and one-horned rhinoceros, ancient
-                Buddhist monasteries, and a culture that has been welcoming strangers for thousands of
-                years. There is nowhere quite like it on earth.
-              </p>
-              <h2 className="text-xl font-bold text-gray-900 pt-2">Our Promise</h2>
-              <ul className="list-disc list-inside space-y-1 text-gray-600">
-                <li>Every supplier is manually vetted before listing.</li>
-                <li>Prices are transparent — no hidden booking fees.</li>
-                <li>24/7 support from our Nepal-based team.</li>
-                <li>A portion of every booking supports local conservation and community projects.</li>
-              </ul>
             </div>
           )}
+        </Reveal>
+      </section>
 
-          <div className="mt-12 bg-[#19284D] text-white rounded-none p-8">
-            <h2 className="text-2xl font-bold mb-2">Ready to Explore Nepal?</h2>
-            <p className="text-gray-400 mb-5 text-sm">
-              Browse hundreds of tours, treks, and experiences handpicked by our team.
-            </p>
-            <Link
-              href="/catalog"
-              className="bg-[#FF5B00] hover:bg-[#e05000] text-white font-bold px-7 py-3 rounded-none transition-colors inline-block text-sm"
-            >
-              Explore Now
-            </Link>
+      <section className="bg-navy-950 py-16 text-white lg:py-24">
+        <div className="container-x">
+          <p className="eyebrow !text-brand-400">What we stand for</p>
+          <h2 className="mt-4 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl">
+            Four promises we <span className="serif-accent text-brand-400">keep</span>
+          </h2>
+          <div className="mt-12 grid gap-px bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+            {VALUES.map((v, i) => (
+              <Reveal key={v.title} className="bg-navy-950 p-8" delay={i * 90}>
+                <p className="font-display text-2xl italic text-brand-400">0{i + 1}</p>
+                <h3 className="mt-4 text-xl font-extrabold">{v.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-white/65">{v.body}</p>
+              </Reveal>
+            ))}
           </div>
         </div>
+      </section>
 
-      </div>
-    </div>
+      <section className="container-x grid grid-cols-2 gap-3 py-16 sm:grid-cols-4 lg:py-24">
+        {[photos.khumbuPorters, photos.phewaBoats, photos.bhaktapurNyatapola, photos.himalayanYak].map((p, i) => (
+          <Reveal key={p.alt} className={`relative overflow-hidden ${i % 2 ? 'mt-10 aspect-[3/4]' : 'aspect-[3/4]'}`} delay={i * 80}>
+            <Image src={p.src} alt={p.alt} fill placeholder="blur" sizes="(min-width: 640px) 25vw, 50vw" className="object-cover" />
+          </Reveal>
+        ))}
+      </section>
+
+      <section className="container-x pb-20 lg:pb-28">
+        <div className="flex flex-col items-start justify-between gap-6 bg-brand-500 p-8 text-white sm:p-12 lg:flex-row lg:items-center">
+          <div>
+            <p className="text-3xl font-extrabold leading-tight sm:text-4xl">Ready when you are.</p>
+            <p className="mt-2 text-white/85">Browse trips, or tell us what you&apos;re dreaming of.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/catalog" className="btn bg-white text-navy-800 hover:bg-navy-800 hover:text-white">Browse trips</Link>
+            <Link href="/contact" className="btn btn-ghost-light">Talk to us</Link>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

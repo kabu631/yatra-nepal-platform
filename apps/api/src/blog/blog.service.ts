@@ -1,11 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheInvalidationService } from '../common/cache-invalidation.service';
 import { CreateBlogPostDto } from './dto/create-blog-post.dto';
 import { UpdateBlogPostDto } from './dto/update-blog-post.dto';
 
 @Injectable()
 export class BlogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cacheInvalidation: CacheInvalidationService,
+  ) {}
 
   findAllPublished() {
     return this.prisma.blogPost.findMany({
@@ -45,9 +49,9 @@ export class BlogService {
     return post;
   }
 
-  create(dto: CreateBlogPostDto, authorId: string) {
+  async create(dto: CreateBlogPostDto, authorId: string) {
     const { isPublished, ...rest } = dto;
-    return this.prisma.blogPost.create({
+    const post = await this.prisma.blogPost.create({
       data: {
         ...rest,
         authorId,
@@ -55,12 +59,14 @@ export class BlogService {
         publishedAt: isPublished ? new Date() : null,
       },
     });
+    await this.cacheInvalidation.invalidateContent('blog');
+    return post;
   }
 
   async update(id: string, dto: UpdateBlogPostDto) {
     const post = await this.findById(id);
     const { isPublished, ...rest } = dto;
-    return this.prisma.blogPost.update({
+    const updated = await this.prisma.blogPost.update({
       where: { id },
       data: {
         ...rest,
@@ -70,10 +76,14 @@ export class BlogService {
         } : {}),
       },
     });
+    await this.cacheInvalidation.invalidateContent('blog');
+    return updated;
   }
 
   async remove(id: string) {
     await this.findById(id);
-    return this.prisma.blogPost.delete({ where: { id } });
+    const deleted = await this.prisma.blogPost.delete({ where: { id } });
+    await this.cacheInvalidation.invalidateContent('blog');
+    return deleted;
   }
 }

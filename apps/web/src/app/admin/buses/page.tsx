@@ -1,23 +1,21 @@
 import ServiceProductsPage, { type ServiceConfig } from '@/components/admin/service-products-page';
 
 const CONFIG: ServiceConfig = {
-  title:           'Bus Routes',
-  description:     'Manage intercity and tourist bus routes and schedules.',
-  icon:            '🚍',
-  categories: [
-    { value: 'BUS', label: 'Bus Route', emoji: '🚍' },
-  ],
-  defaultCategory:      'BUS',
-  durationLabel:        'Journey Duration (hrs)',
-  durationUnit:         'Duration (hrs)',
-  priceLabel:           'Price per Seat (paisa)',
-  groupSizeLabel:       'Total Seats',
-  highlightsLabel:      'Bus Features & Route Info',
-  highlightsPlaceholder: 'Kathmandu (Kalanki) → Pokhara (Lakeside)\nAC Tourist Deluxe\nDeparture: 7:00 AM\nDuration: ~7 hours',
+  eyebrow: 'Transport',
+  title: 'Bus routes',
+  description: 'Tourist coaches and intercity buses between Nepal’s main hubs.',
+  noun: 'bus route',
+  categories: [{ value: 'BUS', label: 'Bus route' }],
+  defaultCategory: 'BUS',
+  durationLabel: 'Journey time (hours)',
+  durationUnit: 'Hours',
+  priceLabel: 'Price per seat',
+  groupSizeLabel: 'Seats',
+  highlightsLabel: 'Route & bus details',
+  highlightsPlaceholder: 'Kathmandu (Kalanki) → Pokhara (Tourist bus park)\nTourist deluxe coach\nLunch stop on the way',
   quickHighlights: [
-    'AC Bus', 'Non-AC Bus', 'Night Bus', 'Sleeper Bus', 'Tourist Deluxe',
-    'WiFi on Board', 'Charging Points', 'Reclining Seats', 'Blanket & Pillow',
-    'Refreshment Stop', 'On-board Toilet', 'Door-to-Door Pickup',
+    'Air-conditioned', 'Tourist deluxe', 'Reclining seats', 'Charging points',
+    'Wi-Fi on board', 'Refreshment stop', 'Hotel pickup',
   ],
 };
 

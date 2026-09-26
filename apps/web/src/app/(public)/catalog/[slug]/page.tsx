@@ -2,323 +2,343 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { catalogApi } from '@/lib/api';
+import { ApiError, catalogApi, type ProductDetail } from '@/lib/api';
+import { categoryInfo } from '@/lib/categories';
+import { availableSlots, formatDuration, formatPrice, formatShortDate, fromPrice } from '@/lib/format';
+import { productGallery, productImage } from '@/lib/imagery';
+import { bundleReasonLabel } from '@/lib/bundles';
+import { absoluteUrl, site } from '@/lib/site';
+import { metaDescription, pageMetadata } from '@/lib/seo';
+import JsonLd from '@/components/json-ld';
+import Breadcrumbs from '@/components/ui/breadcrumbs';
+import SmartImage from '@/components/ui/smart-image';
+import Price from '@/components/ui/price';
+import RatingSummary from '@/components/ui/rating';
+import ProductCard from '@/components/product-card';
 import BookingWidget from '@/components/booking-widget';
-import HeroPrice from '@/components/hero-price';
-import LocalizedPrice from '@/components/localized-price';
 import ReviewSection from '@/components/review-section';
-import ItinerarySection from '@/components/itinerary-section';
+import WishlistButton from '@/components/wishlist-button';
+import Gallery from '@/components/product/gallery';
+import BundleBuilder, { type BundleEntry } from '@/components/product/bundle-builder';
+import Itinerary from '@/components/product/itinerary';
+import Departures from '@/components/product/departures';
+import MobileBookBar from '@/components/product/mobile-book-bar';
 
-// cache() deduplicates the fetch between generateMetadata and the page render
-const getProduct = cache((slug: string) => catalogApi.getBySlug(slug).catch(() => null));
-
-const CATEGORY_STYLES: Record<string, {
-  gradient: string; label: string;
-  durationLabel: string; groupLabel: string; priceUnit: string; highlightsLabel: string;
-  bookingLabel: string;
-}> = {
-  TREKKING:          { gradient: 'from-green-700 to-green-900',   label: 'Trekking',            durationLabel: 'days',       groupLabel: 'Max group size', priceUnit: 'per person',  highlightsLabel: 'Trip highlights',    bookingLabel: 'Available departures' },
-  EXPEDITION:        { gradient: 'from-purple-700 to-purple-900', label: 'Expedition',          durationLabel: 'days',       groupLabel: 'Max group size', priceUnit: 'per person',  highlightsLabel: 'Expedition details', bookingLabel: 'Available departures' },
-  ADVENTURE:         { gradient: 'from-orange-500 to-red-700',    label: 'Adventure',           durationLabel: 'days',       groupLabel: 'Max group size', priceUnit: 'per person',  highlightsLabel: 'Activity highlights',bookingLabel: 'Available dates'      },
-  TOUR_PACKAGE:      { gradient: 'from-blue-600 to-blue-900',     label: 'Tour Package',        durationLabel: 'days',       groupLabel: 'Max group size', priceUnit: 'per person',  highlightsLabel: 'What\'s included',   bookingLabel: 'Available departures' },
-  SPIRITUAL_CULTURAL:{ gradient: 'from-amber-600 to-orange-700',  label: 'Spiritual & Cultural',durationLabel: 'days',       groupLabel: 'Max group size', priceUnit: 'per person',  highlightsLabel: 'Tour highlights',    bookingLabel: 'Available dates'      },
-  TOUR_TRAVEL:       { gradient: 'from-teal-500 to-cyan-700',     label: 'Tours & Travel',      durationLabel: 'days',       groupLabel: 'Max group size', priceUnit: 'per person',  highlightsLabel: 'Tour highlights',    bookingLabel: 'Available dates'      },
-  FLIGHT:            { gradient: 'from-sky-500 to-blue-700',      label: 'Flight',             durationLabel: 'h flight',   groupLabel: 'Total seats',    priceUnit: 'per seat',    highlightsLabel: 'Flight details',     bookingLabel: 'Available flights'    },
-  HOTEL:             { gradient: 'from-rose-500 to-pink-700',     label: 'Hotel',              durationLabel: 'night min',  groupLabel: 'Max guests',     priceUnit: 'per night',   highlightsLabel: 'Amenities & features',bookingLabel: 'Availability'        },
-  BUS:               { gradient: 'from-indigo-500 to-violet-700', label: 'Bus Route',          durationLabel: 'h journey',  groupLabel: 'Total seats',    priceUnit: 'per seat',    highlightsLabel: 'Route & bus details',bookingLabel: 'Available departures' },
-};
-const FALLBACK = { gradient: 'from-gray-600 to-gray-800', label: 'Experience', durationLabel: 'days', groupLabel: 'Max group', priceUnit: '', highlightsLabel: 'Highlights', bookingLabel: 'Availability' };
+// Each product page is generated on first visit, cached, and refreshed every
+// 5 minutes or as soon as the API reports a change (tag "catalog").
+export const revalidate = 300;
+export const dynamicParams = true;
+export function generateStaticParams() {
+  return [];
+}
 
 interface Props {
   params: Promise<{ slug: string }>;
 }
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://yatranepal.com';
+/** 404 only when the product really doesn't exist; other failures surface as errors. */
+const getProduct = cache(async (slug: string): Promise<ProductDetail | null> => {
+  try {
+    return await catalogApi.getBySlug(slug);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+});
+
+function imageUrl(src: string | { src: string }): string {
+  const path = typeof src === 'string' ? src : src.src;
+  return path.startsWith('http') ? path : absoluteUrl(path);
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product) return { title: 'Tour not found' };
+  if (!product) return { title: 'Trip not found', robots: { index: false } };
 
-  const description = product.description.slice(0, 160);
-  const url         = `${BASE}/catalog/${slug}`;
-  const image       = product.images?.[0] ?? `${BASE}/og-default.jpg`;
+  const info = categoryInfo(product.category);
+  const image = productImage(product);
+  const price = fromPrice(product);
+  const lead = `${formatDuration(product.durationDays, info.durationUnit)} ${info.label.toLowerCase()} in ${product.location}, from ${formatPrice(price.local, price.localCurrency)}.`;
 
-  return {
-    title:       product.title,
-    description,
-    alternates:  { canonical: url },
-    openGraph: {
-      type:        'website',
-      url,
-      title:       product.title,
-      description,
-      siteName:    'Yatra Nepal',
-      images:      [{ url: image, width: 1200, height: 630, alt: product.title }],
-    },
-    twitter: {
-      card:        'summary_large_image',
-      title:       product.title,
-      description,
-      images:      [image],
-    },
-  };
+  return pageMetadata({
+    title: product.title,
+    description: metaDescription(`${lead} ${product.description}`),
+    path: `/catalog/${slug}`,
+    image: typeof image.src === 'string'
+      ? { url: imageUrl(image.src) }
+      : { url: imageUrl(image.src), width: image.src.width, height: image.src.height },
+    imageAlt: product.title,
+  });
 }
 
-export default async function ProductDetailPage({ params }: Props) {
+export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) notFound();
 
-  const style = CATEGORY_STYLES[product.category] ?? FALLBACK;
+  const [itinerary, reviews] = await Promise.all([
+    catalogApi.itinerary(product.id).catch(() => []),
+    catalogApi.reviews(product.id, 1, 6).catch(() => null),
+  ]);
 
-  const priceAmount = product.priceAmount / 100;
+  const info = categoryInfo(product.category);
+  const gallery = productGallery(product);
+  const hero = productImage(product);
+  const price = fromPrice(product);
+  const departures = product.departures ?? [];
+  const next = departures[0];
+  const bookable = departures.some((d) => availableSlots(d.totalSlots, d.bookedSlots) > 0);
+  const crossSells = product.crossSells ?? [];
+  const similar = product.similar ?? [];
+  const ownPhotos = product.images?.filter(Boolean).length ?? 0;
+
+  const toEntry = (p: ProductDetail | NonNullable<ProductDetail['crossSells']>[number], reason: string): BundleEntry => {
+    const img = productImage(p);
+    const pr = fromPrice(p);
+    return {
+      id: p.id,
+      slug: p.slug,
+      title: p.title,
+      categoryLabel: categoryInfo(p.category).label,
+      image: { src: img.src, alt: img.alt, fallback: img.fallback },
+      local: pr.local,
+      localCurrency: pr.localCurrency,
+      foreign: pr.foreign,
+      unit: categoryInfo(p.category).unit,
+      reason,
+      nextDate: p.departures[0]?.startDate ?? null,
+    };
+  };
+  const bundleHeading = crossSells.some((c) => c.bundleReason === 'bought_together')
+    ? 'Frequently booked together'
+    : 'Complete your trip — book together';
+
+  const facts = [
+    { label: product.category === 'HOTEL' ? 'Minimum stay' : 'Duration', value: formatDuration(product.durationDays, info.durationUnit) },
+    { label: product.category === 'HOTEL' ? 'Guests' : 'Group size', value: `Up to ${product.maxGroupSize}` },
+    { label: 'Next departure', value: next ? formatShortDate(next.startDate) : 'On request' },
+    { label: 'Operator', value: product.supplier.name },
+  ];
+
   const jsonLd = {
-    '@context':   'https://schema.org',
-    '@type':      'Product',
-    name:         product.title,
-    description:  product.description.slice(0, 300),
-    image:        product.images ?? [],
-    url:          `${BASE}/catalog/${product.slug}`,
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.title,
+    description: metaDescription(product.description, 300),
+    image: gallery.map((g) => imageUrl(g.src as string | { src: string })),
+    sku: product.slug,
+    category: info.plural,
+    brand: { '@type': 'Brand', name: product.supplier.name },
     offers: {
-      '@type':       'Offer',
-      priceCurrency: product.priceCurrency,
-      price:         priceAmount,
-      availability:  'https://schema.org/InStock',
-      url:           `${BASE}/catalog/${product.slug}`,
+      '@type': 'Offer',
+      url: absoluteUrl(`/catalog/${product.slug}`),
+      priceCurrency: price.localCurrency,
+      price: (price.local / 100).toFixed(2),
+      availability: bookable ? 'https://schema.org/InStock' : departures.length ? 'https://schema.org/SoldOut' : 'https://schema.org/PreOrder',
+      seller: { '@type': 'Organization', name: site.name, url: site.url },
     },
+    ...(product.rating && product.rating.count > 0 && product.rating.average !== null
+      ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating.average, reviewCount: product.rating.count, bestRating: 5, worstRating: 1 } }
+      : {}),
   };
 
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+    <article className="pb-24 lg:pb-0">
+      <JsonLd data={jsonLd} />
+
       {/* ── Hero ── */}
-      <div className={`bg-gradient-to-br ${style.gradient} text-white`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-          {/* Breadcrumb */}
-          <nav className="text-sm text-white/60 mb-6 flex items-center gap-2">
-            <Link href="/catalog" className="hover:text-white">Catalog</Link>
-            <span>/</span>
-            <span className="text-white/80">{style.label}</span>
-          </nav>
+      <section className="relative isolate flex min-h-[560px] flex-col justify-end overflow-hidden bg-navy-950 text-white lg:min-h-[78svh]">
+        <SmartImage src={hero.src} fallback={hero.fallback} alt={hero.alt} fill priority sizes="100vw" quality={80} className="-z-10 animate-ken-burns object-cover" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-950 via-navy-950/40 to-navy-950/60" aria-hidden="true" />
 
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
-            <div>
-              <span className="inline-block text-xs font-extrabold uppercase tracking-wider bg-white/20 px-3 py-1 rounded-none mb-3">
-                {style.label}
-              </span>
-              <h1 className="text-xl sm:text-3xl md:text-5xl font-extrabold leading-tight mb-3">
-                {product.title}
-              </h1>
-              <p className="text-white/80 flex items-center gap-1.5 text-sm uppercase tracking-wider font-medium">
-                <svg className="w-4 h-4 text-[#FF5B00]" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                </svg>
-                <span>{product.location}</span>
-              </p>
-            </div>
+        <div className="container-x pb-10 pt-[calc(var(--header-h)+2rem)] lg:pb-14">
+          <Breadcrumbs items={[{ name: 'Experiences', href: '/catalog' }, { name: info.plural, href: `/catalog?category=${product.category}` }, { name: product.title, href: `/catalog/${product.slug}` }]} />
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <span className="bg-brand-500 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em]">{info.label}</span>
+            <RatingSummary rating={product.rating} className="text-white" />
+          </div>
+          <h1 className="hero-text-shadow mt-4 max-w-4xl animate-fade-up text-4xl font-extrabold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
+            {product.title}
+          </h1>
+          <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-white/80">
+            <svg className="h-4 w-4 text-brand-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
+            </svg>
+            {product.location}
+          </p>
 
-            {/* Key stats strip */}
-            <div className="flex flex-wrap gap-4 md:text-right">
-              <div className="bg-white/10 rounded-none px-4 py-3 border border-white/10">
-                <p className="text-xs text-white/60 mb-0.5">{product.category === 'HOTEL' ? 'Min stay' : product.category === 'BUS' ? 'Journey' : 'Duration'}</p>
-                <p className="font-bold">{product.durationDays} {style.durationLabel}</p>
+          <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden border border-white/15 bg-white/15 backdrop-blur-md sm:grid-cols-4 lg:max-w-4xl">
+            {facts.map((f) => (
+              <div key={f.label} className="bg-navy-950/55 px-4 py-4 sm:px-5">
+                <dt className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/50">{f.label}</dt>
+                <dd className="mt-1 truncate text-sm font-bold sm:text-base">{f.value}</dd>
               </div>
-              <div className="bg-white/10 rounded-none px-4 py-3 border border-white/10">
-                <p className="text-xs text-white/60 mb-0.5">{style.groupLabel}</p>
-                <p className="font-bold">{product.maxGroupSize} {product.category === 'BUS' || product.category === 'FLIGHT' ? 'seats' : product.category === 'HOTEL' ? 'guests' : 'people'}</p>
-              </div>
-              <HeroPrice
-                priceAmount={product.priceAmount}
-                priceCurrency={product.priceCurrency}
-                foreignPriceAmount={product.foreignPriceAmount ?? null}
-                priceUnit={style.priceUnit}
-              />
-            </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ── Section nav ── */}
+      <nav aria-label="On this page" className="sticky top-16 z-30 border-b border-sand-200 bg-white/95 backdrop-blur lg:top-[4.5rem]">
+        <div className="container-x flex items-center justify-between gap-6">
+          <ul className="no-scrollbar flex gap-6 overflow-x-auto text-[11px] font-extrabold uppercase tracking-[0.14em] text-navy-800/60">
+            {[
+              ['#overview', 'Overview'],
+              ...(crossSells.length ? [['#bundle', 'Book together']] : []),
+              ...(itinerary.length ? [['#itinerary', 'Itinerary']] : []),
+              ...(departures.length ? [['#dates', 'Dates']] : []),
+              ['#reviews', 'Reviews'],
+            ].map(([href, label]) => (
+              <li key={href}>
+                <a href={href} className="block whitespace-nowrap border-b-2 border-transparent py-4 transition-colors hover:border-brand-500 hover:text-navy-800">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden shrink-0 items-center gap-4 md:flex">
+            <p className="text-right text-sm font-extrabold text-navy-800">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-navy-800/45">From</span>
+              <Price local={price.local} localCurrency={price.localCurrency} foreign={price.foreign} />
+            </p>
+            <a href="#book" className="btn btn-primary !px-5 !py-2.5">Book</a>
           </div>
         </div>
-      </div>
+      </nav>
 
       {/* ── Body ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-        <div className="flex flex-col lg:flex-row gap-10">
-          {/* Left column: description + highlights */}
-          <div className="flex-1 min-w-0 space-y-8">
-            {/* About */}
-            <section>
-              <h2 className="text-xl font-bold text-[#19284D] mb-3">
-                {product.category === 'HOTEL' ? 'About this property' : product.category === 'BUS' ? 'About this route' : 'About this experience'}
-              </h2>
-              <p className="text-slate-600 leading-relaxed whitespace-pre-line">{product.description}</p>
-            </section>
+      <div className="container-x grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-16 lg:py-16">
+        <div className="min-w-0 space-y-16">
+          <section id="overview" aria-labelledby="overview-heading" className="scroll-mt-32">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="eyebrow">Overview</p>
+                <h2 id="overview-heading" className="mt-3 text-2xl font-extrabold text-navy-800 sm:text-3xl">
+                  {product.category === 'HOTEL' ? 'About this stay' : product.category === 'FLIGHT' || product.category === 'BUS' ? 'About this route' : 'About this experience'}
+                </h2>
+              </div>
+              <WishlistButton packageId={product.id} variant="outline" className="!h-11 !w-11 shrink-0" />
+            </div>
+            <div className="mt-6 space-y-4 text-base leading-relaxed text-navy-800/75">
+              {product.description.split(/\n{2,}/).map((para, i) => (
+                <p key={i} className="whitespace-pre-line">{para}</p>
+              ))}
+            </div>
 
-            {/* Highlights */}
             {product.highlights.length > 0 && (
-              <section>
-                <h2 className="text-xl font-bold text-[#19284D] mb-3">{style.highlightsLabel}</h2>
-                <ul className="space-y-2">
+              <div className="mt-10">
+                <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-navy-800">{info.highlightsLabel}</h3>
+                <ul className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
                   {product.highlights.map((h, i) => (
-                    <li key={i} className="flex items-start gap-2 text-slate-700 text-sm">
-                      <span className="text-[#FF5B00] font-bold mt-0.5 shrink-0">✓</span>
+                    <li key={i} className="flex items-start gap-3 text-sm text-navy-800/80">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center bg-brand-50 text-brand-600" aria-hidden="true">
+                        <svg className="h-3 w-3" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2}><path d="M2.5 6.5l2.5 2.5 4.5-6" /></svg>
+                      </span>
                       {h}
                     </li>
                   ))}
                 </ul>
-              </section>
+              </div>
             )}
 
-            {/* ── Complete your trip ── shown for core tour categories */}
-            {product.crossSells && product.crossSells.length > 0 && (
-              <section className="bg-[#FFF4EE] rounded-none p-5 border border-[#FF5B00]/20">
-                <div className="flex items-center gap-2 mb-1">
-                  <h2 className="text-base font-extrabold text-[#19284D] uppercase tracking-wider">Complete your trip</h2>
-                </div>
-                <p className="text-xs text-slate-500 mb-4">
-                  These are often added together with this package. Select them when you book.
-                </p>
-                <div className="space-y-3">
-                  {product.crossSells.map((cs) => {
-                    const departure = cs.departures[0];
-                    const price = departure?.priceAmount ?? cs.priceAmount;
-                    const cur = departure?.priceAmount != null ? departure.priceCurrency : cs.priceCurrency;
-                    const foreign = departure?.foreignPriceAmount ?? cs.foreignPriceAmount;
-                    return (
-                      <Link
-                        key={cs.id}
-                        href={`/catalog/${cs.slug}`}
-                        className="flex items-center gap-3 p-3 bg-white rounded-none border border-slate-200 hover:border-[#FF5B00] transition-all group"
-                      >
-                        <div className="w-12 h-12 rounded-none overflow-hidden shrink-0 bg-[#19284D] flex items-center justify-center">
-                          {cs.images[0]
-                            ? <img src={cs.images[0]} alt={cs.title} className="w-full h-full object-cover" />
-                            : <svg className="w-6 h-6 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
-                          }
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#FF5B00]">{cs.category.replace(/_/g, ' ')}</p>
-                          <p className="text-sm font-semibold text-[#19284D] group-hover:text-[#FF5B00] transition-colors line-clamp-1">{cs.title}</p>
-                          <p className="text-xs text-slate-500">{cs.location}</p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-sm font-extrabold text-[#19284D]">
-                            <LocalizedPrice localAmount={price} localCurrency={cur} foreignAmount={foreign} />
-                          </p>
-                          <p className="text-[10px] text-[#FF5B00] font-extrabold uppercase tracking-wider mt-0.5">+ Add when booking →</p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
+            {product.permitFeePerDayAmount ? (
+              <p className="mt-8 border-l-2 border-brand-500 bg-sand-100 px-5 py-4 text-sm text-navy-800/75">
+                Government permit fees for Nepali nationals are added at checkout:{' '}
+                <strong className="text-navy-800">{formatPrice(product.permitFeePerDayAmount, 'NPR')} per person per day</strong>. Visitor prices already include permits.
+              </p>
+            ) : null}
+          </section>
 
-          </div>
+          {ownPhotos >= 2 && <Gallery images={gallery} fallback={hero.fallback} />}
 
-          {/* Right column: booking widget */}
-          <aside className="lg:w-72 shrink-0">
-            <div className="bg-white rounded-none theme-card-shadow border border-slate-200 p-5 sticky top-20">
-              <BookingWidget
-                slug={product.slug}
-                category={product.category}
-                priceAmount={product.priceAmount}
-                priceCurrency={product.priceCurrency}
-                foreignPriceAmount={product.foreignPriceAmount ?? null}
-                priceUnit={style.priceUnit}
-              />
+          {crossSells.length > 0 && (
+            <BundleBuilder
+              heading={bundleHeading}
+              base={toEntry(product, 'This trip')}
+              items={crossSells.map((c) => toEntry(c, bundleReasonLabel(c.bundleReason, c.bundleArea)))}
+            />
+          )}
+
+          <Itinerary days={itinerary} />
+
+          <Departures
+            slug={product.slug}
+            departures={departures}
+            base={{ priceAmount: product.priceAmount, priceCurrency: product.priceCurrency, foreignPriceAmount: product.foreignPriceAmount }}
+            unit={info.unit}
+          />
+
+          <section aria-label="Operator" className="flex flex-col gap-5 border border-sand-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center bg-navy-800 text-brand-400" aria-hidden="true">
+                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7}>
+                  <path d="M12 3l7 3v5c0 4.5-3 8.3-7 9.5-4-1.2-7-5-7-9.5V6l7-3zm-3 9l2 2 4-4" />
+                </svg>
+              </span>
+              <div>
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-navy-800/45">Operated by</p>
+                <p className="text-lg font-extrabold text-navy-800">{product.supplier.name}</p>
+                <p className="text-xs text-navy-800/55">Licensed local operator, verified by {site.name}</p>
+              </div>
             </div>
-          </aside>
+            <Link href={`/contact?subject=${encodeURIComponent(`Question about ${product.title}`)}`} className="btn btn-outline !px-5 !py-3">
+              Ask a question
+            </Link>
+          </section>
+
+          <ReviewSection packageId={product.id} initial={reviews} />
         </div>
+
+        <aside id="book" aria-label="Book this trip" className="scroll-mt-32 lg:sticky lg:top-32 lg:self-start">
+          <BookingWidget
+            slug={product.slug}
+            title={product.title}
+            category={product.category}
+            priceAmount={price.local}
+            priceCurrency={price.localCurrency}
+            foreignPriceAmount={price.foreign}
+            unit={info.unit}
+            departures={departures}
+            maxGroupSize={product.maxGroupSize}
+          />
+          <div className="mt-4 flex items-center gap-4 bg-navy-800 p-5 text-white">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold">Need help choosing?</p>
+              <p className="text-xs text-white/60">{site.contact.hours}</p>
+            </div>
+            <a href={site.contact.phoneHref} className="shrink-0 text-sm font-extrabold text-brand-400 hover:text-white">
+              {site.contact.phone}
+            </a>
+          </div>
+        </aside>
       </div>
 
-      {/* ── Itinerary ── */}
-      <ItinerarySection packageId={product.id} />
-
-      {/* ── Reviews ── */}
-      <ReviewSection packageId={product.id} />
-
-      {/* ── People also love this ── */}
-      {product.similar && product.similar.length > 0 && (
-        <div className="border-t border-slate-200 bg-slate-50 py-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="flex items-end justify-between mb-6">
+      {/* ── Similar ── */}
+      {similar.length > 0 && (
+        <section className="border-t border-sand-200 bg-white py-16 lg:py-20">
+          <div className="container-x">
+            <div className="flex items-end justify-between gap-6">
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-[#FF5B00] mb-1">Recommended for you</p>
-                <h2 className="text-xl sm:text-2xl font-heading font-bold text-[#19284D]">People also love</h2>
-                <p className="text-sm text-slate-500 mt-0.5">Other Nepal experiences worth exploring</p>
+                <p className="eyebrow">You may also like</p>
+                <h2 className="mt-3 text-3xl font-extrabold text-navy-800">
+                  More <span className="serif-accent text-brand-500">{info.plural.toLowerCase()}</span> to explore
+                </h2>
               </div>
-              <Link href={`/catalog?category=${product.category}`} className="hidden sm:block text-sm font-extrabold text-[#FF5B00] hover:underline whitespace-nowrap uppercase tracking-wider">
+              <Link href={`/catalog?category=${product.category}`} className="hidden text-xs font-extrabold uppercase tracking-[0.16em] text-navy-800 hover:text-brand-600 sm:block">
                 See all →
               </Link>
             </div>
-
-            {/* Horizontal scroll on mobile, grid on desktop */}
-            <div className="flex gap-4 overflow-x-auto pb-3 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 sm:overflow-visible sm:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x snap-mandatory sm:snap-none">
-              {product.similar.map((s) => {
-                const departure = s.departures[0];
-                const price = departure?.priceAmount ?? s.priceAmount;
-                const cur = departure?.priceAmount != null ? departure.priceCurrency : s.priceCurrency;
-                const foreign = departure?.foreignPriceAmount ?? s.foreignPriceAmount;
-                const GRADIENT: Record<string, string> = {
-                  TREKKING: 'from-green-700 to-green-900', EXPEDITION: 'from-purple-700 to-purple-900',
-                  ADVENTURE: 'from-orange-500 to-red-700', HOTEL: 'from-rose-500 to-pink-700',
-                  BUS: 'from-indigo-500 to-violet-700', FLIGHT: 'from-sky-500 to-blue-700',
-                  TOUR_PACKAGE: 'from-blue-600 to-blue-900', SPIRITUAL_CULTURAL: 'from-amber-600 to-orange-700',
-                  TOUR_TRAVEL: 'from-teal-500 to-cyan-700',
-                };
-                const grad = GRADIENT[s.category] ?? 'from-slate-600 to-slate-800';
-
-                return (
-                  <Link
-                    key={s.id}
-                    href={`/catalog/${s.slug}`}
-                    className="group flex-none w-64 sm:w-auto bg-white rounded-none theme-card-shadow border border-slate-200 overflow-hidden theme-card-hover transition-all snap-start"
-                  >
-                    {/* Image */}
-                    <div className={`relative h-36 bg-gradient-to-br ${grad} flex items-center justify-center`}>
-                      {s.images[0]
-                        ? <img src={s.images[0]} alt={s.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                        : <svg className="w-10 h-10 text-[#FF5B00]/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                      }
-                      <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-[#19284D]/80 to-transparent" />
-                      <span className="absolute bottom-2 left-3 text-white text-xs font-extrabold uppercase tracking-wider">
-                        {s.durationDays}d
-                      </span>
-                    </div>
-                    {/* Content */}
-                    <div className="p-4">
-                      <p className="font-heading font-bold text-[#19284D] group-hover:text-[#FF5B00] transition-colors line-clamp-2 text-sm leading-snug mb-1">
-                        {s.title}
-                      </p>
-                      <p className="text-xs text-slate-500 flex items-center gap-1 mb-3 uppercase tracking-wider font-medium">
-                        <svg className="w-3 h-3 text-[#FF5B00] shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                        </svg>
-                        <span className="truncate">{s.location}</span>
-                      </p>
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                        <div>
-                          <p className="text-[10px] text-slate-400 uppercase font-extrabold tracking-wider">From</p>
-                          <p className="text-sm font-extrabold text-[#19284D]">
-                            <LocalizedPrice localAmount={price} localCurrency={cur} foreignAmount={foreign} />
-                          </p>
-                        </div>
-                        <span className="text-xs text-[#FF5B00] font-extrabold group-hover:underline uppercase tracking-wider">View →</span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {similar.slice(0, 4).map((p) => (
+                <ProductCard key={p.id} product={p} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
+              ))}
             </div>
-
-            <Link href={`/catalog?category=${product.category}`} className="sm:hidden mt-5 block text-center text-sm font-extrabold text-[#FF5B00] hover:underline uppercase tracking-wider">
-              See all similar →
-            </Link>
           </div>
-        </div>
+        </section>
       )}
-    </>
+
+      <MobileBookBar local={price.local} localCurrency={price.localCurrency} foreign={price.foreign} unit={info.unit} />
+    </article>
   );
 }

@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../mail/notifications.service';
 import { CreateContactDto } from './dto/create-contact.dto';
 
 @Injectable()
 export class ContactService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
-  create(dto: CreateContactDto) {
-    return this.prisma.contactMessage.create({ data: dto });
+  async create(dto: CreateContactDto) {
+    const message = await this.prisma.contactMessage.create({ data: dto });
+    void this.notifications.contactMessage(dto);
+    return message;
   }
 
   findAll() {

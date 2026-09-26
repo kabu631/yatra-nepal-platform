@@ -2,13 +2,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BusesController } from './buses.controller';
 import { BusMockAdapter } from './adapters/bus-mock.adapter';
 import { PrismaService } from '../prisma/prisma.service';
-import { BookingStatus, Currency } from '@prisma/client';
+import { BookingStatus } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
 
 describe('BusesController & BusMockAdapter', () => {
   let controller: BusesController;
   let adapter: BusMockAdapter;
-  let prisma: PrismaService;
 
   const mockPrismaService = {
     booking: {
@@ -27,7 +26,6 @@ describe('BusesController & BusMockAdapter', () => {
 
     controller = module.get<BusesController>(BusesController);
     adapter = module.get<BusMockAdapter>(BusMockAdapter);
-    prisma = module.get<PrismaService>(PrismaService);
   });
 
   it('should be defined', () => {

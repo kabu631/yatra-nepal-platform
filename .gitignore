@@ -7,6 +7,7 @@ node_modules/
 dist/
 build/
 .next/
+.next-*/
 out/
 
 # Environment / secrets
@@ -35,3 +36,8 @@ coverage/
 # Misc
 *.tsbuildinfo
 .cache/
+
+
+# User uploads served by the API (keep them on a persistent volume, not in git)
+apps/api/uploads/images/
+apps/api/uploads/hero/

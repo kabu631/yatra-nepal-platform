@@ -1,16 +1,13 @@
 HERO BACKGROUND IMAGES
 ======================
 
-Drop your images here with these exact filenames:
+Images in this folder are bundled into the build as defaults:
 
-  tours.jpg    — A beautiful Nepal trekking / mountain landscape
-  flights.jpg  — An airplane in flight or Nepal airport photo
-  hotels.jpg   — A hotel lobby, mountain-view room, or resort exterior
-  buses.jpg    — A tourist bus on a scenic Nepal road (Prithvi Highway, etc.)
+  tours.jpg    — added to the home page slideshow (Tours & Treks tab)
+  flights.jpg  — home page Flights tab and the /flights page
+  hotels.jpg   — home page Hotels tab and the /hotels page
+  buses.jpg    — home page Buses tab and the /buses page
 
-Recommended dimensions:  1920 x 1080 px or wider
-Recommended format:      JPG (optimised, < 400 KB each)
-
-When the file exists it is shown behind a dark scrim overlay.
-If a file is missing the coloured gradient fallback is used instead.
-No code changes are needed — just drop the files here and refresh.
+Photos uploaded from Admin → Hero images are stored by the API (in its
+uploads folder) and take priority over these. If a slot has neither, the site
+uses its built-in photography.

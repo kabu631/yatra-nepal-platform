@@ -1,87 +1,102 @@
-const CACHE_NAME = 'yatra-nepal-v1';
-const STATIC_ASSETS = [
-  '/',
-  '/offline',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-];
+/* Yatra Nepal service worker — offline fallback and faster repeat visits.
+ *
+ * Deliberately conservative: it never touches API calls (another origin),
+ * signed-in pages, admin, payment callbacks or Next.js data (RSC) requests,
+ * so nobody is ever shown stale bookings or another user's data.
+ * Bump VERSION to discard every older cache on the next visit.
+ */
+const VERSION = 'v3';
+const STATIC_CACHE = `yatra-static-${VERSION}`;
+const PAGE_CACHE = `yatra-pages-${VERSION}`;
+const IMAGE_CACHE = `yatra-images-${VERSION}`;
+const CURRENT = [STATIC_CACHE, PAGE_CACHE, IMAGE_CACHE];
+const OFFLINE_URL = '/offline';
 
-// Install Event — Precaching core assets
+const PRIVATE = /^\/(admin|api|bookings|wishlist|loyalty|payments|login|register|forgot-password|reset-password)(\/|$)/;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[Service Worker] Precaching static assets');
-      return cache.addAll(STATIC_ASSETS);
-    }).then(() => self.skipWaiting())
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll([OFFLINE_URL, '/icons/icon-192.png', '/manifest.webmanifest']))
+      .then(() => self.skipWaiting()),
   );
 });
 
-// Activate Event — Clean up stale cache stores
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            console.log('[Service Worker] Removing old cache store:', name);
-            return caches.delete(name);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => !CURRENT.includes(key)).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
   );
 });
 
-// Fetch Event — Network-first with offline page fallback
+/** Keep a cache to its newest `max` entries. */
+async function trim(cacheName, max) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+}
+
+function store(cacheName, request, response, max) {
+  const copy = response.clone();
+  caches
+    .open(cacheName)
+    .then((cache) => cache.put(request, copy))
+    .then(() => trim(cacheName, max))
+    .catch(() => {});
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // API, gateways, third parties: straight to network
+  if (PRIVATE.test(url.pathname)) return;
+  if (url.searchParams.has('_rsc') || request.headers.get('RSC') === '1') return; // Next.js navigation data
 
-  // Skip non-GET requests, Chrome extensions, or API calls
-  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
-    return;
-  }
-
-  // Handle HTML navigation requests
+  // Pages: always try the network; offline, show the last copy or the offline page.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((networkResponse) => {
-          // Cache fresh HTML page
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseToCache);
-          });
-          return networkResponse;
+        .then((response) => {
+          if (response.ok) store(PAGE_CACHE, request, response, 40);
+          return response;
         })
-        .catch(() => {
-          // If network fails, serve cached page or fallback offline page
-          return caches.match(request).then((cachedResponse) => {
-            if (cachedResponse) return cachedResponse;
-            return caches.match('/offline');
-          });
-        })
+        .catch(async () => (await caches.match(request)) || (await caches.match(OFFLINE_URL)) || Response.error()),
     );
     return;
   }
 
-  // Stale-while-revalidate for static assets (images, css, js, fonts)
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
+  // Build assets and icons are content-hashed or versioned: cache first.
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/')) {
+    event.respondWith(
+      caches.match(request).then(
+        (hit) =>
+          hit ||
+          fetch(request).then((response) => {
+            if (response.ok) store(STATIC_CACHE, request, response, 300);
+            return response;
+          }),
+      ),
+    );
+    return;
+  }
 
-      return cachedResponse || fetchPromise;
-    })
-  );
+  // Optimized images: serve the cached copy instantly, refresh it in the background.
+  if (url.pathname.startsWith('/_next/image')) {
+    event.respondWith(
+      caches.match(request).then((hit) => {
+        const network = fetch(request)
+          .then((response) => {
+            if (response.ok) store(IMAGE_CACHE, request, response, 150);
+            return response;
+          })
+          .catch(() => hit);
+        return hit || network;
+      }),
+    );
+  }
 });

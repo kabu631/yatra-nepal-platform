@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useState, use, type FormEvent } from 'react';
-import { useAuth } from '@/lib/auth-context';
+import { use, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/auth-context';
+import { adminApi } from '@/lib/api';
+import { AdminPageHeader, Alert, EmptyState, Field, Icon, LoadingBlock } from '@/components/admin/ui';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 interface ItineraryDay {
-  id?: string;
+  key: string; // stable React key, independent of the day number
   dayNumber: number;
   title: string;
   description: string;
@@ -17,282 +19,319 @@ interface ItineraryDay {
   elevation: string;
 }
 
-const MEAL_OPTIONS = ['Breakfast', 'Lunch', 'Dinner'];
+interface ApiDay {
+  id?: string;
+  dayNumber: number;
+  title: string;
+  description: string;
+  meals?: string[];
+  accommodation?: string | null;
+  distance?: string | null;
+  elevation?: string | null;
+}
 
-const emptyDay = (dayNumber: number): ItineraryDay => ({
-  dayNumber,
-  title: '',
-  description: '',
-  meals: [],
-  accommodation: '',
-  distance: '',
-  elevation: '',
+const MEALS = ['Breakfast', 'Lunch', 'Dinner'];
+
+let seq = 0;
+const newKey = () => `day-${Date.now()}-${seq++}`;
+
+const fromApi = (d: ApiDay): ItineraryDay => ({
+  key: d.id ?? newKey(),
+  dayNumber: d.dayNumber,
+  title: d.title,
+  description: d.description,
+  meals: d.meals ?? [],
+  accommodation: d.accommodation ?? '',
+  distance: d.distance ?? '',
+  elevation: d.elevation ?? '',
 });
+
+const renumber = (days: ItineraryDay[]) => days.map((d, i) => ({ ...d, dayNumber: i + 1 }));
+
+/** Content only (no React keys) — used to tell whether there are unsaved changes. */
+const snapshot = (days: ItineraryDay[]) =>
+  JSON.stringify(days.map((d) => [d.dayNumber, d.title, d.description, d.meals, d.accommodation, d.distance, d.elevation]));
 
 export default function ItineraryBuilderPage({ params }: { params: Promise<{ packageId: string }> }) {
   const { packageId } = use(params);
   const { token } = useAuth();
 
-  const [days,    setDays]    = useState<ItineraryDay[]>([]);
+  const [title, setTitle] = useState('');
+  const [slug, setSlug] = useState('');
+  const [duration, setDuration] = useState<number | null>(null);
+  const [days, setDays] = useState<ItineraryDay[]>([]);
+  const [initial, setInitial] = useState(snapshot([]));
   const [loading, setLoading] = useState(true);
-  const [saving,  setSaving]  = useState(false);
-  const [saved,   setSaved]   = useState(false);
-  const [error,   setError]   = useState('');
-  const [editIdx, setEditIdx] = useState<number | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  // After a failed save, empty required fields are marked in red.
+  const [showMissing, setShowMissing] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
-  // Load existing itinerary
   useEffect(() => {
-    fetch(`${API}/itinerary/${packageId}`)
-      .then((r) => r.json())
-      .then((d: any[]) => {
-        setDays(
-          (Array.isArray(d) ? d : []).map((day) => ({
-            id:            day.id,
-            dayNumber:     day.dayNumber,
-            title:         day.title,
-            description:   day.description,
-            meals:         day.meals ?? [],
-            accommodation: day.accommodation ?? '',
-            distance:      day.distance ?? '',
-            elevation:     day.elevation ?? '',
-          })),
-        );
+    if (!token) return;
+    Promise.all([
+      adminApi.getProduct(packageId, token),
+      fetch(`${API}/itinerary/${packageId}`).then((r) => (r.ok ? r.json() : [])),
+    ])
+      .then(([product, list]: [{ title: string; slug: string; durationDays: number }, ApiDay[]]) => {
+        setTitle(product.title);
+        setSlug(product.slug);
+        setDuration(product.durationDays);
+        const loaded = (Array.isArray(list) ? list : []).map(fromApi);
+        setDays(loaded);
+        setInitial(snapshot(loaded));
       })
+      .catch(() => setError('Could not load this trip.'))
       .finally(() => setLoading(false));
-  }, [packageId]);
+  }, [packageId, token]);
+
+  const dirty = snapshot(days) !== initial;
 
   function addDay() {
-    const nextNum = days.length > 0 ? Math.max(...days.map((d) => d.dayNumber)) + 1 : 1;
-    setDays((prev) => [...prev, emptyDay(nextNum)]);
-    setEditIdx(days.length); // open the new day for editing
+    const day: ItineraryDay = { key: newKey(), dayNumber: days.length + 1, title: '', description: '', meals: [], accommodation: '', distance: '', elevation: '' };
+    setDays((list) => [...list, day]);
+    setOpenKey(day.key);
   }
 
-  function removeDay(idx: number) {
-    setDays((prev) => {
-      const next = prev.filter((_, i) => i !== idx);
-      // Re-number sequentially
-      return next.map((d, i) => ({ ...d, dayNumber: i + 1 }));
+  function fillToDuration() {
+    if (!duration) return;
+    setDays((list) =>
+      renumber([
+        ...list,
+        ...Array.from({ length: Math.max(0, duration - list.length) }, () => ({
+          key: newKey(), dayNumber: 0, title: '', description: '', meals: [], accommodation: '', distance: '', elevation: '',
+        })),
+      ]),
+    );
+  }
+
+  const update = (key: string, patch: Partial<ItineraryDay>) => setDays((list) => list.map((d) => (d.key === key ? { ...d, ...patch } : d)));
+
+  function move(index: number, dir: -1 | 1) {
+    const to = index + dir;
+    if (to < 0 || to >= days.length) return;
+    setDays((list) => {
+      const next = [...list];
+      [next[index], next[to]] = [next[to], next[index]];
+      return renumber(next);
     });
-    if (editIdx === idx) setEditIdx(null);
   }
 
-  function updateDay(idx: number, patch: Partial<ItineraryDay>) {
-    setDays((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)));
+  function remove(key: string) {
+    const day = days.find((d) => d.key === key);
+    if (day && (day.title || day.description) && !confirm(`Remove day ${day.dayNumber}${day.title ? ` — “${day.title}”` : ''}?`)) return;
+    setDays((list) => renumber(list.filter((d) => d.key !== key)));
   }
 
-  function moveDay(idx: number, dir: -1 | 1) {
-    const target = idx + dir;
-    if (target < 0 || target >= days.length) return;
-    setDays((prev) => {
-      const next = [...prev];
-      [next[idx], next[target]] = [next[target], next[idx]];
-      return next.map((d, i) => ({ ...d, dayNumber: i + 1 }));
-    });
-  }
-
-  async function handleSave(e: FormEvent) {
+  async function save(e: FormEvent) {
     e.preventDefault();
     if (!token) return;
+    // Check every day here: fields inside collapsed days can't show browser validation.
+    const incomplete = days.find((d) => !d.title.trim() || !d.description.trim());
+    if (incomplete) {
+      setOpenKey(incomplete.key);
+      setShowMissing(true);
+      requestAnimationFrame(() => document.getElementById(`${incomplete.key}-${incomplete.title.trim() ? 'desc' : 'title'}`)?.focus());
+      return setError(`Day ${incomplete.dayNumber} needs a title and a description.`);
+    }
+    if (days.length > 60) return setError('An itinerary can have at most 60 days.');
     setSaving(true);
     setError('');
-    setSaved(false);
+    setNotice('');
     try {
       const res = await fetch(`${API}/itinerary/admin/${packageId}`, {
-        method:  'PUT',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body:    JSON.stringify({
+        body: JSON.stringify({
           days: days.map((d) => ({
-            dayNumber:     d.dayNumber,
-            title:         d.title,
-            description:   d.description,
-            meals:         d.meals,
-            accommodation: d.accommodation || undefined,
-            distance:      d.distance || undefined,
-            elevation:     d.elevation || undefined,
+            dayNumber: d.dayNumber,
+            title: d.title.trim(),
+            description: d.description.trim(),
+            meals: d.meals,
+            accommodation: d.accommodation.trim() || undefined,
+            distance: d.distance.trim() || undefined,
+            elevation: d.elevation.trim() || undefined,
           })),
         }),
       });
-      if (!res.ok) { const e = await res.json(); throw new Error(e.message ?? 'Save failed'); }
-      const saved = await res.json();
-      setDays(
-        saved.map((day: any) => ({
-          id:            day.id,
-          dayNumber:     day.dayNumber,
-          title:         day.title,
-          description:   day.description,
-          meals:         day.meals ?? [],
-          accommodation: day.accommodation ?? '',
-          distance:      day.distance ?? '',
-          elevation:     day.elevation ?? '',
-        })),
-      );
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(Array.isArray(body.message) ? body.message.join(' · ') : body.message ?? 'Saving failed');
+      const saved = (body as ApiDay[]).map(fromApi);
+      setDays(saved);
+      setInitial(snapshot(saved));
+      setNotice('Itinerary saved — it’s live on the trip page.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed');
+      setError(err instanceof Error ? err.message : 'Saving failed.');
     } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return (
-    <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
-    </div>
-  );
+  if (loading) return <LoadingBlock label="Loading itinerary" />;
 
   return (
-    <form onSubmit={handleSave} className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-1">
-            <Link href="/admin/tours" className="hover:text-red-600 transition-colors">Tours</Link>
-            <span>/</span>
-            <span>Itinerary Builder</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">Itinerary Builder</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
-            Package: <code className="font-mono text-xs bg-gray-100 px-1 py-0.5 rounded">{packageId}</code>
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={addDay}
-            className="bg-white border border-gray-300 hover:border-gray-400 text-gray-700 text-sm font-semibold px-4 py-2 rounded-none transition-colors"
-          >
-            + Add Day
-          </button>
-          <button
-            type="submit"
-            disabled={saving || days.length === 0}
-            className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2 rounded-none transition-colors"
-          >
-            {saving ? 'Saving…' : saved ? '✓ Saved' : 'Save Itinerary'}
-          </button>
-        </div>
-      </div>
+    <form onSubmit={save}>
+      <AdminPageHeader
+        eyebrow="Itinerary"
+        title={title || 'Itinerary'}
+        description={`Day-by-day plan shown on the trip page${duration ? ` · the trip is ${duration} day${duration === 1 ? '' : 's'} long` : ''}.`}
+        actions={
+          <>
+            <Link href="/admin/tours" className="btn btn-light btn-sm">
+              ← Trips
+            </Link>
+            {slug && (
+              <Link href={`/catalog/${slug}`} target="_blank" className="btn btn-light btn-sm">
+                View <Icon name="external" className="h-4 w-4" />
+              </Link>
+            )}
+            <button type="submit" disabled={saving || !dirty} className="btn btn-primary btn-sm">
+              {saving ? 'Saving…' : dirty ? 'Save itinerary' : 'Saved'}
+            </button>
+          </>
+        }
+      />
 
-      {error && <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-lg">{error}</p>}
+      {(error || notice) && <div className="mb-5">{error ? <Alert>{error}</Alert> : <Alert tone="success">{notice}</Alert>}</div>}
 
       {days.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-none border border-dashed border-gray-300">
-          <p className="text-gray-400 text-sm mb-3">No itinerary days yet.</p>
-          <button type="button" onClick={addDay}
-            className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-none">
-            + Add First Day
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {days.map((day, idx) => {
-            const isEditing = editIdx === idx;
-            return (
-              <div key={idx} className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
-                {/* Day header row */}
-                <div
-                  className="flex items-center gap-3 px-5 py-4 cursor-pointer hover:bg-gray-50 transition-colors"
-                  onClick={() => setEditIdx(isEditing ? null : idx)}
-                >
-                  <span className="flex-shrink-0 w-8 h-8 rounded-none bg-red-600 text-white text-xs font-bold flex items-center justify-center">
-                    {day.dayNumber}
-                  </span>
-                  <span className="flex-1 font-semibold text-gray-900 truncate">
-                    {day.title || <span className="text-gray-400 font-normal">Untitled day</span>}
-                  </span>
-                  <div className="flex items-center gap-1 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <button type="button" onClick={() => moveDay(idx, -1)} disabled={idx === 0}
-                      className="p-1.5 text-gray-400 hover:text-gray-700 disabled:opacity-30 transition-colors" title="Move up">▲</button>
-                    <button type="button" onClick={() => moveDay(idx, 1)} disabled={idx === days.length - 1}
-                      className="p-1.5 text-gray-400 hover:text-gray-700 disabled:opacity-30 transition-colors" title="Move down">▼</button>
-                    <button type="button" onClick={() => removeDay(idx)}
-                      className="p-1.5 text-red-400 hover:text-red-600 transition-colors ml-1" title="Remove day">✕</button>
-                  </div>
-                  <span className={`text-gray-400 text-xs transition-transform ml-1 ${isEditing ? 'rotate-180' : ''}`}>▼</span>
-                </div>
-
-                {/* Expand: edit fields */}
-                {isEditing && (
-                  <div className="px-5 pb-6 pt-1 border-t border-gray-100 space-y-4">
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Day Title *</label>
-                        <input
-                          required
-                          value={day.title}
-                          onChange={(e) => updateDay(idx, { title: e.target.value })}
-                          placeholder="e.g. Fly to Lukla — Trek to Phakding"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-                        />
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Description *</label>
-                        <textarea
-                          required
-                          rows={4}
-                          value={day.description}
-                          onChange={(e) => updateDay(idx, { description: e.target.value })}
-                          placeholder="Describe the day's activities, scenery, and key moments…"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 resize-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Meals included</label>
-                        <div className="flex gap-3">
-                          {MEAL_OPTIONS.map((m) => (
-                            <label key={m} className="flex items-center gap-1.5 text-sm cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={day.meals.includes(m)}
-                                onChange={(e) =>
-                                  updateDay(idx, {
-                                    meals: e.target.checked
-                                      ? [...day.meals, m]
-                                      : day.meals.filter((x) => x !== m),
-                                  })
-                                }
-                                className="accent-red-600 w-4 h-4"
-                              />
-                              {m}
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Accommodation</label>
-                        <input
-                          value={day.accommodation}
-                          onChange={(e) => updateDay(idx, { accommodation: e.target.value })}
-                          placeholder="e.g. Teahouse at Phakding"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Distance</label>
-                        <input
-                          value={day.distance}
-                          onChange={(e) => updateDay(idx, { distance: e.target.value })}
-                          placeholder="e.g. 8 km"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Max elevation</label>
-                        <input
-                          value={day.elevation}
-                          onChange={(e) => updateDay(idx, { elevation: e.target.value })}
-                          placeholder="e.g. 2610m"
-                          className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
-                        />
-                      </div>
-                    </div>
-                  </div>
+        <div className="border border-sand-200 bg-white shadow-card">
+          <EmptyState
+            icon={<Icon name="route" className="h-7 w-7" />}
+            title="No days planned yet"
+            body="Travellers love a clear day-by-day plan — it’s one of the most-read parts of a trip page."
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={addDay} className="btn btn-primary btn-sm">
+                  Add day 1
+                </button>
+                {duration && duration > 1 && (
+                  <button type="button" onClick={fillToDuration} className="btn btn-light btn-sm">
+                    Add all {duration} days
+                  </button>
                 )}
               </div>
+            }
+          />
+        </div>
+      ) : (
+        <ol className="relative space-y-3 before:absolute before:bottom-6 before:left-[1.4rem] before:top-6 before:w-px before:bg-sand-300">
+          {days.map((day, i) => {
+            const open = openKey === day.key;
+            const incomplete = !day.title.trim() || !day.description.trim();
+            return (
+              <li key={day.key} className={`relative border bg-white shadow-card ${open ? 'border-navy-800' : 'border-sand-200'}`}>
+                <div className="flex items-center gap-3 px-4 py-3.5">
+                  <span className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center text-xs font-extrabold text-white ${incomplete ? 'bg-amber-500' : 'bg-navy-800'}`}>
+                    {day.dayNumber}
+                  </span>
+                  <button type="button" onClick={() => setOpenKey(open ? null : day.key)} className="min-w-0 flex-1 text-left" aria-expanded={open}>
+                    <span className={`block truncate text-sm font-extrabold ${day.title ? 'text-navy-800' : 'text-navy-800/35'}`}>{day.title || 'Untitled day'}</span>
+                    {!open && (
+                      <span className="block truncate text-xs text-navy-800/45">
+                        {[day.distance, day.elevation, day.accommodation, day.meals.join(', ')].filter(Boolean).join(' · ') || 'Click to add details'}
+                      </span>
+                    )}
+                  </button>
+                  <div className="flex shrink-0 items-center">
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move day ${day.dayNumber} up`} className="flex h-8 w-8 items-center justify-center text-navy-800/45 hover:text-navy-800 disabled:opacity-25">
+                      ↑
+                    </button>
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === days.length - 1} aria-label={`Move day ${day.dayNumber} down`} className="flex h-8 w-8 items-center justify-center text-navy-800/45 hover:text-navy-800 disabled:opacity-25">
+                      ↓
+                    </button>
+                    <button type="button" onClick={() => remove(day.key)} aria-label={`Remove day ${day.dayNumber}`} className="flex h-8 w-8 items-center justify-center text-navy-800/40 hover:bg-red-50 hover:text-red-700">
+                      <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                        <path d="M5 5l10 10M15 5L5 15" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                {open && (
+                  <div className="grid gap-4 border-t border-sand-200 px-4 pb-5 pt-4 sm:grid-cols-2 sm:pl-[3.75rem]">
+                    <Field
+                      label="Title"
+                      htmlFor={`${day.key}-title`}
+                      required
+                      className="sm:col-span-2"
+                      error={showMissing && !day.title.trim() ? 'Give this day a title.' : undefined}
+                    >
+                      <input
+                        id={`${day.key}-title`}
+                        maxLength={160}
+                        value={day.title}
+                        onChange={(e) => update(day.key, { title: e.target.value })}
+                        placeholder="e.g. Fly to Lukla, trek to Phakding"
+                        className="field"
+                        aria-invalid={showMissing && !day.title.trim() ? true : undefined}
+                        aria-describedby={showMissing && !day.title.trim() ? `${day.key}-title-error` : undefined}
+                      />
+                    </Field>
+                    <Field
+                      label="What happens"
+                      htmlFor={`${day.key}-desc`}
+                      required
+                      className="sm:col-span-2"
+                      error={showMissing && !day.description.trim() ? 'Describe what happens on this day.' : undefined}
+                    >
+                      <textarea
+                        id={`${day.key}-desc`}
+                        rows={4}
+                        maxLength={5000}
+                        value={day.description}
+                        onChange={(e) => update(day.key, { description: e.target.value })}
+                        placeholder="The route, the views, where you stop for lunch…"
+                        className="field resize-y leading-relaxed"
+                        aria-invalid={showMissing && !day.description.trim() ? true : undefined}
+                        aria-describedby={showMissing && !day.description.trim() ? `${day.key}-desc-error` : undefined}
+                      />
+                    </Field>
+                    <div>
+                      <p className="field-label">Meals included</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {MEALS.map((m) => {
+                          const on = day.meals.includes(m);
+                          return (
+                            <button
+                              key={m}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => update(day.key, { meals: on ? day.meals.filter((x) => x !== m) : [...day.meals, m] })}
+                              className={`border px-3 py-2 text-xs font-bold ${on ? 'border-navy-800 bg-navy-800 text-white' : 'border-sand-300 bg-white text-navy-800/65 hover:border-navy-800'}`}
+                            >
+                              {m}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <Field label="Overnight" htmlFor={`${day.key}-acc`}>
+                      <input id={`${day.key}-acc`} maxLength={120} value={day.accommodation} onChange={(e) => update(day.key, { accommodation: e.target.value })} placeholder="e.g. Teahouse in Phakding" className="field" />
+                    </Field>
+                    <Field label="Distance" htmlFor={`${day.key}-dist`}>
+                      <input id={`${day.key}-dist`} maxLength={60} value={day.distance} onChange={(e) => update(day.key, { distance: e.target.value })} placeholder="e.g. 8 km · 3–4 hours" className="field" />
+                    </Field>
+                    <Field label="Highest point" htmlFor={`${day.key}-elev`}>
+                      <input id={`${day.key}-elev`} maxLength={60} value={day.elevation} onChange={(e) => update(day.key, { elevation: e.target.value })} placeholder="e.g. 2,610 m" className="field" />
+                    </Field>
+                  </div>
+                )}
+              </li>
             );
           })}
-        </div>
+          <li className="relative flex flex-wrap gap-2 pl-0">
+            <button type="button" onClick={addDay} className="btn btn-light btn-sm">
+              <Icon name="plus" className="h-4 w-4" strokeWidth={2.4} /> Add day {days.length + 1}
+            </button>
+            {duration && days.length < duration && (
+              <button type="button" onClick={fillToDuration} className="btn btn-light btn-sm">
+                Add remaining {duration - days.length} days
+              </button>
+            )}
+          </li>
+        </ol>
       )}
     </form>
   );

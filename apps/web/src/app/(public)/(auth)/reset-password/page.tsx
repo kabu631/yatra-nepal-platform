@@ -4,39 +4,39 @@ import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
+import FormAlert from '@/components/auth/form-alert';
+import PasswordRules from '@/components/auth/password-rules';
+import FieldError from '@/components/ui/field-error';
+import { confirmPasswordError, passwordError } from '@/lib/validation';
+import { useValidation } from '@/lib/use-validation';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-function ResetPasswordInner() {
-  const router      = useRouter();
-  const params      = useSearchParams();
-  const token       = params.get('token') ?? '';
+function ResetPasswordForm() {
+  const router = useRouter();
+  const token = useSearchParams().get('token') ?? '';
 
-  const [password,  setPassword]  = useState('');
-  const [confirm,   setConfirm]   = useState('');
-  const [status,    setStatus]    = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
-  const [message,   setMessage]   = useState('');
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+  const { errors, check, clear, invalid, formRef } = useValidation<'password' | 'confirm'>();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (password !== confirm) {
-      setStatus('error');
-      setMessage('Passwords do not match.');
-      return;
-    }
+    if (!check({ password: passwordError(password), confirm: confirmPasswordError(password, confirm) })) return;
     setStatus('loading');
     setMessage('');
-
     try {
       const res = await fetch(`${API_BASE}/auth/reset-password`, {
-        method:  'POST',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ token, newPassword: password }),
+        body: JSON.stringify({ token, newPassword: password }),
       });
       const data = await res.json();
       if (!res.ok) throw new ApiError(res.status, data.message ?? 'Request failed');
       setStatus('done');
-      setMessage(data.message);
+      setMessage(data.message ?? 'Your password has been updated.');
       setTimeout(() => router.push('/login'), 2500);
     } catch (err) {
       setStatus('error');
@@ -46,64 +46,39 @@ function ResetPasswordInner() {
 
   if (!token) {
     return (
-      <div className="text-center space-y-3">
-        <p className="text-[#FF5B00] font-medium">Missing reset token.</p>
-        <p className="text-sm text-gray-500">Please use the link from your email.</p>
-        <Link href="/forgot-password" className="text-sm text-[#FF5B00] hover:underline">
-          Request a new reset link
-        </Link>
+      <div className="space-y-5">
+        <h1 className="text-4xl font-extrabold tracking-tight text-navy-800">Link expired or incomplete</h1>
+        <p className="text-sm text-navy-800/60">Please use the full link from your email, or request a new one.</p>
+        <Link href="/forgot-password" className="btn btn-primary">Request a new link</Link>
       </div>
     );
   }
 
   return (
     <>
+      <p className="eyebrow">Account help</p>
+      <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-navy-800">Choose a new password</h1>
       {status === 'done' ? (
-        <div className="text-center space-y-4">
-          <div className="text-5xl">✅</div>
-          <p className="text-gray-700 font-medium">{message}</p>
-          <p className="text-sm text-gray-500">Redirecting you to login…</p>
+        <div className="mt-8 space-y-5">
+          <FormAlert tone="success">{message} Taking you to sign in…</FormAlert>
+          <Link href="/login" className="btn btn-outline w-full">Sign in now</Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {status === 'error' && (
-            <div className="bg-[#FFF4EE] border border-[#FF5B00]/30 text-red-700 text-sm px-4 py-3 rounded-lg">
-              {message}
-            </div>
-          )}
-
+        <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+          {status === 'error' && <FormAlert>{message}</FormAlert>}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">New password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              placeholder="At least 8 characters"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
-            />
+            <label htmlFor="reset-password" className="field-label">New password</label>
+            <input id="reset-password" type="password" required maxLength={128} autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); clear('password', 'confirm'); }} className="field" {...invalid('password', 'reset-password')} />
+            <FieldError id="reset-password" message={errors.password} />
+            <PasswordRules password={password} />
           </div>
-
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Confirm new password</label>
-            <input
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              required
-              minLength={8}
-              placeholder="Repeat your new password"
-              className="w-full px-4 py-2.5 border border-gray-300 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00]"
-            />
+            <label htmlFor="reset-confirm" className="field-label">Confirm new password</label>
+            <input id="reset-confirm" type="password" required maxLength={128} autoComplete="new-password" value={confirm} onChange={(e) => { setConfirm(e.target.value); clear('confirm'); }} className="field" {...invalid('confirm', 'reset-confirm')} />
+            <FieldError id="reset-confirm" message={errors.confirm} />
           </div>
-
-          <button
-            type="submit"
-            disabled={status === 'loading'}
-            className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white font-semibold py-3 rounded-none transition-colors"
-          >
-            {status === 'loading' ? 'Saving…' : 'Set new password'}
+          <button type="submit" disabled={status === 'loading'} className="btn btn-primary w-full !py-4">
+            {status === 'loading' ? 'Saving…' : 'Update password'}
           </button>
         </form>
       )}
@@ -113,19 +88,8 @@ function ResetPasswordInner() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="text-2xl font-extrabold text-[#FF5B00] tracking-tight">Yatra Nepal</Link>
-          <h1 className="mt-4 text-xl font-bold text-gray-900">Set a new password</h1>
-          <p className="mt-1 text-sm text-gray-500">Choose a strong password you haven&apos;t used before.</p>
-        </div>
-        <div className="bg-white rounded-none shadow-sm border border-gray-100 p-8">
-          <Suspense fallback={<div className="text-center text-gray-400 text-sm">Loading…</div>}>
-            <ResetPasswordInner />
-          </Suspense>
-        </div>
-      </div>
-    </div>
+    <Suspense fallback={<div className="h-96 skeleton" />}>
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

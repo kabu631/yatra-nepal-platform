@@ -1,6 +1,7 @@
 import {
   Body, Controller, Delete, Get, Param, ParseIntPipe, Put, UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ItineraryService } from './itinerary.service';
 import { UpsertItineraryDto } from './dto/upsert-itinerary-day.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -11,13 +12,15 @@ import { Roles } from '../auth/decorators/roles.decorator';
 export class ItineraryController {
   constructor(private readonly itineraryService: ItineraryService) {}
 
-  /** Public — get all days for a package by packageId */
+  /** Public — get all days for a package by packageId (rendered server-side, so not IP-throttled) */
+  @SkipThrottle()
   @Get(':packageId')
   listByPackageId(@Param('packageId') packageId: string) {
     return this.itineraryService.listForPackage(packageId);
   }
 
   /** Public — get all days for a package by slug (used by catalog detail page) */
+  @SkipThrottle()
   @Get('by-slug/:slug')
   listBySlug(@Param('slug') slug: string) {
     return this.itineraryService.listForPackageBySlug(slug);

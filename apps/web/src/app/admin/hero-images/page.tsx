@@ -1,129 +1,117 @@
 'use client';
 
-import { useState, useRef, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { heroApi, ApiError, type HeroImages } from '@/lib/api';
+import { prepareImage } from '@/components/admin/image-manager';
+import { AdminPageHeader, Alert, Badge, Icon, type ICONS } from '@/components/admin/ui';
 
-type Slot = 'tours' | 'flights' | 'hotels' | 'buses';
+type Slot = keyof HeroImages;
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-const SLOTS: { slot: Slot; label: string; icon: string; description: string; gradient: string }[] = [
-  { slot: 'tours',   label: 'Tours & Treks', icon: '🏔',  description: 'Homepage hero — Tours & Treks tab',    gradient: 'from-emerald-700 to-teal-900' },
-  { slot: 'flights', label: 'Flights',        icon: '✈️', description: 'Homepage Flights tab + /flights page', gradient: 'from-sky-700 to-blue-900' },
-  { slot: 'hotels',  label: 'Hotels',         icon: '🏨', description: 'Homepage Hotels tab + /hotels page',  gradient: 'from-rose-700 to-pink-900' },
-  { slot: 'buses',   label: 'Buses',          icon: '🚌', description: 'Homepage Buses tab + /buses page',    gradient: 'from-indigo-700 to-violet-900' },
+const SLOTS: { slot: Slot; label: string; icon: keyof typeof ICONS; where: string }[] = [
+  { slot: 'tours', label: 'Tours & treks', icon: 'tours', where: 'Joins the home page slideshow' },
+  { slot: 'flights', label: 'Flights', icon: 'flights', where: 'Home page Flights tab and /flights' },
+  { slot: 'hotels', label: 'Hotels', icon: 'hotels', where: 'Home page Hotels tab and /hotels' },
+  { slot: 'buses', label: 'Buses', icon: 'buses', where: 'Home page Buses tab and /buses' },
 ];
 
-interface UploadState {
-  status: 'idle' | 'uploading' | 'success' | 'error';
-  message?: string;
-  preview?: string;
-}
+type Status = { kind: 'idle' | 'working' | 'done' | 'error'; message?: string };
 
-function HeroSlotCard({ slot, label, icon, description, gradient, token }: {
-  slot: Slot; label: string; icon: string; description: string; gradient: string; token: string | null;
+function SlotCard({ slot, label, icon, where, current, token, onChange }: (typeof SLOTS)[number] & {
+  current: string | null | undefined;
+  token: string | null;
+  onChange: (url: string | null) => void;
 }) {
-  const [state, setState]   = useState<UploadState>({ status: 'idle' });
-  const [imgKey, setImgKey] = useState(0); // bump to force img reload
-  const inputRef = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [preview, setPreview] = useState<string | null>(null);
+  const [noDefault, setNoDefault] = useState(false);
 
-  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Local preview
-    const preview = URL.createObjectURL(file);
-    setState({ status: 'uploading', preview });
-
-    const form = new FormData();
-    form.append('slot', slot);
-    form.append('file', file);
-
-    try {
-      const res = await fetch('/api/admin/hero-upload', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token ?? ''}` },
-        body: form,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Upload failed');
-      setState({ status: 'success', message: 'Uploaded successfully!', preview });
-      setImgKey((k) => k + 1);
-    } catch (err: unknown) {
-      setState({ status: 'error', message: err instanceof Error ? err.message : 'Upload failed', preview });
+  async function upload(e: ChangeEvent<HTMLInputElement>) {
+    const picked = e.target.files?.[0];
+    e.target.value = '';
+    if (!picked) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(picked.type)) {
+      return setStatus({ kind: 'error', message: 'Use a JPG, PNG or WebP photo.' });
     }
-
-    // Reset file input so the same file can be re-selected
-    if (inputRef.current) inputRef.current.value = '';
+    const local = URL.createObjectURL(picked);
+    setPreview(local);
+    setStatus({ kind: 'working' });
+    try {
+      // Big phone photos are resized in the browser first; the server makes the final JPEG.
+      const file = await prepareImage(picked, 2560);
+      if (file.size > 8 * 1024 * 1024) throw new Error('That photo is still over 8 MB — try a smaller one.');
+      const { url } = await heroApi.upload(slot, file, token ?? '');
+      onChange(url);
+      setStatus({ kind: 'done', message: 'Live on the site now.' });
+    } catch (err) {
+      setStatus({ kind: 'error', message: err instanceof ApiError || err instanceof Error ? err.message : 'Upload failed' });
+    } finally {
+      URL.revokeObjectURL(local);
+      setPreview(null);
+    }
   }
 
-  const currentSrc = `/hero/${slot}.jpg?v=${imgKey}`;
+  async function reset() {
+    if (!confirm(`Go back to the built-in ${label.toLowerCase()} photo?`)) return;
+    setStatus({ kind: 'working' });
+    try {
+      await heroApi.reset(slot, token ?? '');
+      onChange(null);
+      setStatus({ kind: 'done', message: 'Back to the built-in photo.' });
+    } catch (err) {
+      setStatus({ kind: 'error', message: err instanceof Error ? err.message : 'Could not reset' });
+    }
+  }
+
+  // No custom photo: preview the default bundled in public/hero, if the build has one.
+  const src = preview ?? (current ? `${API_BASE}${current}` : noDefault ? null : `/hero/${slot}.jpg`);
 
   return (
-    <div className="bg-white rounded-none border border-gray-100 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-      {/* Image preview area */}
-      <div className={`relative h-48 bg-gradient-to-br ${gradient} flex items-center justify-center overflow-hidden`}>
-        {/* Current image (if it exists) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          key={imgKey}
-          src={state.preview ?? currentSrc}
-          alt={label}
-          className="absolute inset-0 w-full h-full object-cover"
-          onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        />
-        {/* Dark overlay */}
-        <div className="absolute inset-0 bg-black/30" />
-        {/* Label overlay */}
-        <div className="relative z-10 text-center">
-          <span className="text-4xl drop-shadow-lg">{icon}</span>
-          <p className="text-white font-bold text-sm mt-1 drop-shadow">{label}</p>
-        </div>
-        {/* Upload loading spinner */}
-        {state.status === 'uploading' && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-20">
-            <div className="w-8 h-8 border-4 border-white/30 border-t-white rounded-none animate-spin" />
+    <div className="flex flex-col border border-sand-200 bg-white shadow-card">
+      <div className="relative aspect-[16/10] overflow-hidden bg-navy-900">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt=""
+            onError={() => !current && !preview && setNoDefault(true)}
+            className={`h-full w-full object-cover ${status.kind === 'working' ? 'opacity-60' : ''}`}
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-white/40">
+            <Icon name={icon} className="h-8 w-8" />
+            <span className="text-xs font-bold">Using built-in photography</span>
           </div>
         )}
-        {/* Success tick */}
-        {state.status === 'success' && (
-          <div className="absolute top-3 right-3 z-20 bg-green-500 text-white rounded-none w-7 h-7 flex items-center justify-center text-sm font-bold shadow">
-            ✓
+        <div className="absolute inset-0 bg-gradient-to-t from-navy-950/80 via-transparent to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-4">
+          <p className="text-lg font-extrabold text-white">{label}</p>
+          {current && status.kind !== 'working' && <Badge tone="success">Custom</Badge>}
+          {!current && status.kind !== 'working' && <Badge>Default</Badge>}
+        </div>
+        {status.kind === 'working' && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="h-9 w-9 animate-spin rounded-full border-4 border-white/30 border-t-white" />
           </div>
         )}
       </div>
-
-      {/* Card body */}
-      <div className="p-4">
-        <p className="text-xs text-gray-500 mb-3">{description}</p>
-
-        {/* Status message */}
-        {state.status === 'success' && (
-          <p className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-3">
-            ✓ {state.message} — refresh the public pages to see it live.
-          </p>
-        )}
-        {state.status === 'error' && (
-          <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-3">
-            ✗ {state.message}
-          </p>
-        )}
-
-        {/* Upload button */}
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={handleFile}
-        />
-        <button
-          onClick={() => inputRef.current?.click()}
-          disabled={state.status === 'uploading'}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-sm font-bold border-2 border-dashed border-gray-300 text-gray-600 hover:border-red-400 hover:text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <span>📤</span>
-          {state.status === 'uploading' ? 'Uploading…' : 'Upload Image'}
-        </button>
-        <p className="text-[10px] text-gray-400 text-center mt-1.5">JPG · PNG · WebP · max 5 MB</p>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <p className="text-xs text-navy-800/55">{where}</p>
+        {status.kind === 'done' && <p className="text-xs font-bold text-emerald-700">✓ {status.message}</p>}
+        {status.kind === 'error' && <p className="text-xs font-bold text-red-700">{status.message}</p>}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={upload} />
+        <div className="mt-auto flex gap-2">
+          <button type="button" onClick={() => input.current?.click()} disabled={status.kind === 'working'} className="btn btn-dark btn-sm flex-1">
+            {status.kind === 'working' ? 'Working…' : current ? 'Replace photo' : 'Upload photo'}
+          </button>
+          {current && (
+            <button type="button" onClick={reset} disabled={status.kind === 'working'} className="btn btn-light btn-sm" title="Use the built-in photo again">
+              Reset
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -131,29 +119,35 @@ function HeroSlotCard({ slot, label, icon, description, gradient, token }: {
 
 export default function HeroImagesPage() {
   const { token } = useAuth();
+  const [current, setCurrent] = useState<Partial<HeroImages>>({});
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    heroApi
+      .currentUncached()
+      .then(setCurrent)
+      .catch(() => setError('Could not read the current images.'));
+  }, []);
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-gray-900">Hero Images</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Upload background images for the homepage tabs and dedicated search pages.
-          Images appear behind a dark overlay so any landscape photo works well.
-        </p>
-      </div>
-
-      {/* Tips */}
-      <div className="bg-blue-50 border border-blue-200 rounded-none px-4 py-3 mb-6 text-sm text-blue-800 flex gap-2">
-        <span className="text-base shrink-0">💡</span>
-        <div>
-          <strong>Tips:</strong> Use wide landscape photos (1920×1080 or wider). Keep files under 5 MB.
-          JPG is recommended for photos. The image shows immediately after upload — no server restart needed.
+      <AdminPageHeader
+        eyebrow="Content"
+        title="Hero images"
+        description="The big photos behind the home page search and the Flights, Hotels and Buses pages. They sit under a dark overlay, so bright landscape shots work best."
+      />
+      {error && (
+        <div className="mb-5">
+          <Alert>{error}</Alert>
         </div>
+      )}
+      <div className="mb-6 border-l-2 border-brand-500 bg-white px-5 py-4 text-sm text-navy-800/70 shadow-card">
+        <strong className="text-navy-800">Best results:</strong> wide landscape photos at least 1920 px across. Large files are resized and
+        compressed automatically, and new photos appear on the site straight away.
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+      <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-4">
         {SLOTS.map((s) => (
-          <HeroSlotCard key={s.slot} {...s} token={token} />
+          <SlotCard key={s.slot} {...s} token={token} current={current[s.slot]} onChange={(url) => setCurrent((c) => ({ ...c, [s.slot]: url }))} />
         ))}
       </div>
     </div>

@@ -1,6 +1,7 @@
 import {
   Body, Controller, Get, Param, Patch, Post, Query, Request, UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -14,7 +15,8 @@ interface AuthReq { user: { id: string; role: UserRole } }
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 
-  // Public — list approved reviews for a package
+  // Public — list approved reviews for a package (rendered server-side, so not IP-throttled)
+  @SkipThrottle()
   @Get('package/:packageId')
   listForPackage(
     @Param('packageId') packageId: string,

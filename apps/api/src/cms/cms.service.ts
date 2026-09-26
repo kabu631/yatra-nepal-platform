@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheInvalidationService } from '../common/cache-invalidation.service';
 import { CreateCmsPageDto } from './dto/create-cms-page.dto';
 import { UpdateCmsPageDto } from './dto/update-cms-page.dto';
 
@@ -30,14 +31,7 @@ const DEFAULT_PAGES = [
     title: 'Contact Us',
     isPublished: true,
     content: `<h2>Get in Touch</h2>
-<p>We're here to help. Reach out through any channel below.</p>
-
-<ul>
-  <li><strong>Address:</strong> Thamel, Kathmandu, Nepal</li>
-  <li><strong>Phone:</strong> +977-1-XXXXXXX</li>
-  <li><strong>Email:</strong> hello@yatranepal.com</li>
-  <li><strong>Hours:</strong> Sun–Fri, 9am–6pm NPT</li>
-</ul>
+<p>We're here to help — call, email or send us a message and a member of our Kathmandu team will get back to you, usually within one working day.</p>
 
 <h2>For Partnerships</h2>
 <p>If you are a tour operator interested in listing your services on Yatra Nepal, please email us at <a href="mailto:partners@yatranepal.com">partners@yatranepal.com</a>.</p>`,
@@ -173,13 +167,16 @@ const DEFAULT_PAGES = [
 <p>The two peak seasons are March–May (spring) and October–November (autumn). These months offer the clearest skies and best trekking conditions.</p>
 
 <h2>Still have questions?</h2>
-<p>Email us at <a href="mailto:hello@yatranepal.com">hello@yatranepal.com</a> or visit our Contact page.</p>`,
+<p>Send us a message from our <a href="/contact">Contact page</a> — we usually reply within one working day.</p>`,
   },
 ];
 
 @Injectable()
 export class CmsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cacheInvalidation: CacheInvalidationService,
+  ) {}
 
   findAll() {
     return this.prisma.cmsPage.findMany({ orderBy: { slug: 'asc' } });
@@ -204,26 +201,34 @@ export class CmsService {
     return page;
   }
 
-  create(dto: CreateCmsPageDto) {
-    return this.prisma.cmsPage.create({ data: dto });
+  async create(dto: CreateCmsPageDto) {
+    const page = await this.prisma.cmsPage.create({ data: dto });
+    await this.cacheInvalidation.invalidateContent('cms');
+    return page;
   }
 
   async update(id: string, dto: UpdateCmsPageDto) {
     await this.findById(id);
-    return this.prisma.cmsPage.update({ where: { id }, data: dto });
+    const page = await this.prisma.cmsPage.update({ where: { id }, data: dto });
+    await this.cacheInvalidation.invalidateContent('cms');
+    return page;
   }
 
   async upsertBySlug(slug: string, dto: UpdateCmsPageDto) {
-    return this.prisma.cmsPage.upsert({
+    const page = await this.prisma.cmsPage.upsert({
       where: { slug },
       create: { slug, title: dto.title ?? slug, content: dto.content ?? '', isPublished: dto.isPublished ?? false },
       update: dto,
     });
+    await this.cacheInvalidation.invalidateContent('cms');
+    return page;
   }
 
   async remove(id: string) {
     await this.findById(id);
-    return this.prisma.cmsPage.delete({ where: { id } });
+    const page = await this.prisma.cmsPage.delete({ where: { id } });
+    await this.cacheInvalidation.invalidateContent('cms');
+    return page;
   }
 
   async seedDefaults() {
@@ -236,6 +241,7 @@ export class CmsService {
       });
       results.push(page.slug);
     }
+    await this.cacheInvalidation.invalidateContent('cms');
     return { seeded: results };
   }
 }

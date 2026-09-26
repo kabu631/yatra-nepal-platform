@@ -1,242 +1,158 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { catalogApi, type ProductCard } from '@/lib/api';
-import HotelSearchForm from '@/components/hotel-search-form';
-import HeroImage from '@/components/hero-image';
-
-export const metadata: Metadata = { title: 'Hotels in Nepal — Yatra Nepal' };
+import { availableSlots, formatShortDate, fromPrice } from '@/lib/format';
+import { heroImage } from '@/lib/hero-images';
+import { productImage } from '@/lib/imagery';
+import { photos } from '@/lib/photos';
+import { pageMetadata } from '@/lib/seo';
+import PageHero from '@/components/ui/page-hero';
+import SmartImage from '@/components/ui/smart-image';
+import Price from '@/components/ui/price';
+import RatingSummary from '@/components/ui/rating';
+import WishlistButton from '@/components/wishlist-button';
+import ServiceSearch from '@/components/transport/service-search';
 
 type SP = { location?: string; checkin?: string; checkout?: string; guests?: string };
-interface Props { searchParams: Promise<SP> }
-
-const STAR_RATINGS: Record<string, number> = {
-  'boutique': 4,
-  'lakeside': 4,
-  'himalayan': 5,
-  'oasis': 4,
-  'resort': 5,
-  'palace': 5,
-  'inn': 3,
-  'lodge': 3,
-  'guest': 3,
-};
-
-function getStarRating(title: string): number {
-  const lower = title.toLowerCase();
-  for (const [key, stars] of Object.entries(STAR_RATINGS)) {
-    if (lower.includes(key)) return stars;
-  }
-  return 4;
+interface Props {
+  searchParams: Promise<SP>;
 }
 
-function formatNPR(paisa: number) {
-  return `NPR ${(paisa / 100).toLocaleString('en-NP')}`;
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const sp = await searchParams;
+  return pageMetadata({
+    title: sp.location ? `Hotels in ${sp.location}` : 'Hotels & lodges in Nepal',
+    description: 'Heritage hotels in Kathmandu, lakeside resorts in Pokhara, jungle lodges in Chitwan and mountain teahouses — book securely with local operators.',
+    path: '/hotels',
+    noIndex: Boolean(sp.location || sp.checkin || sp.checkout),
+  });
 }
 
-function nightCount(checkin?: string, checkout?: string): number {
-  if (!checkin || !checkout) return 1;
-  const diff = new Date(checkout).getTime() - new Date(checkin).getTime();
-  return Math.max(1, Math.round(diff / 86400000));
+const DESTINATIONS = ['Pokhara', 'Kathmandu', 'Chitwan', 'Nagarkot', 'Lumbini'];
+
+function nights(checkin?: string, checkout?: string): number {
+  if (!checkin || !checkout) return 0;
+  const diff = (Date.parse(checkout) - Date.parse(checkin)) / 86_400_000;
+  return Number.isFinite(diff) && diff > 0 ? Math.round(diff) : 0;
 }
 
-const AMENITIES = ['WiFi', 'Breakfast', 'Pool', 'Parking', 'Room Service', 'AC', 'Bar', 'Gym', 'Spa'];
-
-function HotelCard({ hotel, idx, checkin, checkout, guests }: {
-  hotel: ProductCard;
-  idx: number;
-  checkin?: string;
-  checkout?: string;
-  guests?: string;
-}) {
-  const dep    = hotel.departures[0];
-  const rooms  = dep ? dep.totalSlots - dep.bookedSlots : hotel.maxGroupSize;
-  const stars  = getStarRating(hotel.title);
-  const nights = nightCount(checkin, checkout);
-  const totalPrice = hotel.priceAmount * nights;
-  const amenities = AMENITIES.slice(0, 4 + (idx % 3));
-
-  const isSoldOut = rooms === 0;
+function HotelResult({ hotel, stay, query }: { hotel: ProductCard; stay: number; query: string }) {
+  const image = productImage(hotel);
+  const price = fromPrice(hotel);
+  const next = hotel.departures[0];
+  const rooms = next ? availableSlots(next.totalSlots, next.bookedSlots) : null;
 
   return (
-    <div className={`bg-white rounded-none border ${isSoldOut ? 'border-gray-100 opacity-60' : 'border-gray-100 hover:border-rose-200 hover:shadow-md'} transition-all overflow-hidden flex flex-col sm:flex-row`}>
-      {/* Image placeholder */}
-      <div className="sm:w-52 h-48 sm:h-auto shrink-0 bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center relative">
-        <span className="text-6xl opacity-70">🏨</span>
-        <div className="absolute bottom-3 left-3 flex gap-0.5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <span key={i} className={`text-xs ${i < stars ? 'text-yellow-300' : 'text-white/30'}`}>★</span>
-          ))}
-        </div>
+    <article className="zoom-parent group grid overflow-hidden border border-sand-200 bg-white transition-shadow hover:shadow-card sm:grid-cols-[18rem_1fr]">
+      <div className="relative aspect-[4/3] overflow-hidden bg-navy-800 sm:aspect-auto sm:min-h-56">
+        <SmartImage src={image.src} fallback={image.fallback} alt={image.alt} fill sizes="(min-width: 640px) 18rem, 100vw" className="zoom-img object-cover" />
+        <WishlistButton packageId={hotel.id} className="absolute right-3 top-3" />
       </div>
-
-      {/* Info */}
-      <div className="flex-1 p-5 flex flex-col gap-3 min-w-0">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-bold text-gray-900 text-base line-clamp-1">{hotel.title}</h3>
-            <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
-              <span>📍</span>
-              {hotel.location}
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:p-6">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-600">{hotel.location}</p>
+          <h3 className="mt-1 text-xl font-extrabold leading-snug text-navy-800">
+            <Link href={`/catalog/${hotel.slug}${query}`} className="hover:text-brand-600">{hotel.title}</Link>
+          </h3>
+          <RatingSummary rating={hotel.rating} className="mt-2 text-navy-800" />
+          {hotel.highlights.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {hotel.highlights.slice(0, 5).map((h) => (
+                <li key={h} className="border border-sand-200 bg-sand-50 px-2 py-0.5 text-[11px] font-semibold text-navy-800/65">{h}</li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-navy-800/55">
+            {next ? <>Available from {formatShortDate(next.startDate)}</> : 'Dates on request'}
+            {rooms !== null && rooms > 0 && rooms <= 5 && <span className="font-bold text-brand-600"> · only {rooms} rooms left</span>}
+          </p>
+        </div>
+        <div className="flex items-end justify-between gap-4 border-t border-sand-100 pt-4 sm:flex-col sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
+          <div className="sm:text-right">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-navy-800/45">Per night from</p>
+            <p className="text-2xl font-extrabold tracking-tight text-navy-800">
+              <Price local={price.local} localCurrency={price.localCurrency} foreign={price.foreign} />
             </p>
-          </div>
-          {!isSoldOut && (
-            <span className="shrink-0 text-xs font-medium bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded-none">
-              {rooms} rooms left
-            </span>
-          )}
-          {isSoldOut && (
-            <span className="shrink-0 text-xs font-medium bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded-none">Sold out</span>
-          )}
-        </div>
-
-        {/* Amenities */}
-        <div className="flex flex-wrap gap-1.5">
-          {amenities.map((a) => (
-            <span key={a} className="text-xs bg-gray-50 border border-gray-100 text-gray-600 px-2.5 py-1 rounded-none">
-              {a}
-            </span>
-          ))}
-        </div>
-
-        {/* Dates & price row */}
-        <div className="flex flex-wrap items-end justify-between gap-3 mt-auto">
-          {checkin && checkout ? (
-            <div className="text-xs text-gray-500 space-y-0.5">
-              <p>
-                <span className="font-medium text-gray-700">Check-in:</span>{' '}
-                {new Date(checkin).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+            {stay > 1 && (
+              <p className="text-xs text-navy-800/55">
+                {stay} nights: <Price local={price.local * stay} localCurrency={price.localCurrency} foreign={price.foreign !== null ? price.foreign * stay : null} />
               </p>
-              <p>
-                <span className="font-medium text-gray-700">Check-out:</span>{' '}
-                {new Date(checkout).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </p>
-              <p className="text-gray-400">{nights} night{nights !== 1 ? 's' : ''} · {guests ?? 2} guest{Number(guests ?? 2) !== 1 ? 's' : ''}</p>
-            </div>
-          ) : (
-            <p className="text-xs text-gray-400">Select dates to see total price</p>
-          )}
-
-          <div className="flex flex-col items-end gap-2">
-            <div className="text-right">
-              <p className="text-xs text-gray-400">per night / room</p>
-              <p className="text-xl font-extrabold text-gray-900">{formatNPR(hotel.priceAmount)}</p>
-              {nights > 1 && (
-                <p className="text-xs text-gray-500 mt-0.5">Total: {formatNPR(totalPrice)} for {nights} nights</p>
-              )}
-            </div>
-            <Link
-              href={`/catalog/${hotel.slug}${checkin ? `?checkin=${checkin}&checkout=${checkout}&guests=${guests ?? 2}` : ''}`}
-              className={`px-5 py-2.5 rounded-none text-sm font-bold transition-colors ${
-                isSoldOut
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed pointer-events-none'
-                  : 'bg-[#FF5B00] hover:bg-[#e05000] text-white'
-              }`}
-            >
-              {isSoldOut ? 'Full' : 'View Rooms'}
-            </Link>
+            )}
           </div>
+          <Link href={`/catalog/${hotel.slug}${query}`} className="btn btn-primary !px-5 !py-3">
+            View stay
+          </Link>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 
 export default async function HotelsPage({ searchParams }: Props) {
-  const { location, checkin, checkout, guests } = await searchParams;
+  const sp = await searchParams;
+  const { data: hotels } = await catalogApi
+    .list({ category: 'HOTEL', location: sp.location?.trim() || undefined, limit: 50 })
+    .catch(() => ({ data: [] as ProductCard[] }));
 
-  const result = await catalogApi.list({
-    category: 'HOTEL',
-    location: location || undefined,
-    limit: 50,
-  }).catch(() => ({ data: [] as ProductCard[], meta: { total: 0, page: 1, limit: 50, totalPages: 0 } }));
-
-  const hotels = result.data;
-
-  const POPULAR_DESTINATIONS = ['Pokhara', 'Kathmandu', 'Chitwan', 'Nagarkot', 'Lumbini'];
+  const stay = nights(sp.checkin, sp.checkout);
+  const carry = new URLSearchParams();
+  if (sp.checkin) carry.set('checkin', sp.checkin);
+  if (sp.checkout) carry.set('checkout', sp.checkout);
+  if (sp.guests) carry.set('guests', sp.guests);
+  const query = carry.size ? `?${carry.toString()}` : '';
+  const hero = await heroImage('hotels');
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero */}
-      <div className="relative text-white overflow-hidden">
-        {/* Gradient fallback */}
-        <div className="absolute inset-0 bg-gradient-to-br from-rose-700 to-pink-900" />
-        <HeroImage src="/hero/hotels.jpg" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-black/20" />
-
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-16">
-          <div className="flex items-center gap-3 mb-6">
-            <span className="text-4xl drop-shadow">🏨</span>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.7)]">Hotels in Nepal</h1>
-              <p className="text-white/90 text-sm mt-0.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.6)]">Boutique stays, lakeside resorts & mountain retreats</p>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-none p-5 shadow-xl">
-            <HotelSearchForm
-              defaultLocation={location}
-              defaultCheckin={checkin}
-              defaultCheckout={checkout}
-              defaultGuests={guests}
-            />
-          </div>
-
-          {/* Popular destinations */}
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="text-xs text-rose-300 self-center">Popular:</span>
-            {POPULAR_DESTINATIONS.map((d) => (
-              <Link
-                key={d}
-                href={`/hotels?location=${encodeURIComponent(d)}`}
-                className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-none transition-colors"
-              >
-                {d}
-              </Link>
-            ))}
-          </div>
+    <>
+      <PageHero
+        eyebrow="Hotels & lodges"
+        title={<>Stay somewhere <span className="serif-accent text-brand-400">extraordinary</span></>}
+        description="Heritage hotels, lakeside resorts, jungle lodges and warm mountain teahouses."
+        image={hero ? { src: hero, alt: 'Hotel room with a mountain view' } : photos.luxurySuite}
+        breadcrumbs={[{ name: 'Hotels', href: '/hotels' }]}
+      >
+        <div className="max-w-5xl">
+          <ServiceSearch
+            tab="hotels"
+            defaults={{ location: sp.location, checkIn: sp.checkin, checkOut: sp.checkout, guests: sp.guests ? Number(sp.guests) : undefined }}
+          />
         </div>
-      </div>
+        <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-bold uppercase tracking-[0.16em] text-white/50">Popular</span>
+          {DESTINATIONS.map((d) => (
+            <Link key={d} href={`/hotels?location=${encodeURIComponent(d)}`} className="border border-white/25 px-3 py-1.5 font-bold text-white/85 backdrop-blur-sm transition-colors hover:border-white hover:text-white">
+              {d}
+            </Link>
+          ))}
+        </div>
+      </PageHero>
 
-      {/* Results */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 -mt-6 pb-12">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div>
-            <h2 className="text-base font-bold text-gray-900">
-              {location ? `Hotels in ${location}` : 'All available hotels'}
-              {checkin && checkout && (
-                <span className="text-gray-500 font-normal ml-2 text-sm">
-                  · {new Date(checkin).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                  {' – '}
-                  {new Date(checkout).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                </span>
-              )}
-            </h2>
-            <p className="text-sm text-gray-500 mt-0.5">{hotels.length} hotel{hotels.length !== 1 ? 's' : ''} found</p>
-          </div>
+      <section className="container-x py-12 lg:py-16" aria-labelledby="hotel-results">
+        <div className="border-b border-sand-200 pb-5">
+          <h2 id="hotel-results" className="text-2xl font-extrabold text-navy-800">{sp.location ? `Stays in ${sp.location}` : 'All stays'}</h2>
+          <p className="mt-1 text-sm text-navy-800/55">
+            {hotels.length} {hotels.length === 1 ? 'property' : 'properties'}
+            {stay > 0 && ` · ${stay} night${stay === 1 ? '' : 's'}`}
+          </p>
         </div>
 
         {hotels.length === 0 ? (
-          <div className="bg-white rounded-none border border-gray-100 p-16 text-center">
-            <div className="text-5xl mb-4">🏨</div>
-            <p className="font-semibold text-gray-700">No hotels found</p>
-            <p className="text-sm text-gray-500 mt-1">Try a different destination or leave empty to see all hotels</p>
-            <Link href="/hotels" className="inline-block mt-4 text-sm text-[#FF5B00] hover:underline">View all hotels</Link>
+          <div className="mt-8 border border-dashed border-sand-300 bg-white px-6 py-14 text-center">
+            <p className="font-display text-3xl italic text-brand-500">No stays listed here yet</p>
+            <p className="mx-auto mt-3 max-w-md text-sm text-navy-800/60">Try another destination, or tell us your dates and we&apos;ll recommend somewhere lovely.</p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link href="/hotels" className="btn btn-dark">All stays</Link>
+              <Link href="/contact?subject=Hotel%20recommendation" className="btn btn-outline">Ask for a recommendation</Link>
+            </div>
           </div>
         ) : (
-          <div className="space-y-4">
-            {hotels.map((hotel, idx) => (
-              <HotelCard
-                key={hotel.id}
-                hotel={hotel}
-                idx={idx}
-                checkin={checkin}
-                checkout={checkout}
-                guests={guests}
-              />
+          <div className="mt-8 space-y-4">
+            {hotels.map((h) => (
+              <HotelResult key={h.id} hotel={h} stay={stay} query={query} />
             ))}
           </div>
         )}
-      </div>
-    </div>
+      </section>
+    </>
   );
 }

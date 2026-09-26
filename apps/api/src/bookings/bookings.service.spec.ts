@@ -6,28 +6,34 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { BookingStatus, Currency, ServiceCategory, UserRole } from '@prisma/client';
-import { BookingsService } from './bookings.service';
+import { BookingsService, MAX_ADDONS_PER_BOOKING, parseAddons } from './bookings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { SupplierAdapterRegistry } from '../suppliers/supplier-adapter-registry.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PromoService } from '../promo/promo.service';
 import { LoyaltyService } from '../loyalty/loyalty.service';
+import { CacheInvalidationService } from '../common/cache-invalidation.service';
+import { NotificationsService } from '../mail/notifications.service';
 
 // ── shared test fixtures ───────────────────────────────────────────────────
 
-const SUPPLIER_ID = 'sup-1';
 const PACKAGE_ID  = 'pkg-1';
 const DEPARTURE_ID = 'dep-1';
 const USER_ID = 'user-1';
 const OTHER_USER_ID = 'user-2';
 const ADMIN_USER_ID = 'admin-1';
 
+// Relative to now so the fixtures never become past departures.
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DEPARTURE_START = new Date(Date.now() + 30 * DAY_MS);
+const DEPARTURE_END = new Date(Date.now() + 43 * DAY_MS);
+
 const mockDeparture = {
   id: DEPARTURE_ID,
   packageId: PACKAGE_ID,
-  startDate: new Date('2026-09-01'),
-  endDate: new Date('2026-09-14'),
+  startDate: DEPARTURE_START,
+  endDate: DEPARTURE_END,
   totalSlots: 12,
   bookedSlots: 4,
   priceAmount: 8_500_000, // 85,000 NPR
@@ -64,8 +70,8 @@ const mockBooking = {
   createdAt: new Date(),
   departure: {
     id: DEPARTURE_ID,
-    startDate: new Date('2026-09-01'),
-    endDate: new Date('2026-09-14'),
+    startDate: DEPARTURE_START,
+    endDate: DEPARTURE_END,
     priceAmount: 8_500_000,
     priceCurrency: Currency.NPR,
   },
@@ -79,7 +85,7 @@ const mockBooking = {
 };
 
 const mockRegistry = {
-  get: jest.fn().mockImplementation((category) => {
+  get: jest.fn().mockImplementation((_category) => {
     return {
       hold: jest.fn().mockResolvedValue({ holdRef: 'MOCK-HOLD-REF', expiry: new Date(Date.now() + 10 * 60 * 1000) }),
       cancel: jest.fn().mockResolvedValue({ success: true }),
@@ -133,12 +139,14 @@ describe('BookingsService', () => {
     mockTx.payment.updateMany.mockResolvedValue({ count: 0 });
     const module = await Test.createTestingModule({
       providers: [
+        { provide: NotificationsService, useValue: { bookingConfirmed: jest.fn(), passwordReset: jest.fn(), contactMessage: jest.fn() } },
         BookingsService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: SupplierAdapterRegistry, useValue: mockRegistry },
         { provide: PaymentsService, useValue: mockPaymentsService },
         { provide: PromoService, useValue: mockPromoService },
         { provide: LoyaltyService, useValue: mockLoyaltyService },
+        { provide: CacheInvalidationService, useValue: { invalidateCatalog: jest.fn() } },
       ],
     }).compile();
     service = module.get(BookingsService);
@@ -602,6 +610,90 @@ describe('BookingsService', () => {
       ).rejects.toThrow(ConflictException);
     });
 
+    it('rejects an add-on whose departure has already started', async () => {
+      mockTx.departure.findUnique
+        .mockResolvedValueOnce(mockDeparture)
+        .mockResolvedValueOnce({
+          id: 'addon-dep-old',
+          isActive: true,
+          startDate: new Date(Date.now() - DAY_MS),
+          totalSlots: 10,
+          bookedSlots: 0,
+          priceAmount: 500000,
+          priceCurrency: Currency.NPR,
+          package: { id: 'addon-pkg', title: 'Paragliding', isActive: true, category: ServiceCategory.ADVENTURE, commissionPercent: 10, supplier: { commissionPercent: 10 } },
+        });
+      mockTx.$executeRaw.mockResolvedValue(1);
+      mockTx.booking.create.mockResolvedValueOnce(mockBooking);
+
+      await expect(
+        service.create(USER_ID, {
+          departureId: DEPARTURE_ID,
+          numberOfTravelers: 1,
+          contactEmail: 'john@example.com',
+          contactPhone: '+977-9800000001',
+          selection: { addons: [{ departureId: 'addon-dep-old', numberOfTravelers: 1 }] },
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejects add-ons from a deactivated product', async () => {
+      mockTx.departure.findUnique
+        .mockResolvedValueOnce(mockDeparture)
+        .mockResolvedValueOnce({
+          id: 'addon-dep-hidden',
+          isActive: true,
+          startDate: DEPARTURE_START,
+          totalSlots: 10,
+          bookedSlots: 0,
+          priceAmount: 500000,
+          priceCurrency: Currency.NPR,
+          package: { id: 'addon-pkg', title: 'Hidden', isActive: false, category: ServiceCategory.ADVENTURE, commissionPercent: 10, supplier: { commissionPercent: 10 } },
+        });
+      mockTx.$executeRaw.mockResolvedValue(1);
+      mockTx.booking.create.mockResolvedValueOnce(mockBooking);
+
+      await expect(
+        service.create(USER_ID, {
+          departureId: DEPARTURE_ID,
+          numberOfTravelers: 1,
+          contactEmail: 'john@example.com',
+          contactPhone: '+977-9800000001',
+          selection: { addons: [{ departureId: 'addon-dep-hidden', numberOfTravelers: 1 }] },
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('refuses to book a deactivated product through its departure id', async () => {
+      mockTx.departure.findUnique.mockResolvedValueOnce({
+        ...mockDeparture,
+        package: { ...mockDeparture.package, isActive: false },
+      });
+
+      await expect(
+        service.create(USER_ID, {
+          departureId: DEPARTURE_ID,
+          numberOfTravelers: 1,
+          contactEmail: 'john@example.com',
+          contactPhone: '+977-9800000001',
+        }),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockTx.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('validates add-ons before touching inventory', async () => {
+      await expect(
+        service.create(USER_ID, {
+          departureId: DEPARTURE_ID,
+          numberOfTravelers: 1,
+          contactEmail: 'john@example.com',
+          contactPhone: '+977-9800000001',
+          selection: { addons: [{ departureId: 'addon-dep-1', numberOfTravelers: -3 }] },
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('creates add-on bookings linked to parent when selection.addons is provided', async () => {
       // Mock main departure and addon departure
       mockTx.departure.findUnique
@@ -609,6 +701,7 @@ describe('BookingsService', () => {
         .mockResolvedValueOnce({
           id: 'addon-dep-1',
           isActive: true,
+          startDate: DEPARTURE_START,
           totalSlots: 10,
           bookedSlots: 2,
           priceAmount: 500000,
@@ -675,5 +768,40 @@ describe('BookingsService', () => {
         }),
       );
     });
+  });
+});
+
+describe('parseAddons', () => {
+  it('returns an empty list when there are no add-ons', () => {
+    expect(parseAddons(undefined, 'dep-1')).toEqual([]);
+    expect(parseAddons(null, 'dep-1')).toEqual([]);
+  });
+
+  it('accepts well-formed add-ons', () => {
+    expect(
+      parseAddons([{ departureId: ' dep-2 ', numberOfTravelers: 2, selection: { seat: 'A1' } }], 'dep-1'),
+    ).toEqual([{ departureId: 'dep-2', numberOfTravelers: 2, selection: { seat: 'A1' } }]);
+  });
+
+  it.each([
+    ['a negative traveller count', [{ departureId: 'dep-2', numberOfTravelers: -3 }]],
+    ['zero travellers', [{ departureId: 'dep-2', numberOfTravelers: 0 }]],
+    ['a fractional traveller count', [{ departureId: 'dep-2', numberOfTravelers: 1.5 }]],
+    ['a traveller count sent as text', [{ departureId: 'dep-2', numberOfTravelers: '2' }]],
+    ['more than 50 travellers', [{ departureId: 'dep-2', numberOfTravelers: 51 }]],
+    ['a missing departure', [{ numberOfTravelers: 1 }]],
+    ['the primary departure again', [{ departureId: 'dep-1', numberOfTravelers: 1 }]],
+    ['the same departure twice', [
+      { departureId: 'dep-2', numberOfTravelers: 1 },
+      { departureId: 'dep-2', numberOfTravelers: 1 },
+    ]],
+    ['a non-list value', { departureId: 'dep-2', numberOfTravelers: 1 }],
+  ])('rejects %s', (_label, raw) => {
+    expect(() => parseAddons(raw, 'dep-1')).toThrow(BadRequestException);
+  });
+
+  it('caps the number of add-ons per booking', () => {
+    const many = Array.from({ length: MAX_ADDONS_PER_BOOKING + 1 }, (_, i) => ({ departureId: 'dep-' + (i + 10), numberOfTravelers: 1 }));
+    expect(() => parseAddons(many, 'dep-1')).toThrow(BadRequestException);
   });
 });

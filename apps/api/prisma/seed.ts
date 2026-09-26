@@ -1,5 +1,6 @@
 import { PrismaClient, ServiceCategory, Currency, UserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { topUpDepartures } from './demo-departures';
 
 const prisma = new PrismaClient();
 
@@ -7,7 +8,8 @@ async function main() {
   console.log('Seeding database…');
 
   // ── Admin user ────────────────────────────────────────────────────────────
-  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@yatranepal.local';
+  // Emails are stored lower-case (sign-in matches them case-insensitively).
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? 'admin@yatranepal.local').trim().toLowerCase();
   const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
   if (!seedAdminPassword) {
     throw new Error('SEED_ADMIN_PASSWORD is required when seeding the admin user');
@@ -24,6 +26,12 @@ async function main() {
     },
   });
   console.log(`✓ Admin user (${adminEmail})`);
+
+  // Production launches usually want the admin account only.
+  if (process.env.SEED_SAMPLE_DATA === 'false') {
+    console.log('Skipping sample suppliers, products and departures (SEED_SAMPLE_DATA=false)');
+    return;
+  }
 
   // ── Suppliers ─────────────────────────────────────────────────────────────
   const cliffNepal = await prisma.supplier.upsert({
@@ -304,148 +312,11 @@ async function main() {
   console.log(`✓ Products (${productDefs.length})`);
 
   // ── Departures ────────────────────────────────────────────────────────────
-  // Idempotent: skips a package if it already has departures.
-  const departureDefs: Array<{
-    packageSlug: string;
-    runs: Array<{
-      startDate: Date;
-      endDate: Date;
-      totalSlots: number;
-      bookedSlots: number;
-      priceAmount?: number;
-    }>;
-  }> = [
-    {
-      packageSlug: 'everest-base-camp-trek',
-      runs: [
-        { startDate: new Date('2026-09-01'), endDate: new Date('2026-09-14'), totalSlots: 12, bookedSlots: 10 }, // nearly full
-        { startDate: new Date('2026-10-01'), endDate: new Date('2026-10-14'), totalSlots: 12, bookedSlots: 4 },
-        { startDate: new Date('2026-11-01'), endDate: new Date('2026-11-14'), totalSlots: 12, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'bungee-jump-bhote-koshi',
-      runs: [
-        { startDate: new Date('2026-07-01'), endDate: new Date('2026-07-01'), totalSlots: 20, bookedSlots: 18 }, // nearly full
-        { startDate: new Date('2026-07-15'), endDate: new Date('2026-07-15'), totalSlots: 20, bookedSlots: 5 },
-        { startDate: new Date('2026-08-01'), endDate: new Date('2026-08-01'), totalSlots: 20, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'annapurna-circuit',
-      runs: [
-        { startDate: new Date('2026-09-15'), endDate: new Date('2026-10-02'), totalSlots: 10, bookedSlots: 9 }, // nearly full
-        { startDate: new Date('2026-10-15'), endDate: new Date('2026-11-01'), totalSlots: 10, bookedSlots: 3 },
-      ],
-    },
-    {
-      packageSlug: 'phewa-lake-paragliding',
-      runs: [
-        { startDate: new Date('2026-07-10'), endDate: new Date('2026-07-10'), totalSlots: 30, bookedSlots: 28 }, // nearly full
-        { startDate: new Date('2026-07-20'), endDate: new Date('2026-07-20'), totalSlots: 30, bookedSlots: 10 },
-        { startDate: new Date('2026-08-05'), endDate: new Date('2026-08-05'), totalSlots: 30, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'sunrise-paragliding-extended',
-      runs: [
-        { startDate: new Date('2026-07-12'), endDate: new Date('2026-07-12'), totalSlots: 20, bookedSlots: 19 }, // 1 slot left!
-        { startDate: new Date('2026-07-22'), endDate: new Date('2026-07-22'), totalSlots: 20, bookedSlots: 8 },
-      ],
-    },
-    {
-      packageSlug: 'lakeside-pokhara-retreat',
-      runs: [
-        { startDate: new Date('2026-08-01'), endDate: new Date('2026-08-03'), totalSlots: 50, bookedSlots: 47 }, // nearly full
-        { startDate: new Date('2026-08-15'), endDate: new Date('2026-08-17'), totalSlots: 50, bookedSlots: 20 },
-        { startDate: new Date('2026-09-01'), endDate: new Date('2026-09-03'), totalSlots: 50, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'kathmandu-cultural-heritage-tour',
-      runs: [
-        { startDate: new Date('2026-07-20'), endDate: new Date('2026-07-22'), totalSlots: 15, bookedSlots: 14 }, // nearly full
-        { startDate: new Date('2026-08-10'), endDate: new Date('2026-08-12'), totalSlots: 15, bookedSlots: 6 },
-        { startDate: new Date('2026-09-05'), endDate: new Date('2026-09-07'), totalSlots: 15, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'kathmandu-pokhara-tourist-bus',
-      runs: [
-        { startDate: new Date('2026-07-10'), endDate: new Date('2026-07-10'), totalSlots: 40, bookedSlots: 38 }, // nearly full
-        { startDate: new Date('2026-07-11'), endDate: new Date('2026-07-11'), totalSlots: 40, bookedSlots: 15 },
-        { startDate: new Date('2026-07-12'), endDate: new Date('2026-07-12'), totalSlots: 40, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'manaslu-expedition',
-      runs: [
-        { startDate: new Date('2026-09-20'), endDate: new Date('2026-10-17'), totalSlots: 6, bookedSlots: 5 }, // 1 slot left!
-        { startDate: new Date('2027-03-15'), endDate: new Date('2027-04-11'), totalSlots: 6, bookedSlots: 1 },
-      ],
-    },
-    {
-      packageSlug: 'chitwan-jungle-safari',
-      runs: [
-        { startDate: new Date('2026-07-25'), endDate: new Date('2026-07-28'), totalSlots: 16, bookedSlots: 15 }, // nearly full
-        { startDate: new Date('2026-08-20'), endDate: new Date('2026-08-23'), totalSlots: 16, bookedSlots: 7 },
-        { startDate: new Date('2026-09-10'), endDate: new Date('2026-09-13'), totalSlots: 16, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'hotel-himalayan-oasis-booking',
-      runs: [
-        { startDate: new Date('2026-07-10'), endDate: new Date('2026-07-11'), totalSlots: 10, bookedSlots: 2 },
-        { startDate: new Date('2026-07-11'), endDate: new Date('2026-07-12'), totalSlots: 10, bookedSlots: 0 },
-        { startDate: new Date('2026-07-12'), endDate: new Date('2026-07-13'), totalSlots: 10, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'kathmandu-pokhara-bus-express',
-      runs: [
-        { startDate: new Date('2026-07-10'), endDate: new Date('2026-07-10'), totalSlots: 30, bookedSlots: 5 },
-        { startDate: new Date('2026-07-11'), endDate: new Date('2026-07-11'), totalSlots: 30, bookedSlots: 0 },
-        { startDate: new Date('2026-07-12'), endDate: new Date('2026-07-12'), totalSlots: 30, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'kathmandu-pokhara-flight-yeti',
-      runs: [
-        { startDate: new Date('2026-07-10'), endDate: new Date('2026-07-10'), totalSlots: 30, bookedSlots: 5 },
-        { startDate: new Date('2026-07-11'), endDate: new Date('2026-07-11'), totalSlots: 30, bookedSlots: 0 },
-        { startDate: new Date('2026-07-12'), endDate: new Date('2026-07-12'), totalSlots: 30, bookedSlots: 0 },
-      ],
-    },
-    {
-      packageSlug: 'kathmandu-doha-flight-qatar',
-      runs: [
-        { startDate: new Date('2026-07-10'), endDate: new Date('2026-07-10'), totalSlots: 150, bookedSlots: 20 },
-        { startDate: new Date('2026-07-11'), endDate: new Date('2026-07-11'), totalSlots: 150, bookedSlots: 0 },
-        { startDate: new Date('2026-07-12'), endDate: new Date('2026-07-12'), totalSlots: 150, bookedSlots: 0 },
-      ],
-    },
-  ];
-
-  let departureCount = 0;
-  for (const ds of departureDefs) {
-    const pkg = await prisma.tourPackage.findUnique({ where: { slug: ds.packageSlug } });
-    if (!pkg) continue;
-    const existing = await prisma.departure.count({ where: { packageId: pkg.id } });
-    if (existing > 0) continue; // already seeded for this package
-    await prisma.departure.createMany({
-      data: ds.runs.map((r) => ({
-        packageId: pkg.id,
-        startDate: r.startDate,
-        endDate: r.endDate,
-        totalSlots: r.totalSlots,
-        bookedSlots: r.bookedSlots,
-        priceAmount: r.priceAmount ?? null,
-        priceCurrency: Currency.NPR,
-      })),
-    });
-    departureCount += ds.runs.length;
-  }
-  console.log(`✓ Departures (${departureCount} across 10 packages)`);
+  // Rolling dates relative to today, so a fresh database always has bookable
+  // trips. Only packages with no upcoming departures are topped up; existing
+  // departures and bookings are never touched.
+  const { created, toppedUp } = await topUpDepartures(prisma);
+  console.log(`✓ Departures (${created} added across ${toppedUp.length} packages)`);
 
   console.log('\nSeed complete ✓');
   console.log('─────────────────────────────────────────────');

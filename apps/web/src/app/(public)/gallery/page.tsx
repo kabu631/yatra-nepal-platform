@@ -1,33 +1,40 @@
-﻿import type { Metadata } from 'next';
-import { cmsApi } from '@/lib/api';
-import CmsPageContent from '@/components/cms-page';
-import GalleryGrid from './gallery-grid';
+import type { Metadata } from 'next';
+import { photos, type PhotoKey } from '@/lib/photos';
+import { pageMetadata } from '@/lib/seo';
+import PageHero from '@/components/ui/page-hero';
+import GalleryGrid, { type GalleryPhoto } from './gallery-grid';
 
-export const metadata: Metadata = { title: 'Gallery — Yatra Nepal' };
+export const metadata: Metadata = pageMetadata({
+  title: 'Nepal photo gallery',
+  description: 'Himalayan peaks, living temples, jungle wildlife and lakeside valleys — a visual journey through Nepal.',
+  path: '/gallery',
+});
 
-export default async function GalleryPage() {
-  const page = await cmsApi.getBySlug('gallery').catch(() => null);
+const SECTIONS: Record<string, PhotoKey[]> = {
+  Mountains: ['annapurnaSunset', 'amaDablam', 'gokyoLake', 'alpenglow', 'everestGolden', 'himalayanYak', 'tilichoLake', 'seaOfClouds', 'khumbuStupa'],
+  Culture: ['boudhanath', 'bhaktapurNight', 'patanDurbar', 'prayerWheels', 'lumbiniMonks', 'holiFestival', 'swayambhuNight', 'thamelNight', 'tiharDiyo'],
+  Wildlife: ['chitwanRhino', 'oneHornedRhino', 'chitwanCanoe', 'chitwanSafari'],
+  'Lakes & valleys': ['phewaBoats', 'pokharaAerial', 'mustangValley', 'manangValley', 'rhododendronMachapuchare', 'mustangCaves'],
+  Adventure: ['pokharaParagliders', 'raftingGorge', 'bungeeGorge', 'climbersSnow', 'snowTrek', 'muleCaravan'],
+};
+
+export default function GalleryPage() {
+  const items: GalleryPhoto[] = Object.entries(SECTIONS).flatMap(([category, keys]) =>
+    keys.map((key) => ({ src: photos[key].src, alt: photos[key].alt, credit: photos[key].credit, category })),
+  );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-      <div className="text-center max-w-2xl mx-auto mb-10">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#FF5B00]">Visual Journey</span>
-        <h1 className="text-4xl font-extrabold text-gray-900 mt-2 mb-4">
-          {page?.title ?? 'Nepal Gallery'}
-        </h1>
-        {page && (
-          <div className="text-gray-600 text-sm text-left max-w-xl mx-auto">
-            <CmsPageContent page={page} />
-          </div>
-        )}
-        {!page && (
-          <p className="text-gray-600 text-sm">
-            Immerse yourself in the spectacular landscapes, ancient heritage sites, and wild environments of Nepal.
-          </p>
-        )}
-      </div>
-
-      <GalleryGrid />
-    </div>
+    <>
+      <PageHero
+        eyebrow="Gallery"
+        title={<>Nepal through the <span className="serif-accent text-brand-400">lens</span></>}
+        description="Snow peaks at dawn, butter lamps at dusk, rhinos in the tall grass — a glimpse of what's waiting."
+        image={photos.alpenglow}
+        breadcrumbs={[{ name: 'Gallery', href: '/gallery' }]}
+      />
+      <section className="container-x py-12 lg:py-16" aria-label="Photos">
+        <GalleryGrid items={items} categories={Object.keys(SECTIONS)} />
+      </section>
+    </>
   );
 }

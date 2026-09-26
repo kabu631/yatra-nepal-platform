@@ -1,4 +1,10 @@
 import { PartialType } from '@nestjs/mapped-types';
+import { IsBoolean, IsOptional } from 'class-validator';
 import { CreateSupplierDto } from './create-supplier.dto';
 
-export class UpdateSupplierDto extends PartialType(CreateSupplierDto) {}
+export class UpdateSupplierDto extends PartialType(CreateSupplierDto) {
+  /** Pause or re-activate a supplier. */
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}

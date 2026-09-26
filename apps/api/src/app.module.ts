@@ -26,6 +26,9 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { WishlistModule } from './wishlist/wishlist.module';
 import { PromoModule } from './promo/promo.module';
 import { ItineraryModule } from './itinerary/itinerary.module';
+import { HeroModule } from './hero/hero.module';
+import { SettingsModule } from './settings/settings.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -55,6 +58,9 @@ import { ItineraryModule } from './itinerary/itinerary.module';
     WishlistModule,
     PromoModule,
     ItineraryModule,
+    HeroModule,
+    SettingsModule,
+    MailModule,
   ],
   controllers: [AppController],
   providers: [

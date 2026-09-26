@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CacheInvalidationService } from '../common/cache-invalidation.service';
 import { UpsertItineraryDto } from './dto/upsert-itinerary-day.dto';
 
 @Injectable()
 export class ItineraryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cacheInvalidation: CacheInvalidationService,
+  ) {}
 
   private get db(): any {
     return this.prisma as any;
@@ -27,10 +31,10 @@ export class ItineraryService {
   }
 
   async upsert(packageId: string, dto: UpsertItineraryDto) {
-    const pkg = await this.prisma.tourPackage.findUnique({ where: { id: packageId }, select: { id: true } });
+    const pkg = await this.prisma.tourPackage.findUnique({ where: { id: packageId }, select: { id: true, slug: true } });
     if (!pkg) throw new NotFoundException('Package not found');
 
-    return this.prisma.$transaction(async (tx: any) => {
+    const days = await this.prisma.$transaction(async (tx: any) => {
       // Delete days no longer present
       const incomingDayNumbers = dto.days.map((d) => d.dayNumber);
       await tx.itineraryDay.deleteMany({
@@ -64,6 +68,9 @@ export class ItineraryService {
 
       return tx.itineraryDay.findMany({ where: { packageId }, orderBy: { dayNumber: 'asc' } });
     });
+    // The product page renders the itinerary, so refresh it now rather than on its timer.
+    await this.cacheInvalidation.invalidateCatalog(pkg.slug);
+    return days;
   }
 
   async deleteDay(packageId: string, dayNumber: number) {
@@ -72,5 +79,7 @@ export class ItineraryService {
     });
     if (!existing) throw new NotFoundException(`Day ${dayNumber} not found`);
     await this.db.itineraryDay.delete({ where: { packageId_dayNumber: { packageId, dayNumber } } });
+    const pkg = await this.prisma.tourPackage.findUnique({ where: { id: packageId }, select: { slug: true } });
+    if (pkg) await this.cacheInvalidation.invalidateCatalog(pkg.slug);
   }
 }

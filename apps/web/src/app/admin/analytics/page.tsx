@@ -1,197 +1,228 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { adminApi, ApiError, type AdminAnalytics } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
+import { categoryInfo } from '@/lib/categories';
+import { AdminPageHeader, Alert, EmptyState, Icon, LoadingBlock, Panel, StatCard } from '@/components/admin/ui';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+type Currency = 'NPR' | 'USD';
+type Metric = 'revenue' | 'bookings';
 
-const CAT_LABEL: Record<string, string> = {
-  TREKKING: 'Trekking', EXPEDITION: 'Expedition', ADVENTURE: 'Adventure',
-  TOUR_PACKAGE: 'Tour Package', TOUR_TRAVEL: 'Tours & Travel',
-  SPIRITUAL_CULTURAL: 'Spiritual', HOTEL: 'Hotel', BUS: 'Bus', FLIGHT: 'Flight',
-};
-
-interface MonthRow   { month: string; revenue: number; bookings: number }
-interface CatRow     { category: string; revenue: number; bookings: number }
-interface PackageRow { id: string; title: string; category: string; revenue: number; bookings: number }
-interface Analytics  { monthly: MonthRow[]; byCategory: CatRow[]; topPackages: PackageRow[] }
-
-function MONTH_LABEL(m: string) {
-  const [y, mo] = m.split('-');
-  return new Date(+y, +mo - 1).toLocaleString('default', { month: 'short', year: '2-digit' });
+/** The 12 "YYYY-MM" keys starting at `from`, so empty months still get a bar. */
+function monthKeys(from: string): string[] {
+  const [y, m] = from.split('-').map(Number);
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 + i, 1));
+    return d.toISOString().slice(0, 7);
+  });
 }
 
-function BarChart({ data }: { data: { label: string; value: number; color: string }[] }) {
-  const max = Math.max(...data.map((d) => d.value), 1);
+function monthLabel(key: string) {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+}
+
+function Toggle<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="flex items-end gap-2 h-44 w-full pt-6 pb-2">
-      {data.map((d) => (
-        <div key={d.label} className="flex-1 flex flex-col items-center gap-1.5 group relative">
-          <div
-            className={`w-full rounded-none ${d.color} transition-all duration-300`}
-            style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 4 : 0 }}
-          />
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider leading-none">{d.label}</span>
-          {/* Tooltip */}
-          <div className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 bg-[#19284D] text-white text-[10px] font-extrabold rounded-none px-2 py-1 opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none z-10 shadow-md border border-slate-700">
-            {d.label}: {d.value.toLocaleString()}
-          </div>
-        </div>
+    <div className="flex border border-sand-300 bg-white p-0.5" role="tablist" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="tab"
+          aria-selected={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={`px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] transition-colors ${
+            value === o.value ? 'bg-navy-800 text-white' : 'text-navy-800/55 hover:text-navy-800'
+          }`}
+        >
+          {o.label}
+        </button>
       ))}
     </div>
   );
 }
 
 export default function AnalyticsPage() {
-  const { token }                = useAuth();
-  const [data,    setData]       = useState<Analytics | null>(null);
-  const [loading, setLoading]    = useState(true);
-  const [error,   setError]      = useState('');
-  const [metric,  setMetric]     = useState<'revenue' | 'bookings'>('revenue');
+  const { token } = useAuth();
+  const [data, setData] = useState<AdminAnalytics | null>(null);
+  const [error, setError] = useState('');
+  const [currency, setCurrency] = useState<Currency>('NPR');
+  const [metric, setMetric] = useState<Metric>('revenue');
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${API}/admin/analytics`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => r.json())
+    adminApi
+      .analytics(token)
       .then(setData)
-      .catch(() => setError('Failed to load analytics'))
-      .finally(() => setLoading(false));
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load analytics.'));
   }, [token]);
 
-  if (loading) return (
-    <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
-    </div>
+  const view = useMemo(() => {
+    if (!data) return null;
+    const monthly = monthKeys(data.from).map((key) => {
+      const row = data.monthly.find((r) => r.month === key && r.currency === currency);
+      return { key, revenue: row?.revenue ?? 0, bookings: row?.bookings ?? 0 };
+    });
+    const byCategory = data.byCategory.filter((r) => r.currency === currency);
+    const top = data.topPackages.filter((r) => r.currency === currency).slice(0, 10);
+    const revenue = monthly.reduce((s, r) => s + r.revenue, 0);
+    const bookings = monthly.reduce((s, r) => s + r.bookings, 0);
+    const best = monthly.reduce((a, b) => (b.revenue > a.revenue ? b : a), monthly[0]);
+    return { monthly, byCategory, top, revenue, bookings, best, average: bookings ? Math.round(revenue / bookings) : 0 };
+  }, [data, currency]);
+
+  const header = (
+    <AdminPageHeader
+      eyebrow="Performance"
+      title="Analytics"
+      description="Confirmed and completed bookings over the last 12 months. Each currency is reported separately."
+      actions={
+        <Toggle
+          label="Currency"
+          value={currency}
+          onChange={setCurrency}
+          options={[
+            { value: 'NPR', label: 'NPR' },
+            { value: 'USD', label: 'USD' },
+          ]}
+        />
+      }
+    />
   );
-  if (error)   return <p className="text-red-600 font-bold py-8">{error}</p>;
-  if (!data)   return null;
 
-  const monthlyChartData = data.monthly.map((r) => ({
-    label: MONTH_LABEL(r.month),
-    value: metric === 'revenue' ? Math.round(r.revenue / 100) : r.bookings,
-    color: metric === 'revenue' ? 'bg-[#FF5B00]' : 'bg-[#19284D]',
-  }));
+  if (error) {
+    return (
+      <>
+        {header}
+        <Alert>{error}</Alert>
+      </>
+    );
+  }
+  if (!view) {
+    return (
+      <>
+        {header}
+        <LoadingBlock label="Crunching numbers" />
+      </>
+    );
+  }
 
-  const totalRevenue  = data.monthly.reduce((s, r) => s + r.revenue, 0);
-  const totalBookings = data.monthly.reduce((s, r) => s + r.bookings, 0);
-  const catMax        = Math.max(...data.byCategory.map((c) => c.revenue), 1);
+  const max = Math.max(...view.monthly.map((m) => m[metric]), 1);
+  const catMax = Math.max(...view.byCategory.map((c) => c.revenue), 1);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="border-b border-slate-200 pb-4">
-        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
-          Executive Analytics
-        </div>
-        <h1 className="text-xl sm:text-2xl font-heading font-bold text-[#19284D] tracking-tight">
-          Performance &amp; Revenue Analytics
-        </h1>
-        <p className="text-xs text-slate-500 mt-0.5">Last 12 months — confirmed &amp; completed bookings breakdown</p>
+    <div>
+      {header}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard tone="brand" label={`12-month revenue · ${currency}`} value={formatPrice(view.revenue, currency)} icon={<Icon name="money" />} />
+        <StatCard tone="navy" label="Paid bookings" value={view.bookings} icon={<Icon name="bookings" />} />
+        <StatCard label="Average booking" value={formatPrice(view.average, currency)} icon={<Icon name="percent" />} />
+        <StatCard
+          label="Best month"
+          value={view.best.revenue ? monthLabel(view.best.key) : '—'}
+          hint={view.best.revenue ? formatPrice(view.best.revenue, currency) : 'No paid bookings yet'}
+          icon={<Icon name="analytics" />}
+        />
       </div>
 
-      {/* Summary cards — Sunset Orange & Royal Navy */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-[#FF5B00] text-white rounded-none p-5 shadow-xs border border-[#e05000] relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-white/10 rounded-none pointer-events-none rotate-12" />
-          <p className="text-white/80 text-[10px] font-extrabold uppercase tracking-widest mb-1">12-Month Revenue</p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold tracking-tight">{formatPrice(totalRevenue, 'NPR')}</p>
-        </div>
-        <div className="bg-[#19284D] text-white rounded-none p-5 shadow-xs border border-slate-800 relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-[#FF5B00]/10 rounded-none pointer-events-none rotate-12" />
-          <p className="text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-widest mb-1">12-Month Bookings</p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold tracking-tight">{totalBookings.toLocaleString()}</p>
-        </div>
-      </div>
-
-      {/* Monthly chart */}
-      <div className="bg-white rounded-none border border-slate-200 shadow-xs p-5">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-          <div>
-            <h2 className="font-heading font-bold text-[#19284D] text-sm uppercase tracking-wider">Monthly Financial Trend</h2>
-            <p className="text-xs text-slate-400">12-month performance timeline</p>
-          </div>
-          <div className="flex gap-1.5">
-            {(['revenue', 'bookings'] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => setMetric(m)}
-                className={`text-xs font-extrabold px-3 py-1.5 rounded-none uppercase tracking-wider transition-colors cursor-pointer ${
-                  metric === m
-                    ? 'bg-[#19284D] text-[#FF5B00] border border-[#19284D]'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200'
-                }`}
-              >
-                {m === 'revenue' ? 'Revenue' : 'Bookings'}
-              </button>
-            ))}
-          </div>
-        </div>
-        {monthlyChartData.length === 0 ? (
-          <p className="text-xs text-slate-400 text-center py-12">No confirmed bookings recorded yet.</p>
+      <Panel
+        className="mt-6"
+        title="Month by month"
+        description={metric === 'revenue' ? `Revenue in ${currency}` : 'Number of paid bookings'}
+        action={
+          <Toggle
+            label="Metric"
+            value={metric}
+            onChange={setMetric}
+            options={[
+              { value: 'revenue', label: 'Revenue' },
+              { value: 'bookings', label: 'Bookings' },
+            ]}
+          />
+        }
+      >
+        {view.bookings === 0 ? (
+          <EmptyState
+            icon={<Icon name="analytics" className="h-7 w-7" />}
+            title={`No ${currency} bookings in the last 12 months`}
+            body="The chart fills in as bookings are confirmed."
+          />
         ) : (
-          <BarChart data={monthlyChartData} />
-        )}
-      </div>
-
-      {/* Category breakdown + Top packages */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* By category */}
-        <div className="bg-white rounded-none border border-slate-200 shadow-xs p-5">
-          <h2 className="font-heading font-bold text-[#19284D] text-sm uppercase tracking-wider border-b border-slate-100 pb-3 mb-4">
-            Revenue by Category
-          </h2>
-          {data.byCategory.length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-8">No data available yet.</p>
-          ) : (
-            <div className="space-y-4">
-              {data.byCategory.map((r) => (
-                <div key={r.category}>
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-[#19284D] font-bold">{CAT_LABEL[r.category] ?? r.category}</span>
-                    <span className="text-[#FF5B00] font-heading font-extrabold">{formatPrice(r.revenue, 'NPR')}</span>
+          <div className="flex h-64 items-end gap-1.5 sm:gap-3" role="img" aria-label={`Monthly ${metric} chart`}>
+            {view.monthly.map((m) => {
+              const value = m[metric];
+              const pct = (value / max) * 100;
+              return (
+                <div key={m.key} className="group relative flex h-full flex-1 flex-col justify-end">
+                  <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap bg-navy-800 px-2 py-1 text-[10px] font-extrabold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                    {metric === 'revenue' ? formatPrice(value, currency) : `${value} booking${value === 1 ? '' : 's'}`}
                   </div>
-                  <div className="w-full h-2 bg-slate-100 rounded-none overflow-hidden border border-slate-200">
-                    <div
-                      className="h-full rounded-none bg-[#FF5B00] transition-all"
-                      style={{ width: `${(r.revenue / catMax) * 100}%` }}
-                    />
-                  </div>
-                  <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider mt-1">{r.bookings} booking{r.bookings !== 1 ? 's' : ''}</p>
+                  <div
+                    className={`w-full transition-[height] duration-700 ${metric === 'revenue' ? 'bg-brand-500 group-hover:bg-brand-600' : 'bg-navy-700 group-hover:bg-navy-800'}`}
+                    style={{ height: `${pct}%`, minHeight: value ? 4 : 1 }}
+                  />
+                  <span className="mt-2 text-center text-[10px] font-bold uppercase tracking-[0.1em] text-navy-800/45">{monthLabel(m.key)}</span>
                 </div>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
+      </Panel>
 
-        {/* Top packages */}
-        <div className="bg-white rounded-none border border-slate-200 shadow-xs p-5">
-          <h2 className="font-heading font-bold text-[#19284D] text-sm uppercase tracking-wider border-b border-slate-100 pb-3 mb-4">
-            Top Performing Packages
-          </h2>
-          {data.topPackages.length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-8">No data available yet.</p>
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel title="Revenue by type" description={`All time · ${currency}`}>
+          {view.byCategory.length === 0 ? (
+            <p className="py-8 text-center text-sm text-navy-800/45">Nothing to show yet.</p>
           ) : (
-            <div className="space-y-2.5">
-              {data.topPackages.map((p, i) => (
-                <div key={p.id} className="flex items-center gap-3 py-2 border-b border-slate-100 last:border-0">
-                  <span className="text-xs font-extrabold text-[#FF5B00] bg-[#FFF4EE] w-6 h-6 flex items-center justify-center shrink-0 border border-[#FF5B00]/20">
+            <ul className="space-y-5">
+              {view.byCategory.map((r) => (
+                <li key={r.category}>
+                  <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="font-bold text-navy-800">{categoryInfo(r.category).plural}</span>
+                    <span className="font-extrabold tabular-nums text-navy-800">{formatPrice(r.revenue, currency)}</span>
+                  </div>
+                  <div className="h-2 bg-sand-200">
+                    <div className="h-full bg-brand-500" style={{ width: `${(r.revenue / catMax) * 100}%` }} />
+                  </div>
+                  <p className="mt-1 text-[11px] font-semibold text-navy-800/45">
+                    {r.bookings} booking{r.bookings === 1 ? '' : 's'}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Top earners" description={`All time · ${currency}`} bodyClassName="">
+          {view.top.length === 0 ? (
+            <p className="px-6 py-14 text-center text-sm text-navy-800/45">Nothing to show yet.</p>
+          ) : (
+            <ol className="divide-y divide-sand-100">
+              {view.top.map((p, i) => (
+                <li key={p.id} className="flex items-center gap-4 px-5 py-3 sm:px-6">
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center text-xs font-extrabold ${
+                      i === 0 ? 'bg-brand-500 text-white' : 'bg-sand-100 text-navy-800/60'
+                    }`}
+                  >
                     {i + 1}
                   </span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-[#19284D] truncate">{p.title}</p>
-                    <p className="text-[10px] text-slate-400 font-medium">{CAT_LABEL[p.category] ?? p.category} · {p.bookings} booking{p.bookings !== 1 ? 's' : ''}</p>
-                  </div>
-                  <span className="text-xs font-heading font-extrabold text-[#19284D] whitespace-nowrap">
-                    {formatPrice(p.revenue, 'NPR')}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-navy-800">{p.title}</span>
+                    <span className="text-[11px] font-semibold text-navy-800/45">
+                      {categoryInfo(p.category).label} · {p.bookings} booking{p.bookings === 1 ? '' : 's'}
+                    </span>
                   </span>
-                </div>
+                  <span className="whitespace-nowrap text-sm font-extrabold tabular-nums text-navy-800">{formatPrice(p.revenue, currency)}</span>
+                </li>
               ))}
-            </div>
+            </ol>
           )}
-        </div>
+        </Panel>
       </div>
     </div>
   );

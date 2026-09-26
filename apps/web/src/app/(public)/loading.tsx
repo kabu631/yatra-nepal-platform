@@ -1,7 +1,8 @@
 export default function PublicLoading() {
   return (
-    <div className="flex justify-center items-center py-32">
-      <div className="w-10 h-10 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
+    <div className="flex min-h-[60vh] items-center justify-center" aria-busy="true">
+      <span className="sr-only">Loading…</span>
+      <span className="h-10 w-10 animate-spin border-2 border-sand-300 border-t-brand-500" aria-hidden="true" />
     </div>
   );
 }

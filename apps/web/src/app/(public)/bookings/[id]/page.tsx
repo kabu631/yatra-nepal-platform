@@ -1,166 +1,182 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useParams, useSearchParams, useRouter } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { bookingsApi, type Booking, ApiError } from '@/lib/api';
+import { categoryInfo } from '@/lib/categories';
 import { formatPrice, formatDate } from '@/lib/format';
+import { bookingStatus } from '@/lib/booking-status';
+import AccountShell from '@/components/account-shell';
 
-const STATUS_STYLES: Record<string, { label: string; color: string }> = {
-  PENDING:    { label: 'Pending payment', color: 'bg-yellow-100 text-yellow-800' },
-  CONFIRMED:  { label: 'Confirmed',        color: 'bg-green-100  text-green-800'  },
-  CANCELLED:  { label: 'Cancelled',        color: 'bg-gray-100   text-gray-600'   },
-  COMPLETED:  { label: 'Completed',        color: 'bg-blue-100   text-blue-800'   },
-  REFUNDED:   { label: 'Refunded',         color: 'bg-purple-100 text-purple-800' },
-};
+function BookingDetail() {
+  const { id } = useParams<{ id: string }>();
+  const verified = useSearchParams().get('verified') === '1';
+  const { token } = useAuth();
 
-export default function BookingDetailPage() {
-  const { id }       = useParams<{ id: string }>();
-  const searchParams = useSearchParams();
-  const router       = useRouter();
-  const { user, token, loading: authLoading } = useAuth();
-
-  const verified  = searchParams.get('verified') === '1';
-
-  const [booking,  setBooking]  = useState<Booking | null>(null);
-  const [error,    setError]    = useState('');
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && !user) router.push('/login');
-  }, [authLoading, user, router]);
-
-  useEffect(() => {
     if (!token || !id) return;
-    bookingsApi.getById(id, token)
+    bookingsApi
+      .getById(id, token)
       .then(setBooking)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load booking.'));
+      .catch((e) => setLoadError(e instanceof ApiError ? e.message : 'Could not load this booking.'));
   }, [token, id]);
 
-  async function handleCancel() {
+  async function cancel() {
     if (!token || !booking) return;
+    if (!window.confirm('Cancel this booking? Refunds follow our cancellation policy.')) return;
     setCancelling(true);
+    setActionError('');
     try {
-      const updated = await bookingsApi.cancel(booking.id, token);
-      setBooking(updated);
+      setBooking(await bookingsApi.cancel(booking.id, token));
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Cancellation failed.');
+      setActionError(e instanceof ApiError ? e.message : 'Cancellation failed. Please contact support.');
     } finally {
       setCancelling(false);
     }
   }
 
-  if (authLoading || (!booking && !error)) {
+  if (loadError) {
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-20 flex justify-center">
-        <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
+      <div className="border border-dashed border-sand-300 bg-white px-6 py-14 text-center">
+        <p className="font-semibold text-brand-700">{loadError}</p>
+        <Link href="/bookings" className="btn btn-outline mt-6">Back to my bookings</Link>
       </div>
     );
   }
+  if (!booking) return <div className="h-96 skeleton" aria-busy="true" />;
 
-  if (error) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-16 text-center">
-        <p className="text-[#FF5B00] font-medium">{error}</p>
-        <Link href="/bookings" className="mt-4 inline-block text-sm text-[#FF5B00] hover:underline">← My bookings</Link>
-      </div>
-    );
-  }
-
-  if (!booking) return null;
-
-  const style = STATUS_STYLES[booking.status] ?? { label: booking.status, color: 'bg-gray-100 text-gray-600' };
+  const status = bookingStatus(booking.status);
+  const addons = booking.addons ?? [];
+  const sameCurrencyAddons = addons.filter((a) => a.totalCurrency === booking.totalCurrency);
+  const total = booking.totalAmount + sameCurrencyAddons.reduce((sum, a) => sum + a.totalAmount, 0);
+  const paid = booking.status === 'CONFIRMED' || booking.status === 'COMPLETED';
   const canCancel = booking.status === 'PENDING' || booking.status === 'CONFIRMED';
+  // Add-ons are paid together with their main booking.
+  const payTarget = booking.parentBookingId ?? booking.id;
+  const awaitingPayment = booking.status === 'PENDING' || booking.status === 'HELD';
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
-      {/* Payment result banner */}
-      {verified && booking.status === 'CONFIRMED' && (
-        <div className="mb-6 px-5 py-4 bg-green-50 border border-green-200 rounded-none flex items-center gap-3">
-          <span className="text-2xl">🎉</span>
-          <div>
-            <p className="font-semibold text-green-800">Payment successful!</p>
-            <p className="text-sm text-green-700">Your booking is confirmed. Have a great trip!</p>
-          </div>
-        </div>
-      )}
-      {verified && booking.status === 'CANCELLED' && (
-        <div className="mb-6 px-5 py-4 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-none flex items-center gap-3">
-          <span className="text-2xl">❌</span>
-          <div>
-            <p className="font-semibold text-red-800">Payment failed</p>
-            <p className="text-sm text-red-700">Your booking was cancelled. Slots have been released.</p>
-          </div>
-        </div>
-      )}
-
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <Link href="/bookings" className="text-sm text-gray-500 hover:text-[#FF5B00] mb-2 block">
-            ← My bookings
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-900">Booking details</h1>
-          <p className="text-xs text-gray-400 mt-1">Ref: {booking.id}</p>
-        </div>
-        <span className={`text-xs font-semibold px-3 py-1.5 rounded-none ${style.color}`}>
-          {style.label}
-        </span>
-      </div>
-
-      <div className="bg-white rounded-none shadow-sm border border-gray-100 divide-y divide-gray-100">
-        {/* Product */}
-        <div className="p-5">
-          <Link href={`/catalog/${booking.package.slug}`} className="text-lg font-semibold text-gray-900 hover:text-[#FF5B00] transition-colors">
-            {booking.package.title}
-          </Link>
-          <p className="text-sm text-gray-500 mt-1">{booking.package.location}</p>
-        </div>
-
-        {/* Trip details */}
-        <div className="p-5 grid sm:grid-cols-2 gap-3 text-sm">
-          <div>
-            <p className="text-xs text-gray-400 mb-0.5">Departure</p>
-            <p className="font-medium text-gray-800">{formatDate(booking.departure.startDate)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400 mb-0.5">Return</p>
-            <p className="font-medium text-gray-800">{formatDate(booking.departure.endDate)}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400 mb-0.5">Travelers</p>
-            <p className="font-medium text-gray-800">{booking.numberOfTravelers}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-400 mb-0.5">Total paid</p>
-            <p className="font-bold text-gray-900">{formatPrice(booking.totalAmount, booking.totalCurrency)}</p>
-          </div>
-        </div>
-
-        {/* Contact */}
-        <div className="p-5 text-sm">
-          <p className="text-xs text-gray-400 mb-2">Contact details</p>
-          <p className="text-gray-700">{booking.contactEmail}</p>
-          <p className="text-gray-700">{booking.contactPhone}</p>
-          {booking.notes && <p className="text-gray-500 mt-2 italic">{booking.notes}</p>}
-        </div>
-
-        {/* Actions */}
-        {canCancel && (
-          <div className="p-5">
-            {error && (
-              <p className="text-sm text-[#FF5B00] mb-3">{error}</p>
-            )}
-            <button
-              onClick={handleCancel}
-              disabled={cancelling}
-              className="text-sm text-[#FF5B00] hover:text-[#e05000] font-medium disabled:opacity-60 transition-colors"
-            >
-              {cancelling ? 'Cancelling…' : 'Cancel this booking'}
-            </button>
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="space-y-6">
+        {verified && booking.status === 'CONFIRMED' && (
+          <div className="flex items-start gap-4 border border-emerald-200 bg-emerald-50 p-5" role="status">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-emerald-600 text-white" aria-hidden="true">✓</span>
+            <div>
+              <p className="font-extrabold text-emerald-900">Payment received — you&apos;re going!</p>
+              <p className="text-sm text-emerald-800/80">Your booking is confirmed. We&apos;ll be in touch with trip details before you travel.</p>
+            </div>
           </div>
         )}
+        {verified && booking.status === 'CANCELLED' && (
+          <div className="border border-brand-500/30 bg-brand-50 p-5" role="alert">
+            <p className="font-extrabold text-brand-700">Payment didn&apos;t go through</p>
+            <p className="text-sm text-brand-700/80">This booking was cancelled and the places released. You can book again any time.</p>
+          </div>
+        )}
+
+        <section className="border border-sand-200 bg-white">
+          <div className="flex flex-col gap-3 border-b border-sand-100 p-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-brand-600">{categoryInfo(booking.package.category).label} · {booking.package.location}</p>
+              <Link href={`/catalog/${booking.package.slug}`} className="mt-1 block text-2xl font-extrabold text-navy-800 hover:text-brand-600">
+                {booking.package.title}
+              </Link>
+              <p className="mt-1 font-mono text-xs text-navy-800/45">Ref {booking.id}</p>
+            </div>
+            <span className={`self-start border px-3 py-1.5 text-xs font-extrabold ${status.color}`}>{status.label}</span>
+          </div>
+          <dl className="grid gap-px bg-sand-100 sm:grid-cols-3">
+            {[
+              ['Starts', formatDate(booking.departure.startDate)],
+              ['Ends', formatDate(booking.departure.endDate)],
+              ['Travellers', String(booking.numberOfTravelers)],
+            ].map(([label, value]) => (
+              <div key={label} className="bg-white p-5">
+                <dt className="field-label">{label}</dt>
+                <dd className="font-bold text-navy-800">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {addons.length > 0 && (
+          <section className="border border-sand-200 bg-white" aria-labelledby="addons-heading">
+            <h2 id="addons-heading" className="border-b border-sand-100 px-6 py-4 text-sm font-extrabold uppercase tracking-[0.14em] text-navy-800">
+              Booked together ({addons.length})
+            </h2>
+            <ul className="divide-y divide-sand-100">
+              {addons.map((a) => (
+                <li key={a.id} className="flex flex-col gap-2 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <Link href={`/catalog/${a.package.slug}`} className="font-bold text-navy-800 hover:text-brand-600">{a.package.title}</Link>
+                    <p className="text-xs text-navy-800/55">
+                      {formatDate(a.departure.startDate)} · {a.numberOfTravelers} traveller{a.numberOfTravelers === 1 ? '' : 's'} · {bookingStatus(a.status).label}
+                    </p>
+                  </div>
+                  <p className="font-extrabold text-navy-800">{formatPrice(a.totalAmount, a.totalCurrency)}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="border border-sand-200 bg-white p-6 text-sm">
+          <h2 className="field-label">Contact on this booking</h2>
+          <p className="font-semibold text-navy-800">{booking.contactEmail}</p>
+          <p className="text-navy-800/70">{booking.contactPhone}</p>
+          {booking.notes && <p className="mt-3 border-l-2 border-sand-300 pl-3 italic text-navy-800/60">{booking.notes}</p>}
+        </section>
       </div>
+
+      <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+        <div className="bg-navy-800 p-6 text-white">
+          <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-white/55">{paid ? 'Total paid' : 'Total to pay'}</p>
+          <p className="mt-1 text-3xl font-extrabold tracking-tight">{formatPrice(total, booking.totalCurrency)}</p>
+          <dl className="mt-4 space-y-1.5 border-t border-white/10 pt-4 text-xs text-white/70">
+            <div className="flex justify-between gap-4"><dt>Trip</dt><dd>{formatPrice(booking.totalAmount, booking.totalCurrency)}</dd></div>
+            {sameCurrencyAddons.map((a) => (
+              <div key={a.id} className="flex justify-between gap-4"><dt className="truncate">{a.package.title}</dt><dd>{formatPrice(a.totalAmount, a.totalCurrency)}</dd></div>
+            ))}
+            {booking.permitFeeAmount > 0 && (
+              <div className="flex justify-between gap-4"><dt>incl. permits ({booking.permitFeeDays} days)</dt><dd>{formatPrice(booking.permitFeeAmount, 'NPR')}</dd></div>
+            )}
+          </dl>
+        </div>
+        {awaitingPayment && (
+          <Link href={`/bookings/new?booking=${encodeURIComponent(payTarget)}`} className="btn btn-primary w-full">
+            Complete payment
+          </Link>
+        )}
+        {canCancel && (
+          <div className="border border-sand-200 bg-white p-5">
+            {actionError && <p role="alert" className="mb-3 text-sm font-semibold text-brand-700">{actionError}</p>}
+            <button type="button" onClick={cancel} disabled={cancelling} className="text-sm font-bold text-navy-800/60 hover:text-brand-600 disabled:opacity-60">
+              {cancelling ? 'Cancelling…' : 'Cancel this booking'}
+            </button>
+            <p className="mt-2 text-xs text-navy-800/45">
+              See the <Link href="/refund-policy" className="underline">cancellation policy</Link>.
+            </p>
+          </div>
+        )}
+        <Link href="/contact?subject=Help%20with%20my%20booking" className="btn btn-outline w-full">Get help with this booking</Link>
+      </aside>
     </div>
+  );
+}
+
+export default function BookingDetailPage() {
+  return (
+    <AccountShell title="Booking details" tabs={false} actions={<Link href="/bookings" className="text-xs font-extrabold uppercase tracking-[0.14em] text-white/70 hover:text-white">← All bookings</Link>}>
+      <Suspense fallback={<div className="h-96 skeleton" />}>
+        <BookingDetail />
+      </Suspense>
+    </AccountShell>
   );
 }

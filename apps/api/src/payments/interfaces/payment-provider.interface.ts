@@ -43,4 +43,10 @@ export interface IPaymentProvider {
   initiate(params: InitiateParams): Promise<InitiateResult>;
   verify(params: VerifyParams): Promise<VerifyResult>;
   refund(params: RefundParams): Promise<RefundResult>;
+  /**
+   * Make an unfinished attempt unpayable so the traveller can start a new one.
+   * Returns false if it can't be cancelled (e.g. it was just paid). Gateways
+   * without this rely on the time window in PaymentsService instead.
+   */
+  cancel?(providerReference: string): Promise<boolean>;
 }

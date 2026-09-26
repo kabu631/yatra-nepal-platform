@@ -1,128 +1,61 @@
-'use client';
-
-import { useState } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import { STATIC_POSTS } from '@/lib/static-blog-posts';
+import { journalEntries, formatJournalDate } from '@/lib/journal';
+import { photos } from '@/lib/photos';
+import { pageMetadata } from '@/lib/seo';
+import PageHero from '@/components/ui/page-hero';
+import SmartImage from '@/components/ui/smart-image';
+import JournalBrowser from '@/components/journal-browser';
 
-const CATEGORIES = [
-  'All',
-  'Cultural',
-  'City Travel',
-  'Wildlife and National Parks',
-  'Natural Resources',
-  'Festivals',
-  'Lifestyle',
-  'Village Tour',
-];
+export const revalidate = 1800;
 
-export default function BlogPage() {
-  const [search, setSearch]               = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
+export const metadata: Metadata = pageMetadata({
+  title: 'Travel journal — Nepal guides, festivals & stories',
+  description: 'Guides, festival calendars and field notes from local writers: trekking seasons, national parks, Newari culture and where to eat in Pokhara.',
+  path: '/blog',
+});
 
-  const filteredPosts = STATIC_POSTS.filter((post) => {
-    const matchesCategory = activeCategory === 'All' || post.category === activeCategory;
-    const matchesSearch   =
-      post.title.toLowerCase().includes(search.toLowerCase()) ||
-      post.summary.toLowerCase().includes(search.toLowerCase()) ||
-      post.category.toLowerCase().includes(search.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+export default async function BlogPage() {
+  const entries = await journalEntries();
+  const [featured, ...rest] = entries;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#FF5B00]">Yatra Journal</span>
-        <h1 className="text-4xl font-extrabold text-gray-900 mt-2 mb-4">Adventure & Travel Blog</h1>
-        <p className="text-gray-600 text-sm">
-          Guides, safety tips, stories, and recommendations from local experts to help you prepare for the trip of a lifetime.
-        </p>
-      </div>
+    <>
+      <PageHero
+        eyebrow="The journal"
+        title={<>Stories from the <span className="serif-accent text-brand-400">trail</span></>}
+        description="Guides, festivals and field notes from the people who live and work in these mountains."
+        image={photos.rhododendronMachapuchare}
+        breadcrumbs={[{ name: 'Journal', href: '/blog' }]}
+      />
 
-      {/* Category Tabs */}
-      <div className="flex flex-wrap justify-center gap-2 mb-8">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => { setActiveCategory(cat); setSearch(''); }}
-            className={`px-4 py-2 rounded-none text-xs font-semibold transition-all ${
-              activeCategory === cat
-                ? 'bg-[#FF5B00] text-white shadow-md'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Search bar */}
-      <div className="max-w-md mx-auto mb-12">
-        <div className="relative">
-          <input
-            type="text"
-            placeholder={`Search in ${activeCategory === 'All' ? 'all categories' : activeCategory}...`}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full px-4 py-2.5 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] bg-white text-gray-800"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              className="absolute right-3.5 top-3.5 text-xs text-gray-400 hover:text-gray-600"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Blog Grid */}
-      <div className="grid md:grid-cols-2 gap-8">
-        {filteredPosts.map((post) => (
-          <Link
-            key={post.slug}
-            href={`/blog/${post.slug}`}
-            className="group flex flex-col md:flex-row bg-white border border-gray-100 rounded-none overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 h-full min-h-[220px]"
-          >
-            {/* Emoji Card Banner */}
-            <div className={`w-full md:w-44 bg-gradient-to-br ${post.color} flex items-center justify-center text-5xl p-6 relative group-hover:scale-[1.02] transition-transform duration-300 flex-shrink-0`}>
-              <span className="select-none">{post.emoji}</span>
+      {featured && (
+        <section className="container-x py-12 lg:py-16" aria-label="Featured story">
+          <article className="zoom-parent group relative grid overflow-hidden bg-white shadow-card lg:grid-cols-[1.3fr_1fr]">
+            <div className="relative aspect-[16/10] overflow-hidden bg-navy-800 lg:aspect-auto lg:min-h-[26rem]">
+              <SmartImage src={featured.image.src} fallback={featured.image.fallback} alt={featured.image.alt} fill priority sizes="(min-width: 1024px) 56vw, 100vw" className="zoom-img object-cover" />
             </div>
-
-            {/* Content Details */}
-            <div className="p-6 flex-1 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 mb-2.5 text-xs text-gray-500 font-medium">
-                  <span className="bg-[#FFF4EE] text-red-700 px-2 py-0.5 rounded font-bold uppercase text-[10px]">
-                    {post.category}
-                  </span>
-                  <span>•</span>
-                  <span>{post.readTime}</span>
-                </div>
-                <h3 className="font-bold text-gray-950 text-base mb-1.5 group-hover:text-[#FF5B00] transition-colors">
-                  {post.title}
-                </h3>
-                <p className="text-gray-600 text-xs line-clamp-3 leading-relaxed mb-4">
-                  {post.summary}
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between pt-3 border-t border-gray-100 text-[11px] text-gray-400">
-                <span>By {post.author}</span>
-                <span className="flex items-center gap-1 text-[#FF5B00] font-semibold text-xs">
-                  Read article →
-                </span>
-              </div>
+            <div className="flex flex-col justify-center p-6 sm:p-10">
+              <p className="eyebrow">Featured · {featured.category}</p>
+              <h2 className="mt-4 text-3xl font-extrabold leading-tight text-navy-800 sm:text-4xl">
+                <Link href={`/blog/${featured.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:text-brand-600">
+                  {featured.title}
+                </Link>
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-navy-800/65">{featured.excerpt}</p>
+              <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-navy-800/45">
+                {featured.author} · <time dateTime={featured.date}>{formatJournalDate(featured.date)}</time> · {featured.readMinutes} min read
+              </p>
             </div>
-          </Link>
-        ))}
+          </article>
+        </section>
+      )}
 
-        {filteredPosts.length === 0 && (
-          <div className="col-span-2 text-center py-16 text-gray-500 text-sm">
-            No articles found matching &quot;{search}&quot; in {activeCategory}.
-          </div>
-        )}
-      </div>
-    </div>
+      {rest.length > 0 && (
+        <section className="container-x pb-20 lg:pb-28" aria-label="All stories">
+          <JournalBrowser entries={rest} />
+        </section>
+      )}
+    </>
   );
 }

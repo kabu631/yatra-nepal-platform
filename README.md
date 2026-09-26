@@ -25,28 +25,40 @@ yatra-nepal/
 ```
 
 ## Getting started
-This skeleton defines the structure and shared types. The web and api apps still
-need to be initialized with their framework CLIs (or by Claude Code). Suggested
-next commands, run from the repo root:
+
+Requirements: Node.js 20+, PostgreSQL 14+.
 
 ```bash
-# 1. Install workspace dependencies
+# 1. Install everything (also builds the shared package)
 npm install
 
-# 2. Build the shared package so apps can import @yatra/shared
-npm run build:shared
-
-# 3. Initialize the apps (if not already scaffolded by Claude Code):
-#    - Next.js in apps/web
-#    - NestJS in apps/api
-```
-
-## Environment
-Copy the example env files and fill in real values:
-```bash
+# 2. Configure — then fill in DATABASE_URL, JWT_SECRET and the seed admin
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
+
+# 3. Create the database tables and a first admin (plus sample trips)
+cd apps/api && npx prisma migrate deploy && npx prisma db seed && cd ../..
+
+# 4. Run the API (http://localhost:4000) and the website (http://localhost:3000)
+npm run dev:api
+npm run dev:web
 ```
+
+Sign in with the seed admin and open **/admin** to manage trips, dates, photos,
+bookings, promo codes, pages and the journal.
+
+Useful commands:
+
+| Command | What it does |
+| --- | --- |
+| `npm test --workspace=api` | API unit tests |
+| `npm run lint` | Lint both apps |
+| `npm run typecheck --workspace=web` | Type-check the website |
+| `npm run db:demo-departures --workspace=api` | Add future departure dates to sample trips |
+
+## Deployment
+See **[DEPLOYMENT.md](DEPLOYMENT.md)** — Vercel + Railway or a single Docker Compose
+server, the full environment variable list, and a pre-launch checklist.
 
 ## Build order (roadmap)
 1. Project skeleton ✅ (this)

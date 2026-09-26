@@ -1,0 +1,17 @@
+# Keep images small and free of secrets and local data.
+**/node_modules
+**/.next
+**/.next-*
+**/dist
+**/coverage
+**/*.log
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+apps/api/uploads
+*.sql
+.git
+.github
+.agents
+yatra-napoleon

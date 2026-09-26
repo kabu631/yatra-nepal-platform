@@ -1,23 +1,21 @@
 import ServiceProductsPage, { type ServiceConfig } from '@/components/admin/service-products-page';
 
 const CONFIG: ServiceConfig = {
-  title:           'Hotels',
-  description:     'Manage hotel properties and guest houses listed on the platform.',
-  icon:            '🏨',
-  categories: [
-    { value: 'HOTEL', label: 'Hotel / Guest House', emoji: '🏨' },
-  ],
-  defaultCategory:      'HOTEL',
-  durationLabel:        'Min Stay (nights)',
-  durationUnit:         'Min Nights',
-  priceLabel:           'Price per Night (paisa)',
-  groupSizeLabel:       'Max Guests',
-  highlightsLabel:      'Amenities & Features',
-  highlightsPlaceholder: 'Free WiFi\n24-hour front desk\nAir conditioning\nRestaurant on-site',
+  eyebrow: 'Stays',
+  title: 'Hotels',
+  description: 'Hotels, lodges and guest houses travellers can add to their trip.',
+  noun: 'hotel',
+  categories: [{ value: 'HOTEL', label: 'Hotel / guest house' }],
+  defaultCategory: 'HOTEL',
+  durationLabel: 'Minimum stay (nights)',
+  durationUnit: 'Min nights',
+  priceLabel: 'Price per night',
+  groupSizeLabel: 'Max guests',
+  highlightsLabel: 'Amenities & features',
+  highlightsPlaceholder: 'Lake-view rooms\nBreakfast included\nFree Wi-Fi',
   quickHighlights: [
-    'Free WiFi', 'Air Conditioning', 'Restaurant', 'Swimming Pool',
-    'Gym / Fitness', 'Spa', 'Airport Transfer', 'Parking', 'Bar / Lounge',
-    'Room Service', 'Laundry', 'Conference Room', 'Rooftop Terrace', 'Hot Shower',
+    'Free Wi-Fi', 'Breakfast included', 'Air conditioning', 'Restaurant', 'Swimming pool',
+    'Spa', 'Airport transfer', 'Parking', 'Room service', 'Rooftop terrace', 'Hot shower',
   ],
 };
 

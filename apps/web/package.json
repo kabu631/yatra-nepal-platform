@@ -6,11 +6,13 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start --port 3000",
-    "lint": "eslint \"src/**/*.{ts,tsx}\""
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "brand:assets": "node scripts/generate-brand-assets.js",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@yatra/shared": "*",
-    "next": "^15.1.0",
+    "next": "^15.5.26",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "sanitize-html": "^2.17.5"

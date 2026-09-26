@@ -48,23 +48,60 @@ export class CacheInvalidationService {
     }
     await this.resetAll();
 
-    // Trigger Next.js static page revalidation
-    try {
-      const webOrigin = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
-      const secret    = process.env.REVALIDATE_SECRET ?? 'yatra-nepal-revalidate-secret';
-      
-      const payload = slug
-        ? { path: `/catalog/${slug}`, secret }
-        : { path: '/catalog', secret };
+    // Every cached web page that shows products (home, listings, detail pages)
+    // tags its catalog fetches with "catalog", so one tag refreshes them all.
+    await this.revalidateWeb({ tags: ['catalog'], paths: slug ? [`/catalog/${slug}`] : [] });
+  }
 
-      await fetch(`${webOrigin}/api/revalidate`, {
+  /** Refresh pages after a site setting (e.g. the contact map) changes. */
+  async invalidateSettings(paths: string[]): Promise<void> {
+    await this.revalidateWeb({ tags: ['settings'], paths });
+  }
+
+  /** Refresh pages that show hero images after one is replaced. */
+  async invalidateHero(paths: string[]): Promise<void> {
+    await this.revalidateWeb({ tags: ['hero'], paths });
+  }
+
+  /** Refresh cached web pages after blog posts or CMS pages change. */
+  async invalidateContent(kind: 'blog' | 'cms'): Promise<void> {
+    await this.revalidateWeb({ tags: [kind] });
+  }
+
+  /**
+   * Ask the Next.js app to drop cached pages. Non-critical: pages also refresh on
+   * their own revalidate timer, so failures are logged rather than thrown.
+   */
+  private async revalidateWeb(payload: { tags?: string[]; paths?: string[] }): Promise<void> {
+    const secret =
+      process.env.REVALIDATE_SECRET ??
+      // Development convenience only — must match the web app's dev fallback.
+      (process.env.NODE_ENV === 'production' ? undefined : 'yatra-nepal-revalidate-secret');
+    if (!secret) {
+      this.logger.warn('REVALIDATE_SECRET is not set; skipping web page revalidation');
+      return;
+    }
+
+    // WEB_ORIGIN may list several origins for CORS; the first is the canonical site.
+    // WEB_INTERNAL_URL lets containers reach the web app on a private address.
+    const webUrl =
+      process.env.WEB_INTERNAL_URL ??
+      (process.env.WEB_ORIGIN ?? 'http://localhost:3000').split(',')[0].trim();
+
+    try {
+      const res = await fetch(`${webUrl}/api/revalidate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => { /* non-critical if web server offline */ });
-      this.logger.log(`Triggered Next.js revalidation for ${slug ? `/catalog/${slug}` : '/catalog'}`);
+        body: JSON.stringify({ ...payload, secret }),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) {
+        this.logger.warn(`Web revalidation responded ${res.status}`);
+        return;
+      }
+      this.logger.log(`Revalidated web cache: ${JSON.stringify(payload)}`);
     } catch (err) {
-      this.logger.error('Failed to trigger Next.js revalidation', err);
+      this.logger.warn(`Web revalidation failed (${(err as Error).message}); pages will refresh on their timer`);
     }
   }
 }

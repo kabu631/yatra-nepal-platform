@@ -1,265 +1,435 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { useAuth } from '@/lib/auth-context';
-import { formatPrice } from '@/lib/format';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { dateError, numberError, optionalText, requiredText, todayLocal } from '@/lib/validation';
+import { useValidation } from '@/lib/use-validation';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+/** Largest fixed discount the API accepts: NPR 1,00,000 (in paisa). */
+const MAX_FIXED = 10_000_000;
+import { useAuth } from '@/lib/auth-context';
+import { formatDate, formatPrice } from '@/lib/format';
+import { AdminPageHeader, Alert, Badge, Drawer, EmptyState, Field, Icon, LoadingBlock, MoneyInput } from '@/components/admin/ui';
+import FieldError from '@/components/ui/field-error';
+
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 interface PromoCode {
-  id: string; code: string; description: string | null;
-  discountType: 'PERCENT' | 'FIXED'; discountValue: number;
-  minBookingAmount: number | null; maxUses: number | null; usedCount: number;
-  isActive: boolean; expiresAt: string | null; createdAt: string;
+  id: string;
+  code: string;
+  description: string | null;
+  discountType: 'PERCENT' | 'FIXED';
+  discountValue: number;
+  minBookingAmount: number | null;
+  maxUses: number | null;
+  usedCount: number;
+  isActive: boolean;
+  expiresAt: string | null;
+  createdAt: string;
 }
 
-const EMPTY_FORM = {
-  code: '', description: '', discountType: 'PERCENT' as 'PERCENT' | 'FIXED',
-  discountValue: '', minBookingAmount: '', maxUses: '', isActive: true, expiresAt: '',
+interface FormState {
+  code: string;
+  description: string;
+  discountType: 'PERCENT' | 'FIXED';
+  percent: string;
+  fixedAmount: number | undefined; // NPR paisa
+  minBookingAmount: number | undefined; // NPR paisa
+  maxUses: string;
+  isActive: boolean;
+  expiresAt: string;
+}
+
+const EMPTY: FormState = {
+  code: '',
+  description: '',
+  discountType: 'PERCENT',
+  percent: '10',
+  fixedAmount: undefined,
+  minBookingAmount: undefined,
+  maxUses: '',
+  isActive: true,
+  expiresAt: '',
 };
+
+async function call<T>(path: string, token: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(init?.headers ?? {}) },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = (body as { message?: string | string[] }).message;
+    throw new Error(Array.isArray(msg) ? msg.join(' · ') : msg ?? 'Request failed');
+  }
+  return body as T;
+}
+
+function status(p: PromoCode): { tone: 'success' | 'neutral' | 'warning' | 'danger'; label: string } {
+  if (!p.isActive) return { tone: 'neutral', label: 'Paused' };
+  if (p.expiresAt && new Date(p.expiresAt) < new Date()) return { tone: 'danger', label: 'Expired' };
+  if (p.maxUses !== null && p.usedCount >= p.maxUses) return { tone: 'warning', label: 'Used up' };
+  return { tone: 'success', label: 'Live' };
+}
 
 export default function AdminPromosPage() {
   const { token } = useAuth();
-  const [promos,   setPromos]   = useState<PromoCode[]>([]);
-  const [loading,  setLoading]  = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [editId,   setEditId]   = useState<string | null>(null);
-  const [form,     setForm]     = useState(EMPTY_FORM);
-  const [saving,   setSaving]   = useState(false);
-  const [error,    setError]    = useState('');
+  const [promos, setPromos] = useState<PromoCode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [form, setForm] = useState<FormState>(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const v = useValidation<'code' | 'description' | 'percent' | 'fixed' | 'min' | 'maxUses' | 'expiresAt'>();
 
-  function load() {
+  const load = useCallback(() => {
     if (!token) return;
-    fetch(`${API}/promo/admin?limit=100`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json())
+    call<{ data: PromoCode[] }>('/promo/admin?limit=100', token)
       .then((d) => setPromos(d.data ?? []))
+      .catch((e: Error) => setPageError(e.message))
       .finally(() => setLoading(false));
-  }
+  }, [token]);
 
-  useEffect(() => { load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => load(), [load]);
 
   function openNew() {
-    setForm(EMPTY_FORM);
+    setForm(EMPTY);
     setEditId(null);
-    setShowForm(true);
     setError('');
+    v.setErrors({});
+    setOpen(true);
   }
 
   function openEdit(p: PromoCode) {
+    v.setErrors({});
     setForm({
-      code:             p.code,
-      description:      p.description ?? '',
-      discountType:     p.discountType,
-      discountValue:    String(p.discountType === 'FIXED' ? p.discountValue / 100 : p.discountValue),
-      minBookingAmount: p.minBookingAmount !== null ? String(p.minBookingAmount / 100) : '',
-      maxUses:          p.maxUses !== null ? String(p.maxUses) : '',
-      isActive:         p.isActive,
-      expiresAt:        p.expiresAt ? p.expiresAt.slice(0, 10) : '',
+      code: p.code,
+      description: p.description ?? '',
+      discountType: p.discountType,
+      percent: p.discountType === 'PERCENT' ? String(p.discountValue) : '10',
+      fixedAmount: p.discountType === 'FIXED' ? p.discountValue : undefined,
+      minBookingAmount: p.minBookingAmount ?? undefined,
+      maxUses: p.maxUses !== null ? String(p.maxUses) : '',
+      isActive: p.isActive,
+      expiresAt: p.expiresAt ? p.expiresAt.slice(0, 10) : '',
     });
     setEditId(p.id);
-    setShowForm(true);
     setError('');
+    setOpen(true);
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    setSaving(true);
-    setError('');
+    if (!token) return;
+    const percent = Number(form.percent);
+    const current = editId ? promos.find((p) => p.id === editId) : undefined;
+    const code = form.code.trim();
+    const expiryChanged = !current || (current.expiresAt?.slice(0, 10) ?? '') !== form.expiresAt;
+    const valid = v.check({
+      code:
+        requiredText(code, 'a code', { min: 3, max: 32 }) ??
+        (/^[A-Za-z0-9_-]+$/.test(code) ? undefined : 'Use only letters, numbers, - and _.'),
+      description: optionalText(form.description, 'the note', 200),
+      percent:
+        form.discountType === 'PERCENT'
+          ? numberError(form.percent, 'the percentage', { required: true, min: 1, max: 100, integer: true })
+          : undefined,
+      fixed:
+        form.discountType === 'FIXED'
+          ? !form.fixedAmount
+            ? 'Enter the discount amount in NPR.'
+            : form.fixedAmount > MAX_FIXED
+              ? 'A fixed discount can be at most NPR 1,00,000.'
+              : form.minBookingAmount !== undefined && form.fixedAmount > form.minBookingAmount
+                ? 'The discount can’t be more than the minimum spend.'
+                : undefined
+          : undefined,
+      min: form.minBookingAmount !== undefined && form.minBookingAmount > 100_000_000 ? 'That minimum spend is too high.' : undefined,
+      maxUses:
+        numberError(form.maxUses, 'max uses', { min: 1, max: 1_000_000, integer: true }) ??
+        (current && form.maxUses && Number(form.maxUses) < current.usedCount
+          ? `This code has already been used ${current.usedCount} times.`
+          : undefined),
+      expiresAt: expiryChanged
+        ? dateError(form.expiresAt, 'the last day', { min: todayLocal(), minMessage: 'Choose today or a later date.' })
+        : undefined,
+    });
+    if (!valid) return;
 
+    // When editing, null clears an optional limit; undefined would leave the old one in place.
+    const empty = editId ? null : undefined;
     const payload = {
-      code:             form.code,
-      description:      form.description || undefined,
-      discountType:     form.discountType,
-      discountValue:    form.discountType === 'FIXED'
-                          ? Math.round(parseFloat(form.discountValue) * 100)
-                          : parseInt(form.discountValue),
-      minBookingAmount: form.minBookingAmount ? Math.round(parseFloat(form.minBookingAmount) * 100) : undefined,
-      maxUses:          form.maxUses ? parseInt(form.maxUses) : undefined,
-      isActive:         form.isActive,
-      expiresAt:        form.expiresAt || undefined,
+      code: form.code.trim().toUpperCase(),
+      description: form.description.trim() || empty,
+      discountType: form.discountType,
+      discountValue: form.discountType === 'PERCENT' ? percent : form.fixedAmount,
+      minBookingAmount: form.minBookingAmount ?? empty,
+      maxUses: form.maxUses ? parseInt(form.maxUses, 10) : empty,
+      isActive: form.isActive,
+      // End of the chosen day in Nepal (UTC+5:45) so a code lasts through its last date.
+      expiresAt: form.expiresAt ? `${form.expiresAt}T23:59:59+05:45` : empty,
     };
 
+    setSaving(true);
+    setError('');
     try {
-      const url    = editId ? `${API}/promo/admin/${editId}` : `${API}/promo/admin`;
-      const method = editId ? 'PATCH' : 'POST';
-      const res    = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body:    JSON.stringify(payload),
+      await call(editId ? `/promo/admin/${editId}` : '/promo/admin', token, {
+        method: editId ? 'PATCH' : 'POST',
+        body: JSON.stringify(payload),
       });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message ?? 'Failed'); }
-      setShowForm(false);
-      setLoading(true);
+      setOpen(false);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : 'Saving failed.');
     } finally {
       setSaving(false);
     }
   }
 
-  async function toggleActive(p: PromoCode) {
-    await fetch(`${API}/promo/admin/${p.id}`, {
-      method:  'PATCH',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body:    JSON.stringify({ isActive: !p.isActive }),
-    });
-    setPromos((prev) => prev.map((x) => x.id === p.id ? { ...x, isActive: !x.isActive } : x));
+  async function toggle(p: PromoCode) {
+    if (!token) return;
+    try {
+      await call(`/promo/admin/${p.id}`, token, { method: 'PATCH', body: JSON.stringify({ isActive: !p.isActive }) });
+      setPromos((list) => list.map((x) => (x.id === p.id ? { ...x, isActive: !x.isActive } : x)));
+    } catch (e) {
+      setPageError(e instanceof Error ? e.message : 'Could not update that code.');
+    }
   }
 
-  async function remove(id: string) {
-    if (!confirm('Delete this promo code?')) return;
-    await fetch(`${API}/promo/admin/${id}`, {
-      method:  'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    setPromos((prev) => prev.filter((p) => p.id !== id));
+  async function remove(p: PromoCode) {
+    if (!token || !confirm(`Delete the code ${p.code}? Past bookings keep their discount.`)) return;
+    try {
+      await call(`/promo/admin/${p.id}`, token, { method: 'DELETE' });
+      setPromos((list) => list.filter((x) => x.id !== p.id));
+    } catch (e) {
+      setPageError(e instanceof Error ? e.message : 'Could not delete that code.');
+    }
   }
+
+  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Promo Codes</h1>
-          <p className="text-sm text-gray-500 mt-1">{promos.length} code{promos.length !== 1 ? 's' : ''}</p>
+    <div>
+      <AdminPageHeader
+        eyebrow="Sales"
+        title="Promo codes"
+        description="Discounts travellers enter at checkout. Percentage codes work in any currency; fixed-amount codes apply to NPR bookings."
+        actions={
+          <button type="button" onClick={openNew} className="btn btn-primary btn-sm">
+            <Icon name="plus" className="h-4 w-4" strokeWidth={2.4} /> New code
+          </button>
+        }
+      />
+
+      {pageError && (
+        <div className="mb-5">
+          <Alert>{pageError}</Alert>
         </div>
-        <button
-          onClick={openNew}
-          className="bg-red-600 hover:bg-red-700 text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
-        >
-          + New code
-        </button>
-      </div>
+      )}
 
-      {/* Form */}
-      {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white rounded-none border border-gray-100 shadow-sm p-6 space-y-4">
-          <h2 className="font-bold text-gray-900">{editId ? 'Edit' : 'New'} promo code</h2>
+      {loading ? (
+        <LoadingBlock label="Loading codes" />
+      ) : promos.length === 0 ? (
+        <div className="border border-sand-200 bg-white shadow-card">
+          <EmptyState
+            icon={<Icon name="promos" className="h-7 w-7" />}
+            title="No promo codes yet"
+            body="Create a code for a festival sale, a partner or returning travellers."
+            action={
+              <button type="button" onClick={openNew} className="btn btn-primary btn-sm">
+                Create a code
+              </button>
+            }
+          />
+        </div>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {promos.map((p) => {
+            const st = status(p);
+            const usage = p.maxUses ? Math.min(100, (p.usedCount / p.maxUses) * 100) : 0;
+            return (
+              <li key={p.id} className={`flex flex-col border border-sand-200 bg-white shadow-card ${p.isActive ? '' : 'opacity-70'}`}>
+                <div className="flex items-start justify-between gap-3 border-b border-dashed border-sand-300 p-5">
+                  <div className="min-w-0">
+                    <p className="font-mono text-lg font-extrabold tracking-wider text-navy-800">{p.code}</p>
+                    {p.description && <p className="mt-0.5 truncate text-xs text-navy-800/50">{p.description}</p>}
+                  </div>
+                  <Badge tone={st.tone}>{st.label}</Badge>
+                </div>
+                <div className="flex-1 space-y-3 p-5">
+                  <p className="text-3xl font-extrabold tracking-tight text-brand-500">
+                    {p.discountType === 'PERCENT' ? `${p.discountValue}% off` : `${formatPrice(p.discountValue, 'NPR')} off`}
+                  </p>
+                  <dl className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <dt className="font-bold uppercase tracking-[0.12em] text-navy-800/40">Minimum</dt>
+                      <dd className="mt-0.5 font-semibold text-navy-800">{p.minBookingAmount ? formatPrice(p.minBookingAmount, 'NPR') : 'None'}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-bold uppercase tracking-[0.12em] text-navy-800/40">Expires</dt>
+                      <dd className="mt-0.5 font-semibold text-navy-800">{p.expiresAt ? formatDate(p.expiresAt) : 'Never'}</dd>
+                    </div>
+                  </dl>
+                  <div>
+                    <div className="flex justify-between text-xs font-semibold text-navy-800/60">
+                      <span>Used</span>
+                      <span className="tabular-nums">
+                        {p.usedCount}
+                        {p.maxUses ? ` of ${p.maxUses}` : ' · unlimited'}
+                      </span>
+                    </div>
+                    {p.maxUses && (
+                      <div className="mt-1.5 h-1.5 bg-sand-200">
+                        <div className="h-full bg-brand-500" style={{ width: `${usage}%` }} />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 border-t border-sand-200 p-3">
+                  <button type="button" onClick={() => openEdit(p)} className="btn btn-dark btn-sm !px-3 !py-2">
+                    Edit
+                  </button>
+                  <button type="button" onClick={() => toggle(p)} className="btn btn-light btn-sm !px-3 !py-2">
+                    {p.isActive ? 'Pause' : 'Resume'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(p)}
+                    className="ml-auto flex h-9 w-9 items-center justify-center text-navy-800/40 hover:bg-red-50 hover:text-red-700"
+                    aria-label={`Delete ${p.code}`}
+                    title="Delete"
+                  >
+                    <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+                      <path d="M5 5l10 10M15 5L5 15" />
+                    </svg>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-          {error && <p className="text-sm text-red-600 bg-red-50 px-4 py-2 rounded-lg">{error}</p>}
-
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Code *</label>
-              <input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                placeholder="SUMMER20" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500 font-mono" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Optional internal note" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Type *</label>
-              <select value={form.discountType} onChange={(e) => setForm({ ...form, discountType: e.target.value as 'PERCENT' | 'FIXED' })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500">
-                <option value="PERCENT">Percentage (%)</option>
-                <option value="FIXED">Fixed amount (NPR)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Value * {form.discountType === 'PERCENT' ? '(1–100%)' : '(NPR)'}
-              </label>
-              <input required type="number" min={1} max={form.discountType === 'PERCENT' ? 100 : undefined}
-                value={form.discountValue} onChange={(e) => setForm({ ...form, discountValue: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Min booking (NPR)</label>
-              <input type="number" min={0} value={form.minBookingAmount} onChange={(e) => setForm({ ...form, minBookingAmount: e.target.value })}
-                placeholder="No minimum" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Max uses</label>
-              <input type="number" min={1} value={form.maxUses} onChange={(e) => setForm({ ...form, maxUses: e.target.value })}
-                placeholder="Unlimited" className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Expires at</label>
-              <input type="date" value={form.expiresAt} onChange={(e) => setForm({ ...form, expiresAt: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-200 rounded-none text-sm focus:outline-none focus:ring-2 focus:ring-red-500" />
-            </div>
-            <div className="flex items-center gap-2 pt-6">
-              <input type="checkbox" id="isActive" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                className="w-4 h-4 accent-red-600" />
-              <label htmlFor="isActive" className="text-sm font-medium text-gray-700">Active</label>
-            </div>
-          </div>
-
-          <div className="flex gap-3 pt-2">
-            <button type="submit" disabled={saving}
-              className="bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-semibold px-5 py-2.5 rounded-none text-sm transition-colors">
-              {saving ? 'Saving…' : editId ? 'Update' : 'Create'}
-            </button>
-            <button type="button" onClick={() => setShowForm(false)} className="text-gray-500 hover:text-gray-700 text-sm font-medium">
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        title={editId ? `Edit ${form.code}` : 'New promo code'}
+        width="max-w-lg"
+        footer={
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setOpen(false)} className="btn btn-light btn-sm">
               Cancel
             </button>
+            <button type="submit" form="promo-form" disabled={saving} className="btn btn-primary btn-sm">
+              {saving ? 'Saving…' : editId ? 'Save changes' : 'Create code'}
+            </button>
           </div>
-        </form>
-      )}
+        }
+      >
+        <form id="promo-form" ref={v.formRef} onSubmit={submit} noValidate className="space-y-5">
+          {error && <Alert>{error}</Alert>}
+          <Field label="Code" htmlFor="pr-code" required error={v.errors.code} hint="Letters, numbers, - and _. Travellers type it at checkout.">
+            <input
+              id="pr-code"
+              required
+              minLength={3}
+              maxLength={32}
+              pattern="[A-Za-z0-9_\-]+"
+              value={form.code}
+              onChange={(e) => {
+                set('code', e.target.value.toUpperCase().replace(/\s/g, ''));
+                v.clear('code');
+              }}
+              placeholder="DASHAIN15"
+              className="field font-mono uppercase tracking-wider"
+              {...v.invalid('code', 'pr-code')}
+            />
+          </Field>
+          <Field label="Internal note" htmlFor="pr-desc" error={v.errors.description}>
+            <input id="pr-desc" maxLength={200} value={form.description} onChange={(e) => { set('description', e.target.value); v.clear('description'); }} placeholder="e.g. Dashain festival campaign" className="field" {...v.invalid('description', 'pr-desc')} />
+          </Field>
 
-      {/* Table */}
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
-        </div>
-      ) : promos.length === 0 ? (
-        <div className="text-center py-12 text-gray-400">No promo codes yet.</div>
-      ) : (
-        <div className="bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider">
-                <tr>
-                  <th className="px-4 py-3 text-left font-medium">Code</th>
-                  <th className="px-4 py-3 text-left font-medium">Discount</th>
-                  <th className="px-4 py-3 text-left font-medium hidden sm:table-cell">Uses</th>
-                  <th className="px-4 py-3 text-left font-medium hidden md:table-cell">Expires</th>
-                  <th className="px-4 py-3 text-left font-medium">Status</th>
-                  <th className="px-4 py-3 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {promos.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3">
-                      <p className="font-mono font-semibold text-gray-900">{p.code}</p>
-                      {p.description && <p className="text-xs text-gray-400 mt-0.5">{p.description}</p>}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-gray-900">
-                      {p.discountType === 'PERCENT'
-                        ? `${p.discountValue}%`
-                        : formatPrice(p.discountValue, 'NPR')}
-                      {p.minBookingAmount && (
-                        <p className="text-xs text-gray-400">min {formatPrice(p.minBookingAmount, 'NPR')}</p>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 hidden sm:table-cell text-gray-600">
-                      {p.usedCount}{p.maxUses ? ` / ${p.maxUses}` : ''}
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell text-gray-500">
-                      {p.expiresAt ? new Date(p.expiresAt).toLocaleDateString() : '—'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <button onClick={() => toggleActive(p)}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-none ${p.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                        {p.isActive ? 'Active' : 'Inactive'}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button onClick={() => openEdit(p)} className="text-xs text-blue-600 hover:underline font-medium">Edit</button>
-                        <button onClick={() => remove(p.id)} className="text-xs text-red-500 hover:underline font-medium">Delete</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div>
+            <p className="field-label">Discount</p>
+            <div className="mb-3 grid grid-cols-2 border border-sand-300 bg-white p-0.5">
+              {(['PERCENT', 'FIXED'] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    set('discountType', t);
+                    v.clear('percent', 'fixed');
+                  }}
+                  className={`py-2 text-[11px] font-extrabold uppercase tracking-[0.12em] ${form.discountType === t ? 'bg-navy-800 text-white' : 'text-navy-800/55'}`}
+                >
+                  {t === 'PERCENT' ? 'Percentage' : 'Fixed NPR amount'}
+                </button>
+              ))}
+            </div>
+            {form.discountType === 'PERCENT' ? (
+              <div className="relative">
+                <input
+                  id="pr-percent"
+                  aria-label="Percentage off"
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={form.percent}
+                  onChange={(e) => {
+                    set('percent', e.target.value);
+                    v.clear('percent');
+                  }}
+                  className="field pr-10"
+                  {...v.invalid('percent', 'pr-percent')}
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-extrabold text-navy-800/45">%</span>
+              </div>
+            ) : (
+              <MoneyInput
+                id="pr-fixed"
+                currency="NPR"
+                value={form.fixedAmount}
+                onChange={(amount) => {
+                  set('fixedAmount', amount);
+                  v.clear('fixed');
+                }}
+                placeholder="1000"
+                invalid={Boolean(v.errors.fixed)}
+              />
+            )}
+            <FieldError id="pr-percent" message={v.errors.percent} />
+            <FieldError id="pr-fixed" message={v.errors.fixed} />
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Minimum spend" htmlFor="pr-min" hint="NPR bookings only" error={v.errors.min}>
+              <MoneyInput
+                id="pr-min"
+                currency="NPR"
+                value={form.minBookingAmount}
+                onChange={(amount) => {
+                  set('minBookingAmount', amount);
+                  v.clear('min', 'fixed');
+                }}
+                placeholder="None"
+                invalid={Boolean(v.errors.min)}
+              />
+            </Field>
+            <Field label="Max uses" htmlFor="pr-max" error={v.errors.maxUses}>
+              <input id="pr-max" type="number" min={1} step={1} value={form.maxUses} onChange={(e) => { set('maxUses', e.target.value); v.clear('maxUses'); }} placeholder="Unlimited" className="field" {...v.invalid('maxUses', 'pr-max')} />
+            </Field>
+          </div>
+          <Field label="Last day valid" htmlFor="pr-exp" hint="Leave empty to keep it running." error={v.errors.expiresAt}>
+            <input id="pr-exp" type="date" value={form.expiresAt} onChange={(e) => { set('expiresAt', e.target.value); v.clear('expiresAt'); }} className="field" {...v.invalid('expiresAt', 'pr-exp')} />
+          </Field>
+          <label className="flex cursor-pointer items-center gap-3 border border-sand-200 bg-white px-4 py-3">
+            <input type="checkbox" checked={form.isActive} onChange={(e) => set('isActive', e.target.checked)} className="h-4 w-4 accent-brand-500" />
+            <span className="text-sm font-bold text-navy-800">Live — travellers can use it now</span>
+          </label>
+        </form>
+      </Drawer>
     </div>
   );
 }

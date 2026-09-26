@@ -5,8 +5,6 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  OnModuleDestroy,
-  OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { BookingStatus, Currency, PaymentStatus, Prisma, UserRole, ServiceCategory } from '@prisma/client';
@@ -20,9 +18,54 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 
 export const LOYALTY_POINTS_PER_BOOKING = 10;
 
+/** Most extras one booking can carry ("frequently booked together" offers up to four). */
+export const MAX_ADDONS_PER_BOOKING = 5;
+
+interface AddonRequest {
+  departureId: string;
+  numberOfTravelers: number;
+  selection?: Record<string, unknown>;
+}
+
+/**
+ * Validates the add-ons list from a booking request. Traveller counts feed straight
+ * into slot accounting and the amount charged, so a negative or fractional count
+ * would release inventory and discount the booking — reject anything but 1–50.
+ */
+export function parseAddons(raw: unknown, primaryDepartureId: string): AddonRequest[] {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) throw new BadRequestException('Add-ons must be a list');
+  if (raw.length > MAX_ADDONS_PER_BOOKING) {
+    throw new BadRequestException(`A booking can include at most ${MAX_ADDONS_PER_BOOKING} add-ons`);
+  }
+
+  const seen = new Set<string>([primaryDepartureId]);
+  return raw.map((entry: unknown) => {
+    const addon = (entry ?? {}) as Record<string, unknown>;
+    const departureId = typeof addon.departureId === 'string' ? addon.departureId.trim() : '';
+    const travelers = addon.numberOfTravelers;
+
+    if (!departureId) throw new BadRequestException('Each add-on needs a departure');
+    if (typeof travelers !== 'number' || !Number.isInteger(travelers) || travelers < 1 || travelers > 50) {
+      throw new BadRequestException('Add-on traveller count must be a whole number from 1 to 50');
+    }
+    if (seen.has(departureId)) {
+      throw new BadRequestException('Each add-on must be a different departure from the rest of the booking');
+    }
+    seen.add(departureId);
+
+    const selection =
+      addon.selection && typeof addon.selection === 'object' && !Array.isArray(addon.selection)
+        ? (addon.selection as Record<string, unknown>)
+        : undefined;
+    return { departureId, numberOfTravelers: travelers, selection };
+  });
+}
+
 // Customer-facing fields — commission margin is internal, never shown to travellers
 const CUSTOMER_SELECT = {
   id: true,
+  parentBookingId: true, // add-ons are paid for through their main booking
   numberOfTravelers: true,
   totalAmount: true,
   totalCurrency: true,
@@ -95,7 +138,15 @@ const ADMIN_SELECT = {
   externalReference: true,
   holdExpiredAt: true,
   createdAt: true,
+  parentBookingId: true,
+  discountAmount: true,
+  permitFeeAmount: true,
   user: { select: { email: true, fullName: true } },
+  payments: {
+    select: { id: true, provider: true, status: true, amount: true, currency: true, createdAt: true },
+    orderBy: { createdAt: 'desc' as const },
+    take: 5,
+  },
   departure: {
     select: {
       id: true,
@@ -141,6 +192,7 @@ const ADMIN_SELECT = {
 };
 
 import { CacheInvalidationService } from '../common/cache-invalidation.service';
+import { NotificationsService } from '../mail/notifications.service';
 
 @Injectable()
 export class BookingsService {
@@ -153,6 +205,7 @@ export class BookingsService {
     private readonly promoService: PromoService,
     private readonly loyaltyService: LoyaltyService,
     private readonly cacheInvalidationService: CacheInvalidationService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private resolveUnitPrice(
@@ -197,6 +250,10 @@ export class BookingsService {
   }
 
   async create(userId: string, dto: CreateBookingDto) {
+    // Validate add-ons before touching inventory: they arrive inside the free-form
+    // `selection` object, so class-validator never sees them.
+    const addons = parseAddons(dto.selection?.addons, dto.departureId);
+
     const booking = await this.prisma.$transaction(async (tx) => {
       // Load departure with package+supplier so we can snapshot commission
       const departure = await tx.departure.findUnique({
@@ -208,7 +265,8 @@ export class BookingsService {
         },
       });
 
-      if (!departure || !departure.isActive) {
+      // A deactivated product stays hidden even if someone has a departure id for it.
+      if (!departure || !departure.isActive || departure.package.isActive === false) {
         throw new NotFoundException('Departure not found or not available');
       }
 
@@ -256,7 +314,7 @@ export class BookingsService {
       let discountAmount = 0;
       let promoCodeId: string | null = null;
       if (dto.promoCode) {
-        const promo = await this.promoService.applyCode(dto.promoCode, subtotal);
+        const promo = await this.promoService.applyCode(dto.promoCode, subtotal, primaryPrice.currency, tx);
         discountAmount = promo.discount;
         promoCodeId    = promo.promoCodeId;
       }
@@ -346,8 +404,8 @@ export class BookingsService {
       );
 
       // 5. Create add-on bookings if present in selection
-      if (dto.selection?.addons && Array.isArray(dto.selection.addons)) {
-        for (const addon of dto.selection.addons) {
+      if (addons.length > 0) {
+        for (const addon of addons) {
           const addonDep = await tx.departure.findUnique({
             where: { id: addon.departureId },
             include: {
@@ -356,8 +414,11 @@ export class BookingsService {
               },
             },
           });
-          if (!addonDep || !addonDep.isActive) {
+          if (!addonDep || !addonDep.isActive || addonDep.package.isActive === false) {
             throw new NotFoundException(`Add-on departure not found or not available`);
+          }
+          if (addonDep.startDate < new Date()) {
+            throw new BadRequestException(`${addonDep.package.title} has already departed on that date`);
           }
 
           // Atomic conditional update — check + increment slots
@@ -719,11 +780,13 @@ export class BookingsService {
     if (row.status !== BookingStatus.PENDING) {
       throw new BadRequestException(`Only PENDING bookings can be confirmed (current: ${row.status})`);
     }
-    return this.prisma.booking.update({
+    const confirmed = await this.prisma.booking.update({
       where: { id },
       data: { status: BookingStatus.CONFIRMED },
       select: ADMIN_SELECT,
     });
+    void this.notifications.bookingConfirmed(id);
+    return confirmed;
   }
 
   // Admin: CONFIRMED → COMPLETED + loyalty award (idempotent)

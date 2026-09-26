@@ -1,134 +1,178 @@
-'use client';
-
 import Link from 'next/link';
+import Logo from './brand/logo';
+import NewsletterForm from './newsletter-form';
+import { site } from '@/lib/site';
+import { CATEGORIES, EXPERIENCE_CATEGORIES } from '@/lib/categories';
+import CookieSettingsButton from './cookie-settings-button';
+import { PAYMENT_LOGOS, PaymentLogo, type PaymentBrand } from './payment-logos';
+
+const COLUMNS = [
+  {
+    title: 'Experiences',
+    links: EXPERIENCE_CATEGORIES.map((key) => ({ href: `/catalog?category=${key}`, label: CATEGORIES[key].plural })),
+  },
+  {
+    title: 'Travel',
+    links: [
+      { href: '/flights', label: 'Domestic & international flights' },
+      { href: '/hotels', label: 'Hotels & lodges' },
+      { href: '/buses', label: 'Tourist buses' },
+      { href: '/gallery', label: 'Photo gallery' },
+      { href: '/blog', label: 'Travel journal' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { href: '/about', label: 'About us' },
+      { href: '/contact', label: 'Contact' },
+      { href: '/faq', label: 'FAQ' },
+      { href: '/bookings', label: 'Manage bookings' },
+      { href: '/loyalty', label: 'Loyalty rewards' },
+    ],
+  },
+];
+
+const CONTACT_ICONS = {
+  phone: 'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2',
+  mail: 'M4 6h16v12H4V6zm0 0l8 7 8-7',
+  pin: 'M12 21s-7-6.2-7-11.5A7 7 0 0119 9.5C19 14.8 12 21 12 21zm0-9a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+};
+
+const LEGAL = [
+  { href: '/terms', label: 'Terms' },
+  { href: '/privacy', label: 'Privacy' },
+  { href: '/refund-policy', label: 'Cancellations & refunds' },
+  { href: '/cookie-policy', label: 'Cookies' },
+];
+
+const SOCIAL_ICONS: Record<string, string> = {
+  facebook: 'M14 8h3V4h-3c-2.8 0-5 2.2-5 5v2H6v4h3v9h4v-9h3l1-4h-4V9c0-.6.4-1 1-1z',
+  instagram: 'M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4zm5 5a4 4 0 100 8 4 4 0 000-8zm5.5-2a1 1 0 100 2 1 1 0 000-2z',
+  youtube: 'M22 8.2a3 3 0 00-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 002 8.2 31 31 0 001.6 12a31 31 0 00.4 3.8 3 3 0 002.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 002.1-2.1c.3-1.2.4-2.5.4-3.8s-.1-2.6-.4-3.8zM10 15V9l5.2 3z',
+  tiktok: 'M16.5 3c.3 2.3 1.7 3.8 4 4v3.2a7.4 7.4 0 01-4-1.2v6.2a6 6 0 11-6-6c.3 0 .7 0 1 .1v3.3a2.8 2.8 0 102 2.6V3z',
+};
 
 export default function Footer() {
-  return (
-    <footer className="bg-[#19284D] text-slate-300 mt-auto border-t border-slate-800">
-      {/* ── Top Newsletter Bar ── */}
-      <div className="border-b border-slate-800/80 py-12 bg-[#0E1833]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div>
-            <span className="text-[#FF5B00] text-xs font-extrabold uppercase tracking-widest block mb-1">
-              Stay Connected
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-heading font-bold text-white tracking-tight">
-              Get Exclusive Nepal Travel Deals &amp; Guides
-            </h3>
-            <p className="text-slate-300 text-sm sm:text-base mt-1">
-              Subscribe for seasonal trekking discounts, flight deals, and insider Himalayan travel stories.
-            </p>
-          </div>
+  const socials = Object.entries(site.social).filter(([, url]) => url);
 
-          <form className="flex w-full md:w-auto gap-2" onSubmit={(e) => e.preventDefault()}>
-            <input
-              type="email"
-              placeholder="Enter your email address..."
-              required
-              className="bg-[#19284D] border border-slate-700 text-white placeholder-slate-400 text-sm px-5 py-3.5 rounded-none focus:outline-none focus:ring-2 focus:ring-[#FF5B00] min-w-[280px]"
-            />
-            <button
-              type="submit"
-              className="bg-[#FF5B00] hover:bg-[#e05000] text-white text-sm font-extrabold px-7 py-3.5 rounded-none transition-all shadow-md shadow-[#FF5B00]/20 whitespace-nowrap cursor-pointer uppercase tracking-wider"
-            >
-              Subscribe
-            </button>
-          </form>
+  return (
+    <footer className="relative mt-auto overflow-hidden bg-navy-950 text-white">
+      {/* Giant wordmark watermark */}
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 select-none whitespace-nowrap font-heading text-[16vw] font-extrabold leading-none tracking-tighter text-white/[0.025]">
+        YATRA NEPAL
+      </div>
+
+      {/* Brand edge: a clean finish against whatever ends the page, even a dark photo. */}
+      <div aria-hidden="true" className="relative h-px bg-brand-500/70" />
+
+      {/* Newsletter — a lighter band, so the footer reads in two distinct layers. */}
+      <div className="relative border-b border-brand-500/70 bg-navy-900">
+        <div className="container-x grid gap-10 py-16 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:py-20">
+          <div>
+            <p className="eyebrow">The dispatch</p>
+            <h2 className="mt-4 text-3xl font-extrabold leading-tight sm:text-4xl">
+              Fresh trails, festival dates &amp; <span className="serif-accent text-brand-400">member-only</span> departures.
+            </h2>
+          </div>
+          <NewsletterForm />
         </div>
       </div>
 
-      {/* ── Main Footer Columns ── */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-8 mb-12">
+      <div className="container-x relative py-16">
+        <div className="grid gap-12 lg:grid-cols-[1.3fr_2fr]">
+          <div className="max-w-sm">
+            <Logo tone="light" />
+            <p className="mt-6 text-sm leading-relaxed text-white/60">{site.description}</p>
 
-          {/* Brand Col */}
-          <div className="col-span-2 sm:col-span-3 md:col-span-1">
-            <Link href="/" className="flex items-center gap-2.5 mb-4 group">
-              <div className="w-10 h-10 rounded-none bg-[#FF5B00] text-white flex items-center justify-center font-bold shadow-md shadow-[#FF5B00]/20">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                </svg>
-              </div>
-              <span className="font-heading font-bold text-2xl sm:text-3xl tracking-tight text-white leading-none">
-                Yatra<span className="text-[#FF5B00]">Nepal</span>
-              </span>
-            </Link>
-
-            <p className="text-sm text-slate-300 leading-relaxed mb-6">
-              Nepal&apos;s premier travel marketplace. Book 100% verified tours, mountain treks, flights, hotels, and luxury bus routes with local experts.
-            </p>
-
-            <div className="space-y-2.5">
-              <span className="text-xs uppercase tracking-wider font-extrabold text-[#FF5B00] block">Accepted Gateways</span>
-              <div className="flex gap-2 flex-wrap">
-                {['eSewa', 'Khalti', 'ConnectIPS', 'Visa', 'Mastercard', 'Stripe'].map((p) => (
-                  <span key={p} className="text-xs font-bold bg-[#0E1833] text-slate-200 px-3.5 py-1.5 rounded-none border border-slate-700">
-                    {p}
+            <ul className="mt-8 space-y-3.5 text-sm">
+              {[
+                { label: 'Call', icon: CONTACT_ICONS.phone, text: site.contact.phone, href: site.contact.phoneHref },
+                { label: 'Email', icon: CONTACT_ICONS.mail, text: site.contact.email, href: `mailto:${site.contact.email}` },
+                {
+                  label: 'Visit',
+                  icon: CONTACT_ICONS.pin,
+                  text: `${site.contact.address.street}, ${site.contact.address.city} ${site.contact.address.postalCode}, ${site.contact.address.countryName}`,
+                  href: '/contact#map',
+                },
+              ].map((row) => (
+                <li key={row.label} className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-white/15 text-brand-400" aria-hidden="true">
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                      <path d={row.icon} />
+                    </svg>
                   </span>
+                  <a href={row.href} className={`link-underline ${row.label === 'Visit' ? 'text-white/70 hover:text-white' : 'font-semibold text-white'}`}>
+                    <span className="sr-only">{row.label}: </span>
+                    {row.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            {socials.length > 0 && (
+              <div className="mt-8 flex gap-2">
+                {socials.map(([name, url]) => (
+                  <a
+                    key={name}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={name}
+                    className="flex h-10 w-10 items-center justify-center border border-white/15 text-white/70 transition-colors hover:border-brand-500 hover:bg-brand-500 hover:text-white"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+                      <path d={SOCIAL_ICONS[name]} />
+                    </svg>
+                  </a>
                 ))}
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Explore */}
-          <div>
-            <h4 className="text-white font-heading font-bold text-lg sm:text-xl uppercase tracking-wider mb-5">Explore Tours</h4>
-            <ul className="space-y-3 text-sm font-medium text-slate-300">
-              <li><Link href="/catalog?category=TREKKING" className="hover:text-[#FF5B00] transition-colors">Himalayan Trekking</Link></li>
-              <li><Link href="/catalog?category=EXPEDITION" className="hover:text-[#FF5B00] transition-colors">Mountain Expeditions</Link></li>
-              <li><Link href="/catalog?category=ADVENTURE" className="hover:text-[#FF5B00] transition-colors">Adventure Sports</Link></li>
-              <li><Link href="/catalog?category=SPIRITUAL_CULTURAL" className="hover:text-[#FF5B00] transition-colors">Cultural &amp; Spiritual</Link></li>
-              <li><Link href="/flights" className="hover:text-[#FF5B00] transition-colors">Domestic Flights</Link></li>
-              <li><Link href="/hotels" className="hover:text-[#FF5B00] transition-colors">Luxury Resorts &amp; Hotels</Link></li>
-              <li><Link href="/buses" className="hover:text-[#FF5B00] transition-colors">Tourist Bus Routes</Link></li>
-            </ul>
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3">
+            {COLUMNS.map((col) => (
+              <nav key={col.title} aria-label={col.title}>
+                <h3 className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-400">{col.title}</h3>
+                <ul className="mt-5 space-y-3">
+                  {col.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="text-sm text-white/70 transition-colors hover:text-white">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
-
-          {/* Company */}
-          <div>
-            <h4 className="text-white font-heading font-bold text-lg sm:text-xl uppercase tracking-wider mb-5">Company</h4>
-            <ul className="space-y-3 text-sm font-medium text-slate-300">
-              <li><Link href="/about" className="hover:text-[#FF5B00] transition-colors">About Yatra Nepal</Link></li>
-              <li><Link href="/blog" className="hover:text-[#FF5B00] transition-colors">Travel Blog &amp; Guides</Link></li>
-              <li><Link href="/contact" className="hover:text-[#FF5B00] transition-colors">Contact Support</Link></li>
-              <li><Link href="/faq" className="hover:text-[#FF5B00] transition-colors">Frequently Asked Questions</Link></li>
-              <li><Link href="/gallery" className="hover:text-[#FF5B00] transition-colors">Nepal Photo Gallery</Link></li>
-            </ul>
-          </div>
-
-          {/* Account */}
-          <div>
-            <h4 className="text-white font-heading font-bold text-lg sm:text-xl uppercase tracking-wider mb-5">Traveler Portal</h4>
-            <ul className="space-y-3 text-sm font-medium text-slate-300">
-              <li><Link href="/login" className="hover:text-[#FF5B00] transition-colors">Sign In</Link></li>
-              <li><Link href="/register" className="hover:text-[#FF5B00] transition-colors">Create Account</Link></li>
-              <li><Link href="/bookings" className="hover:text-[#FF5B00] transition-colors">Manage Bookings</Link></li>
-              <li><Link href="/loyalty" className="hover:text-[#FF5B00] transition-colors">Loyalty Rewards Program</Link></li>
-              <li><Link href="/wishlist" className="hover:text-[#FF5B00] transition-colors">Saved Wishlist</Link></li>
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h4 className="text-white font-heading font-bold text-lg sm:text-xl uppercase tracking-wider mb-5">Legal &amp; Trust</h4>
-            <ul className="space-y-3 text-sm font-medium text-slate-300">
-              <li><Link href="/terms" className="hover:text-[#FF5B00] transition-colors">Terms &amp; Conditions</Link></li>
-              <li><Link href="/privacy" className="hover:text-[#FF5B00] transition-colors">Privacy Policy</Link></li>
-              <li><Link href="/refund-policy" className="hover:text-[#FF5B00] transition-colors">Cancellation &amp; Refund Policy</Link></li>
-              <li><Link href="/cookie-policy" className="hover:text-[#FF5B00] transition-colors">Cookie Policy</Link></li>
-            </ul>
-          </div>
-
         </div>
 
-        {/* ── Bottom Bar ── */}
-        <div className="border-t border-slate-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm font-semibold text-slate-400">
-          <p suppressHydrationWarning>© {new Date().getFullYear()} Yatra Nepal Marketplace Ltd. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <span>Kathmandu • Pokhara • Lalitpur</span>
-            <span className="text-slate-700">|</span>
-            <span className="text-[#FF5B00] font-extrabold uppercase tracking-wider">Nepal&apos;s Premier Marketplace</span>
-          </div>
+        <div className="mt-14 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-brand-500/70 pt-8">
+          <span className="mr-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40">We accept</span>
+          <ul className="flex flex-wrap items-center gap-x-6 gap-y-3" aria-label="Payment methods">
+            {site.paymentMethods
+              .filter((method): method is PaymentBrand => method in PAYMENT_LOGOS)
+              .map((method) => (
+                <li key={method}>
+                  <PaymentLogo brand={method} />
+                </li>
+              ))}
+          </ul>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-4 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © <span suppressHydrationWarning>{new Date().getFullYear()}</span> {site.legalName}. All rights reserved.
+          </p>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
+            {LEGAL.map((link) => (
+              <Link key={link.href} href={link.href} className="hover:text-white">
+                {link.label}
+              </Link>
+            ))}
+            <CookieSettingsButton className="hover:text-white" />
+          </nav>
         </div>
       </div>
     </footer>

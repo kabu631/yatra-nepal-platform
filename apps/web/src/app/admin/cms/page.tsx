@@ -1,31 +1,32 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { cmsAdminApi, type CmsPage } from '@/lib/api';
+import { cmsAdminApi, ApiError, type CmsPage } from '@/lib/api';
+import { formatDate } from '@/lib/format';
+import { AdminPageHeader, Alert, Badge, Icon, LoadingBlock, Panel } from '@/components/admin/ui';
 
 const SITE_PAGES = [
   {
-    group: 'Main Pages',
+    group: 'Main pages',
     pages: [
-      { slug: 'about',   title: 'About Us',   icon: '🏔', href: '/about' },
-      { slug: 'gallery', title: 'Gallery',    icon: '🖼️', href: '/gallery' },
-      { slug: 'contact', title: 'Contact Us', icon: '📞', href: '/contact' },
+      { slug: 'about', title: 'About us', href: '/about', note: 'Your story, team and values' },
+      { slug: 'gallery', title: 'Gallery', href: '/gallery', note: 'Intro text above the photo grid' },
+      { slug: 'contact', title: 'Contact', href: '/contact', note: 'Office address, phone and hours' },
     ],
   },
   {
-    group: 'Legal & Policies',
-    pages: [
-      { slug: 'terms',         title: 'Terms & Conditions',    icon: '📜', href: '/terms' },
-      { slug: 'privacy',       title: 'Privacy Policy',        icon: '🔒', href: '/privacy' },
-      { slug: 'refund-policy', title: 'Refund & Cancellation', icon: '↩️', href: '/refund-policy' },
-      { slug: 'cookie-policy', title: 'Cookie Policy',         icon: '🍪', href: '/cookie-policy' },
-    ],
+    group: 'Help',
+    pages: [{ slug: 'faq', title: 'FAQ', href: '/faq', note: 'Questions become an accordion automatically' }],
   },
   {
-    group: 'Help & Support',
+    group: 'Legal & policies',
     pages: [
-      { slug: 'faq', title: 'FAQ', icon: '❓', href: '/faq' },
+      { slug: 'terms', title: 'Terms & conditions', href: '/terms', note: 'Booking terms' },
+      { slug: 'privacy', title: 'Privacy policy', href: '/privacy', note: 'How you handle personal data' },
+      { slug: 'refund-policy', title: 'Refund & cancellation', href: '/refund-policy', note: 'Cancellation windows and fees' },
+      { slug: 'cookie-policy', title: 'Cookie policy', href: '/cookie-policy', note: 'Matches the cookie banner' },
     ],
   },
 ];
@@ -34,147 +35,116 @@ const ALL_SLUGS = SITE_PAGES.flatMap((g) => g.pages.map((p) => p.slug));
 
 export default function AdminCmsPage() {
   const { token } = useAuth();
-  const [pagesMap, setPagesMap] = useState<Record<string, CmsPage>>({});
+  const [pages, setPages] = useState<Record<string, CmsPage>>({});
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
-  const [seedMsg, setSeedMsg] = useState('');
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
-  const loadPages = useCallback(() => {
+  const load = useCallback(() => {
     if (!token) return;
     setLoading(true);
-    cmsAdminApi.list(token).then((all) => {
-      const map: Record<string, CmsPage> = {};
-      all.forEach((p) => { map[p.slug] = p; });
-      setPagesMap(map);
-    }).finally(() => setLoading(false));
+    cmsAdminApi
+      .list(token)
+      .then((all) => setPages(Object.fromEntries(all.map((p) => [p.slug, p]))))
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load pages.'))
+      .finally(() => setLoading(false));
   }, [token]);
 
-  useEffect(() => { loadPages(); }, [loadPages]);
+  useEffect(() => load(), [load]);
 
-  async function handleSeed() {
+  async function createMissing() {
     if (!token) return;
     setSeeding(true);
+    setError('');
     try {
-      const result = await cmsAdminApi.seedDefaults(token);
-      setSeedMsg(`✅ ${result.seeded.length} pages initialised`);
-      loadPages();
-    } catch {
-      setSeedMsg('Failed to seed');
+      await cmsAdminApi.seedDefaults(token);
+      setNotice('Missing pages were created with starter text — existing pages were left untouched.');
+      load();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not create the missing pages.');
     } finally {
       setSeeding(false);
-      setTimeout(() => setSeedMsg(''), 4000);
     }
   }
 
-  async function handleToggle(page: CmsPage) {
+  async function toggle(page: CmsPage) {
     if (!token) return;
-    const updated = await cmsAdminApi.update(page.id, { isPublished: !page.isPublished }, token);
-    setPagesMap((m) => ({ ...m, [updated.slug]: updated }));
+    try {
+      const updated = await cmsAdminApi.update(page.id, { isPublished: !page.isPublished }, token);
+      setPages((m) => ({ ...m, [updated.slug]: updated }));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Could not update that page.');
+    }
   }
 
-  const missing = ALL_SLUGS.filter((s) => !pagesMap[s]);
+  const missing = ALL_SLUGS.filter((s) => !pages[s]);
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Manage Pages</h1>
-          <p className="text-sm text-gray-500 mt-1">Edit the content of your site pages directly from here.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          {seedMsg && <span className="text-sm text-green-600 font-medium">{seedMsg}</span>}
-          {missing.length > 0 && (
-            <button
-              onClick={handleSeed}
-              disabled={seeding}
-              className="bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
-            >
-              {seeding ? 'Initialising…' : `⚡ Init ${missing.length} missing page${missing.length > 1 ? 's' : ''}`}
+      <AdminPageHeader
+        eyebrow="Content"
+        title="Pages"
+        description="Edit the text on your information pages. Changes go live as soon as you save."
+        actions={
+          missing.length > 0 && (
+            <button type="button" onClick={createMissing} disabled={seeding} className="btn btn-primary btn-sm">
+              {seeding ? 'Creating…' : `Create ${missing.length} missing page${missing.length > 1 ? 's' : ''}`}
             </button>
-          )}
-          {missing.length === 0 && (
-            <button
-              onClick={handleSeed}
-              disabled={seeding}
-              className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              {seeding ? 'Running…' : 'Re-seed defaults'}
-            </button>
-          )}
-        </div>
-      </div>
+          )
+        }
+      />
+
+      {(error || notice) && <div className="mb-5">{error ? <Alert>{error}</Alert> : <Alert tone="success">{notice}</Alert>}</div>}
 
       {loading ? (
-        <div className="text-center py-16 text-gray-400">Loading…</div>
+        <LoadingBlock label="Loading pages" />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {SITE_PAGES.map((group) => (
-            <div key={group.group}>
-              <h2 className="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3 px-1">
-                {group.group}
-              </h2>
-              <div className="bg-white rounded-none shadow-sm border border-gray-100 overflow-hidden divide-y divide-gray-50">
+            <Panel key={group.group} title={group.group} bodyClassName="">
+              <ul className="divide-y divide-sand-100">
                 {group.pages.map((def) => {
-                  const page = pagesMap[def.slug];
+                  const page = pages[def.slug];
                   return (
-                    <div
-                      key={def.slug}
-                      className="flex items-center gap-4 px-5 py-4 hover:bg-gray-50/50 transition-colors"
-                    >
-                      <span className="text-xl shrink-0 w-8 text-center">{def.icon}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-gray-900">{def.title}</p>
-                        <p className="text-xs text-gray-400 font-mono mt-0.5">/{def.slug}</p>
+                    <li key={def.slug} className="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-navy-50 text-navy-700">
+                        <Icon name="pages" className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-[12rem] flex-1">
+                        <p className="font-bold text-navy-800">{def.title}</p>
+                        <p className="text-xs text-navy-800/50">
+                          {def.href} · {def.note}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        {page ? (
-                          <>
-                            <button
-                              onClick={() => handleToggle(page)}
-                              className={`text-xs font-semibold px-2.5 py-1 rounded-none transition-colors cursor-pointer border ${
-                                page.isPublished
-                                  ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
-                              }`}
-                            >
-                              {page.isPublished ? '● Published' : '○ Draft'}
-                            </button>
-                            <span className="text-xs text-gray-400 hidden sm:inline">
-                              {new Date(page.updatedAt).toLocaleDateString()}
-                            </span>
-                            <Link
-                              href={`/admin/cms/${page.id}/edit`}
-                              className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition-colors"
-                            >
-                              Edit
-                            </Link>
-                            <a
-                              href={def.href}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-xs text-blue-500 hover:text-blue-700 font-medium"
-                            >
-                              View ↗
-                            </a>
-                          </>
-                        ) : (
-                          <>
-                            <span className="text-xs text-gray-400 italic">Not created yet</span>
-                            <button
-                              onClick={handleSeed}
-                              disabled={seeding}
-                              className="text-xs text-amber-600 hover:underline font-medium disabled:opacity-50"
-                            >
-                              Initialise
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                      {page ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="hidden text-xs text-navy-800/40 md:inline">Updated {formatDate(page.updatedAt)}</span>
+                          <button type="button" onClick={() => toggle(page)} title={page.isPublished ? 'Click to hide' : 'Click to publish'}>
+                            <Badge tone={page.isPublished ? 'success' : 'warning'}>{page.isPublished ? 'Published' : 'Draft'}</Badge>
+                          </button>
+                          <Link href={`/admin/cms/${page.id}/edit`} className="btn btn-dark btn-sm !px-3 !py-2">
+                            Edit
+                          </Link>
+                          <a
+                            href={def.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex h-9 w-9 items-center justify-center text-navy-800/50 hover:bg-sand-100 hover:text-navy-800"
+                            aria-label={`View ${def.title}`}
+                            title="View on the website"
+                          >
+                            <Icon name="external" className="h-4 w-4" />
+                          </a>
+                        </div>
+                      ) : (
+                        <Badge tone="neutral">Not created</Badge>
+                      )}
+                    </li>
                   );
                 })}
-              </div>
-            </div>
+              </ul>
+            </Panel>
           ))}
         </div>
       )}

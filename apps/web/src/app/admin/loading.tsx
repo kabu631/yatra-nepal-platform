@@ -1,33 +1,22 @@
 export default function AdminLoading() {
   return (
-    <div className="space-y-6 animate-pulse">
-      {/* Page title skeleton */}
-      <div>
-        <div className="h-7 w-48 bg-gray-200 rounded mb-2" />
-        <div className="h-4 w-32 bg-gray-100 rounded" />
+    <div className="space-y-8" aria-busy="true" aria-label="Loading">
+      <div className="space-y-3 border-b border-sand-200 pb-6">
+        <div className="skeleton h-3 w-24" />
+        <div className="skeleton h-8 w-72" />
+        <div className="skeleton h-3 w-96 max-w-full" />
       </div>
-
-      {/* Stats row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-none p-5 border border-gray-100">
-            <div className="h-4 w-20 bg-gray-200 rounded mb-3" />
-            <div className="h-8 w-24 bg-gray-200 rounded" />
-          </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="skeleton h-28" />
         ))}
       </div>
-
-      {/* Table skeleton */}
-      <div className="bg-white rounded-none border border-gray-100 overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100">
-          <div className="h-5 w-40 bg-gray-200 rounded" />
-        </div>
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="px-5 py-4 border-b border-gray-50 flex gap-4">
-            <div className="h-4 bg-gray-100 rounded flex-1" />
-            <div className="h-4 bg-gray-100 rounded w-24" />
-            <div className="h-4 bg-gray-100 rounded w-20" />
-            <div className="h-4 bg-gray-100 rounded w-16" />
+      <div className="border border-sand-200 bg-white">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="flex gap-4 border-b border-sand-100 px-6 py-5">
+            <div className="skeleton h-4 flex-1" />
+            <div className="skeleton h-4 w-24" />
+            <div className="skeleton h-4 w-20" />
           </div>
         ))}
       </div>

@@ -1,107 +1,106 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth-context';
+import { useSearchParams } from 'next/navigation';
+import { useAuth, safeNextPath } from '@/lib/auth-context';
 import { ApiError } from '@/lib/api';
+import FormAlert from '@/components/auth/form-alert';
+import FieldError from '@/components/ui/field-error';
+import { emailError } from '@/lib/validation';
+import { useValidation } from '@/lib/use-validation';
 
-export default function LoginPage() {
+function LoginForm() {
   const { login } = useAuth();
-  const [email, setEmail]       = useState('');
+  const next = safeNextPath(useSearchParams().get('next'));
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError]       = useState('');
-  const [loading, setLoading]   = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { errors, check, clear, invalid, formRef } = useValidation<'email' | 'password'>();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    if (!check({ email: emailError(email), password: password ? undefined : 'Enter your password.' })) return;
     setLoading(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password, next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Sign-in failed. Please try again.');
-    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-[calc(100vh-9rem)] flex items-center justify-center px-4 py-16 bg-[#F5F7FA]">
-      <div className="w-full max-w-md">
-        {/* Card */}
-        <div className="bg-white rounded-none shadow-xl border border-slate-200 p-8">
-          <div className="mb-6">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-2">
-              Authentication Portal
-            </div>
-            <h1 className="text-2xl font-heading font-bold text-[#19284D]">Welcome Back</h1>
-            <p className="text-slate-500 text-xs mt-1">Sign in to your Yatra Nepal account</p>
-          </div>
+    <>
+      <p className="eyebrow">Welcome back</p>
+      <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-navy-800">Sign in</h1>
+      <p className="mt-2 text-sm text-navy-800/60">
+        {next?.startsWith('/bookings/new') ? 'Sign in to finish your booking — your selection is saved.' : 'Access your bookings, wishlist and rewards.'}
+      </p>
 
-          {error && (
-            <div className="mb-5 px-4 py-3 bg-[#FFF4EE] border border-red-300 rounded-none text-red-800 text-xs font-bold">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1"
-              >
-                Email Address
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                placeholder="admin@yatranepal.com"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-none text-xs font-semibold focus:outline-none focus:border-[#FF5B00] transition-colors"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="password" className="block text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  Password
-                </label>
-                <Link href="/forgot-password" className="text-xs font-bold text-[#FF5B00] hover:underline">
-                  Forgot password?
-                </Link>
-              </div>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 border border-slate-300 rounded-none text-xs font-semibold focus:outline-none focus:border-[#FF5B00] transition-colors"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white py-3 rounded-none font-extrabold text-xs uppercase tracking-wider transition-colors shadow-xs cursor-pointer"
-            >
-              {loading ? 'Signing in…' : 'Sign In'}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-xs text-slate-500">
-            Don&apos;t have an account?{' '}
-            <Link href="/register" className="text-[#FF5B00] font-extrabold hover:underline">
-              Register free
-            </Link>
-          </p>
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+        {error && <FormAlert>{error}</FormAlert>}
+        <div>
+          <label htmlFor="login-email" className="field-label">Email address</label>
+          <input id="login-email" type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); clear('email'); }} className="field" placeholder="you@example.com" {...invalid('email', 'login-email')} />
+          <FieldError id="login-email" message={errors.email} />
         </div>
-      </div>
-    </div>
+        <div>
+          <span className="flex items-center justify-between">
+            <label htmlFor="login-password" className="field-label">Password</label>
+            <Link href="/forgot-password" className="mb-1.5 text-xs font-bold text-brand-600 hover:underline">
+              Forgot password?
+            </Link>
+          </span>
+          <span className="relative block">
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              required
+              maxLength={128}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clear('password');
+              }}
+              className="field pr-16"
+              placeholder="••••••••"
+              {...invalid('password', 'login-password')}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((s) => !s)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-navy-800/50 hover:text-navy-800"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? 'Hide' : 'Show'}
+            </button>
+          </span>
+          <FieldError id="login-password" message={errors.password} />
+        </div>
+        <button type="submit" disabled={loading} className="btn btn-primary w-full !py-4">
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+
+      <p className="mt-8 text-sm text-navy-800/60">
+        New to Yatra Nepal?{' '}
+        <Link href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'} className="font-extrabold text-brand-600 hover:underline">
+          Create a free account
+        </Link>
+      </p>
+    </>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="h-96 skeleton" />}>
+      <LoginForm />
+    </Suspense>
   );
 }

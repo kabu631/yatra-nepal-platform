@@ -1,20 +1,25 @@
-import { cookies } from 'next/headers';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
 import { NationalityProvider } from '@/context/nationality';
 import NationalityModal from '@/components/nationality-modal';
+import CookieConsent from '@/components/cookie-consent';
+import Analytics from '@/components/analytics';
+import BackToTop from '@/components/back-to-top';
 
-export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const visitorType = cookieStore.get('yatra_visitor_type')?.value;
-  const countryName = cookieStore.get('yatra_country')?.value;
-
+// No cookies() or headers() here: every public page can be statically rendered
+// and cached. Visitor pricing is applied client-side (see context/nationality).
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
-    <NationalityProvider initialVisitorType={visitorType} initialCountryName={countryName}>
+    <NationalityProvider>
       <NationalityModal />
       <Header />
-      <main className="flex-1">{children}</main>
+      <main id="main" className="flex-1">
+        {children}
+      </main>
       <Footer />
+      <BackToTop />
+      <CookieConsent />
+      <Analytics />
     </NationalityProvider>
   );
 }

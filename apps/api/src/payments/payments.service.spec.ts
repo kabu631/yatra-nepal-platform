@@ -14,6 +14,7 @@ import { KhaltiProvider } from './providers/khalti.provider';
 import { ConnectIpsProvider } from './providers/connectips.provider';
 import { StripeProvider } from './providers/stripe.provider';
 import { SupplierAdapterRegistry } from '../suppliers/supplier-adapter-registry.service';
+import { NotificationsService } from '../mail/notifications.service';
 
 // ── fixtures ──────────────────────────────────────────────────────────────
 
@@ -59,7 +60,7 @@ const pendingPayment = {
 // ── mock setup ────────────────────────────────────────────────────────────
 
 const mockTx = {
-  payment:            { create: jest.fn(), update: jest.fn(), updateMany: jest.fn() },
+  payment:            { create: jest.fn(), update: jest.fn(), updateMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
   booking:            { update: jest.fn() },
   departure:          { update: jest.fn() },
   flightDetails:      { update: jest.fn() },
@@ -85,6 +86,14 @@ const mockPrisma = {
 };
 
 const mockFake = {
+  initiate: jest.fn(),
+  verify: jest.fn(),
+  refund: jest.fn(),
+  cancel: jest.fn(),
+};
+
+// eSewa can't cancel an attempt, so the time window applies.
+const mockEsewa = {
   initiate: jest.fn(),
   verify: jest.fn(),
   refund: jest.fn(),
@@ -125,10 +134,11 @@ describe('PaymentsService', () => {
     mockTx.payment.updateMany.mockResolvedValue({ count: 1 });
     const module = await Test.createTestingModule({
       providers: [
+        { provide: NotificationsService, useValue: { bookingConfirmed: jest.fn(), passwordReset: jest.fn(), contactMessage: jest.fn() } },
         PaymentsService,
         { provide: PrismaService,            useValue: mockPrisma },
         { provide: FakeProvider,             useValue: mockFake },
-        { provide: EsewaProvider,            useValue: {} },
+        { provide: EsewaProvider,            useValue: mockEsewa },
         { provide: KhaltiProvider,           useValue: {} },
         { provide: ConnectIpsProvider,       useValue: {} },
         { provide: StripeProvider,           useValue: {} },
@@ -195,11 +205,68 @@ describe('PaymentsService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('throws ConflictException when a payment is already in progress', async () => {
-      mockPrisma.payment.findFirst.mockResolvedValue({ id: 'existing-pay' });
+    const openAttempt = (over: Record<string, unknown> = {}) => ({
+      id: 'existing-pay',
+      status: PaymentStatus.PENDING,
+      provider: PaymentProvider.ESEWA,
+      providerReference: 'esewa-ref',
+      createdAt: new Date(Date.now() - 5 * 60_000),
+      amount: 17_000_000,
+      currency: Currency.NPR,
+      ...over,
+    });
+
+    it('refuses a new payment when the booking is already paid', async () => {
+      mockPrisma.payment.findFirst.mockResolvedValue(openAttempt({ status: PaymentStatus.PAID }));
       await expect(
         service.initiate(USER_ID, { bookingId: BOOKING_ID, provider: PaymentProvider.FAKE }),
       ).rejects.toThrow(ConflictException);
+      expect(mockTx.payment.create).not.toHaveBeenCalled();
+    });
+
+    it('asks the traveller to wait while a recent gateway attempt could still be paid', async () => {
+      mockPrisma.payment.findFirst.mockResolvedValue(openAttempt());
+      await expect(
+        service.initiate(USER_ID, { bookingId: BOOKING_ID, provider: PaymentProvider.FAKE }),
+      ).rejects.toThrow(/start a new payment in [0-9]+ min/);
+      expect(mockPrisma.payment.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('retires an abandoned attempt once it is too old to be paid, then starts a new one', async () => {
+      mockPrisma.payment.findFirst.mockResolvedValue(openAttempt({ createdAt: new Date(Date.now() - 2 * 60 * 60_000) }));
+      await service.initiate(USER_ID, { bookingId: BOOKING_ID, provider: PaymentProvider.FAKE });
+      expect(mockPrisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: 'existing-pay', status: PaymentStatus.PENDING },
+        data: { status: PaymentStatus.FAILED },
+      });
+      expect(mockPrisma.paymentEvent.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ eventType: 'SUPERSEDED' }) }),
+      );
+      expect(mockTx.payment.create).toHaveBeenCalled();
+    });
+
+    it('retires an attempt straight away when its gateway can cancel it', async () => {
+      mockPrisma.payment.findFirst.mockResolvedValue(openAttempt({ provider: PaymentProvider.FAKE, providerReference: 'FAKE_1' }));
+      mockFake.cancel.mockResolvedValue(true);
+      await service.initiate(USER_ID, { bookingId: BOOKING_ID, provider: PaymentProvider.FAKE });
+      expect(mockFake.cancel).toHaveBeenCalledWith('FAKE_1');
+      expect(mockTx.payment.create).toHaveBeenCalled();
+    });
+
+    it('never sends a US dollar booking to a rupee-only wallet', async () => {
+      mockPrisma.booking.findUnique.mockResolvedValue({ ...pendingBooking, totalAmount: 50_000, totalCurrency: Currency.USD });
+      await expect(
+        service.initiate(USER_ID, { bookingId: BOOKING_ID, provider: PaymentProvider.ESEWA }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockEsewa.initiate).not.toHaveBeenCalled();
+    });
+
+    it('numbers attempts so simultaneous clicks cannot both create a payment', async () => {
+      mockTx.payment.count.mockResolvedValue(2);
+      await service.initiate(USER_ID, { bookingId: BOOKING_ID, provider: PaymentProvider.FAKE });
+      expect(mockTx.payment.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ idempotencyKey: `pay_init_${BOOKING_ID}_2` }) }),
+      );
     });
 
     it('calculates consolidated totalAmount including all pending add-on bookings', async () => {

@@ -34,14 +34,27 @@ interface AuthContextValue {
   user: AuthUser | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: {
-    email: string;
-    password: string;
-    fullName: string;
-    phone?: string;
-  }) => Promise<void>;
+  /** `next` is where to go afterwards — same-site paths only. */
+  login: (email: string, password: string, next?: string | null) => Promise<void>;
+  register: (
+    data: {
+      email: string;
+      password: string;
+      fullName: string;
+      phone?: string;
+    },
+    next?: string | null,
+  ) => Promise<void>;
   logout: () => void;
+}
+
+/**
+ * Only follow redirects to paths on this site: "/bookings/new?x=1" is fine,
+ * "https://evil.test" or "//evil.test" (protocol-relative) are not.
+ */
+export function safeNextPath(next: string | null | undefined): string | null {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return null;
+  return next;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -85,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string, next?: string | null) {
     const { accessToken } = await authApi.login({ email, password });
     if (typeof window !== 'undefined') {
       sessionStorage.setItem(TOKEN_KEY, accessToken);
@@ -95,21 +108,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(accessToken);
     const me = await authApi.me(accessToken);
     setUser(me);
-    if (me.role === 'ADMIN') {
+    // Return travellers to what they were doing (e.g. a checkout); admins land on the dashboard.
+    const destination = safeNextPath(next);
+    if (destination) {
+      router.push(destination);
+    } else if (me.role === 'ADMIN') {
       router.push('/admin');
     } else {
       router.push('/');
     }
   }
 
-  async function register(data: {
-    email: string;
-    password: string;
-    fullName: string;
-    phone?: string;
-  }) {
+  async function register(
+    data: {
+      email: string;
+      password: string;
+      fullName: string;
+      phone?: string;
+    },
+    next?: string | null,
+  ) {
     await authApi.register(data);
-    await login(data.email, data.password);
+    await login(data.email, data.password, next);
   }
 
   function logout() {

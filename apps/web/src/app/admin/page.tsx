@@ -3,312 +3,336 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { formatPrice, formatDate } from '@/lib/format';
+import { adminApi, ApiError, type AdminStats } from '@/lib/api';
+import { formatPrice, formatDate, formatShortDate } from '@/lib/format';
+import { categoryInfo } from '@/lib/categories';
+import {
+  AdminPageHeader, Alert, Badge, BOOKING_TONE, EmptyState, Icon, LoadingBlock, Panel, StatCard,
+} from '@/components/admin/ui';
 
-interface DashStats {
-  bookings: { total: number; pending: number; confirmed: number; completed: number; cancelled: number };
-  revenue: number;
-  commission: number;
-  products: { total: number; tours: number; hotels: number; buses: number };
-  users: number;
-  suppliers: number;
-  recentBookings: {
-    id: string; status: string; totalAmount: number; totalCurrency: string;
-    createdAt: string; startDate: string;
-    user: { fullName: string; email: string };
-    productTitle: string; productCategory: string;
-  }[];
+function greeting(date: Date) {
+  const h = date.getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 }
 
-const STATUS_PILL: Record<string, string> = {
-  PENDING:   'bg-amber-100 text-amber-800 border-amber-300',
-  CONFIRMED: 'bg-emerald-100 text-emerald-800 border-emerald-300',
-  COMPLETED: 'bg-blue-100 text-blue-800 border-blue-300',
-  CANCELLED: 'bg-slate-100 text-slate-600 border-slate-300',
-  HELD:      'bg-orange-100 text-orange-800 border-orange-300',
-};
-
-const CATEGORY_BADGE: Record<string, string> = {
-  TREKKING: 'Trek',
-  EXPEDITION: 'Expedition',
-  ADVENTURE: 'Adventure',
-  TOUR_PACKAGE: 'Tour',
-  TOUR_TRAVEL: 'Bus',
-  SPIRITUAL_CULTURAL: 'Spiritual',
-  HOTEL: 'Hotel',
-  BUS: 'Bus',
-  FLIGHT: 'Flight',
-};
+function Trend({ now, before }: { now: number; before: number }) {
+  if (before === 0 && now === 0) return <>No bookings in the last 60 days</>;
+  if (before === 0) return <>New activity this month</>;
+  const pct = Math.round(((now - before) / before) * 100);
+  const up = pct >= 0;
+  return (
+    <span className={up ? 'text-emerald-700' : 'text-red-700'}>
+      {up ? '▲' : '▼'} {Math.abs(pct)}% vs previous 30 days
+    </span>
+  );
+}
 
 export default function AdminDashboard() {
-  const { token } = useAuth();
-  const [stats,   setStats]   = useState<DashStats | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error,   setError]   = useState('');
+  const { token, user } = useAuth();
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [error, setError] = useState('');
+  const [today, setToday] = useState<Date | null>(null);
+
+  useEffect(() => setToday(new Date()), []);
 
   useEffect(() => {
     if (!token) return;
-    fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000'}/admin/stats`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => r.json())
+    adminApi
+      .stats(token)
       .then(setStats)
-      .catch(() => setError('Failed to load dashboard data'))
-      .finally(() => setLoading(false));
+      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load the dashboard.'));
   }, [token]);
 
-  if (loading) return (
-    <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
-    </div>
+  const firstName = user?.fullName.split(' ')[0] ?? '';
+
+  const header = (
+    <AdminPageHeader
+      eyebrow={today ? `${greeting(today)}${firstName ? `, ${firstName}` : ''}` : 'Dashboard'}
+      title="Here’s how things stand"
+      description={
+        today
+          ? today.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+          : undefined
+      }
+      actions={
+        <>
+          <Link href="/admin/bookings" className="btn btn-light btn-sm">
+            Bookings
+          </Link>
+          <Link href="/admin/tours?new=1" className="btn btn-primary btn-sm">
+            <Icon name="plus" className="h-4 w-4" strokeWidth={2.4} /> Add a trip
+          </Link>
+        </>
+      }
+    />
   );
 
-  if (error) return <p className="text-red-600 font-bold py-8">{error}</p>;
-  if (!stats) return null;
+  if (error) {
+    return (
+      <>
+        {header}
+        <Alert>{error}</Alert>
+      </>
+    );
+  }
+  if (!stats) {
+    return (
+      <>
+        {header}
+        <LoadingBlock label="Loading dashboard" />
+      </>
+    );
+  }
+
+  const npr = stats.revenue.find((r) => r.currency === 'NPR');
+  const usd = stats.revenue.find((r) => r.currency === 'USD');
+  const attention = stats.bookings.pending + stats.unreadMessages + stats.pendingReviews;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-none bg-[#19284D] text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-wider mb-1">
-            Executive Overview
-          </div>
-          <h1 className="text-xl sm:text-2xl font-heading font-bold text-[#19284D] tracking-tight">
-            Dashboard &amp; Analytics
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">Platform performance overview — lifetime metrics</p>
-        </div>
+    <div>
+      {header}
+
+      {/* ── Headline numbers ── */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          tone="brand"
+          label="Revenue · NPR"
+          value={formatPrice(npr?.amount ?? 0, 'NPR')}
+          hint={`Commission ${formatPrice(npr?.commission ?? 0, 'NPR')}`}
+          icon={<Icon name="money" />}
+        />
+        <StatCard
+          tone="navy"
+          label="Revenue · USD"
+          value={formatPrice(usd?.amount ?? 0, 'USD')}
+          hint={usd ? `Commission ${formatPrice(usd.commission, 'USD')}` : 'No international bookings yet'}
+          icon={<Icon name="money" />}
+        />
+        <StatCard
+          label="Bookings · last 30 days"
+          value={stats.bookings.last30Days}
+          hint={<Trend now={stats.bookings.last30Days} before={stats.bookings.previous30Days} />}
+          href="/admin/bookings"
+          icon={<Icon name="bookings" />}
+        />
+        <StatCard
+          label="Needs attention"
+          value={attention}
+          hint={
+            attention === 0
+              ? 'All caught up'
+              : [
+                  stats.bookings.pending && `${stats.bookings.pending} pending`,
+                  stats.unreadMessages && `${stats.unreadMessages} unread`,
+                  stats.pendingReviews && `${stats.pendingReviews} reviews`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+          }
+          href={stats.bookings.pending ? '/admin/bookings' : stats.unreadMessages ? '/admin/contact' : '/admin/reviews'}
+          icon={<Icon name="messages" />}
+        />
       </div>
 
-      {/* Revenue row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-[#FF5B00] text-white rounded-none p-5 shadow-xs border border-[#e05000] relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-white/10 rounded-none pointer-events-none rotate-12" />
-          <p className="text-white/80 text-[10px] font-extrabold uppercase tracking-widest mb-1">Total Revenue</p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold tracking-tight mb-1">
-            {formatPrice(stats.revenue, 'NPR')}
-          </p>
-          <p className="text-white/90 text-xs font-medium">Confirmed &amp; completed bookings snapshot</p>
-        </div>
-
-        <div className="bg-[#19284D] text-white rounded-none p-5 shadow-xs border border-slate-800 relative overflow-hidden">
-          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-[#FF5B00]/10 rounded-none pointer-events-none rotate-12" />
-          <p className="text-[#FF5B00] text-[10px] font-extrabold uppercase tracking-widest mb-1">Commission Earned</p>
-          <p className="text-2xl sm:text-3xl font-heading font-bold tracking-tight mb-1">
-            {formatPrice(stats.commission, 'NPR')}
-          </p>
-          <p className="text-slate-300 text-xs font-medium">Platform commission margin collected</p>
-        </div>
-      </div>
-
-      {/* Booking status row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {/* ── Booking pipeline ── */}
+      <div className="mt-4 grid grid-cols-2 gap-px border border-sand-200 bg-sand-200 shadow-card sm:grid-cols-5">
         {[
-          { label: 'Total Bookings', value: stats.bookings.total,     color: 'bg-white border-slate-200 text-[#19284D]', href: '/admin/bookings' },
-          { label: 'Pending',        value: stats.bookings.pending,    color: 'bg-amber-50/60 border-amber-200 text-amber-900', href: '/admin/bookings' },
-          { label: 'Confirmed',      value: stats.bookings.confirmed,  color: 'bg-emerald-50/60 border-emerald-200 text-emerald-900', href: '/admin/bookings' },
-          { label: 'Completed',      value: stats.bookings.completed,  color: 'bg-blue-50/60 border-blue-200 text-blue-900', href: '/admin/bookings' },
-        ].map(({ label, value, color, href }) => (
-          <Link key={label} href={href}
-            className={`rounded-none border p-4 shadow-xs hover:border-[#FF5B00] transition-colors ${color}`}
-          >
-            <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">{label}</p>
-            <p className="text-xl sm:text-2xl font-heading font-bold text-[#19284D]">{value}</p>
+          { label: 'All bookings', value: stats.bookings.total, dot: 'bg-navy-800' },
+          { label: 'Pending', value: stats.bookings.pending, dot: 'bg-amber-500' },
+          { label: 'Confirmed', value: stats.bookings.confirmed, dot: 'bg-emerald-500' },
+          { label: 'Completed', value: stats.bookings.completed, dot: 'bg-navy-400' },
+          { label: 'Cancelled', value: stats.bookings.cancelled, dot: 'bg-sand-300' },
+        ].map((s) => (
+          <Link key={s.label} href="/admin/bookings" className="bg-white px-5 py-4 transition-colors hover:bg-sand-50">
+            <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-navy-800/50">
+              <span className={`h-2 w-2 ${s.dot}`} aria-hidden="true" />
+              {s.label}
+            </p>
+            <p className="mt-1.5 text-xl font-extrabold tabular-nums text-navy-800">{s.value}</p>
           </Link>
         ))}
       </div>
 
-      {/* Services + Platform row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Service counts */}
-        <div className="bg-white border border-slate-200 rounded-none shadow-xs p-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-            <h2 className="font-heading font-bold text-[#19284D] uppercase text-xs tracking-wider">Catalog Services</h2>
-            <span className="text-xs font-extrabold text-[#FF5B00] bg-[#FFF4EE] px-2.5 py-1 rounded-none border border-[#FF5B00]/20">
-              {stats.products.total} Total Listings
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            {[
-              {
-                label: 'Tours & Treks',
-                value: stats.products.tours,
-                href: '/admin/tours',
-                icon: (
-                  <svg className="w-5 h-5 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                  </svg>
-                ),
-              },
-              {
-                label: 'Hotels',
-                value: stats.products.hotels,
-                href: '/admin/hotels',
-                icon: (
-                  <svg className="w-5 h-5 text-[#19284D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                  </svg>
-                ),
-              },
-              {
-                label: 'Bus Routes',
-                value: stats.products.buses,
-                href: '/admin/buses',
-                icon: (
-                  <svg className="w-5 h-5 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h8m-8 4h8m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                ),
-              },
-            ].map(({ label, value, icon, href }) => (
-              <Link key={label} href={href}
-                className="flex items-center justify-between p-3.5 rounded-none bg-slate-50 border border-slate-100 hover:border-[#FF5B00]/40 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-white border border-slate-200 rounded-none flex items-center justify-center shrink-0">
-                    {icon}
-                  </div>
-                  <span className="font-bold text-[#19284D] text-sm">{label}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-heading font-extrabold text-[#19284D]">{value}</span>
-                  <span className="text-slate-400 group-hover:text-[#FF5B00] text-xs transition-colors">→</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Quick actions */}
-        <div className="bg-white border border-slate-200 rounded-none shadow-xs p-6">
-          <div className="border-b border-slate-100 pb-4 mb-4">
-            <h2 className="font-heading font-bold text-[#19284D] uppercase text-xs tracking-wider">Platform &amp; Stakeholders</h2>
-          </div>
-
-          <div className="space-y-3 mb-6">
-            {[
-              {
-                label: 'Registered Travelers',
-                value: stats.users,
-                href: '/admin/users',
-                icon: (
-                  <svg className="w-5 h-5 text-[#19284D]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                  </svg>
-                ),
-              },
-              {
-                label: 'Active Operators & Suppliers',
-                value: stats.suppliers,
-                href: '/admin/suppliers',
-                icon: (
-                  <svg className="w-5 h-5 text-[#FF5B00]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                  </svg>
-                ),
-              },
-            ].map(({ label, value, icon, href }) => (
-              <Link key={label} href={href}
-                className="flex items-center justify-between p-3.5 rounded-none bg-slate-50 border border-slate-100 hover:border-[#FF5B00]/40 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-white border border-slate-200 rounded-none flex items-center justify-center shrink-0">
-                    {icon}
-                  </div>
-                  <span className="font-bold text-[#19284D] text-sm">{label}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-heading font-extrabold text-[#19284D]">{value}</span>
-                  <span className="text-slate-400 group-hover:text-[#FF5B00] text-xs transition-colors">→</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          <div className="border-t border-slate-100 pt-4">
-            <h3 className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-3">Quick Management Actions</h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { label: '+ Add Tour Package', href: '/admin/tours' },
-                { label: '+ Add Hotel Listing', href: '/admin/hotels' },
-                { label: '+ Add Bus Departure', href: '/admin/buses' },
-                { label: 'Manage Pages',        href: '/admin/cms' },
-              ].map(({ label, href }) => (
-                <Link key={label} href={href}
-                  className="text-xs font-extrabold text-center bg-[#19284D] hover:bg-[#FF5B00] text-white px-3 py-2.5 rounded-none transition-colors uppercase tracking-wider shadow-xs"
-                >
-                  {label}
-                </Link>
-              ))}
+      <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        {/* ── Recent bookings ── */}
+        <Panel
+          title="Latest bookings"
+          description="The eight most recent, newest first"
+          action={
+            <Link href="/admin/bookings" className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-brand-600 hover:text-navy-800">
+              See all
+            </Link>
+          }
+          bodyClassName=""
+        >
+          {stats.recentBookings.length === 0 ? (
+            <EmptyState
+              icon={<Icon name="bookings" className="h-7 w-7" />}
+              title="No bookings yet"
+              body="New bookings appear here the moment a traveller checks out."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-sand-200 text-left text-[10px] font-extrabold uppercase tracking-[0.14em] text-navy-800/45">
+                    <th className="px-5 py-3 sm:px-6">Traveller</th>
+                    <th className="px-4 py-3">Trip</th>
+                    <th className="hidden px-4 py-3 md:table-cell">Departs</th>
+                    <th className="px-4 py-3 text-right">Total</th>
+                    <th className="px-5 py-3 sm:px-6">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-sand-100">
+                  {stats.recentBookings.map((b) => (
+                    <tr key={b.id} className="transition-colors hover:bg-sand-50">
+                      <td className="px-5 py-3.5 sm:px-6">
+                        <p className="max-w-[11rem] truncate font-bold text-navy-800">{b.user.fullName}</p>
+                        <p className="max-w-[11rem] truncate text-xs text-navy-800/45">{b.user.email}</p>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <p className="max-w-[16rem] truncate font-semibold text-navy-800">{b.productTitle}</p>
+                        <p className="text-xs text-navy-800/45">{categoryInfo(b.productCategory).label}</p>
+                      </td>
+                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-xs font-semibold text-navy-800/70 md:table-cell">
+                        {formatDate(b.startDate)}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-extrabold tabular-nums text-navy-800">
+                        {formatPrice(b.totalAmount, b.totalCurrency)}
+                      </td>
+                      <td className="px-5 py-3.5 sm:px-6">
+                        <Badge tone={BOOKING_TONE[b.status] ?? 'neutral'}>{b.status.toLowerCase().replace(/_/g, ' ')}</Badge>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-        </div>
+          )}
+        </Panel>
+
+        {/* ── Next departures ── */}
+        <Panel title="Next departures" description="How full the upcoming dates are" bodyClassName="">
+          {stats.nextDepartures.length === 0 ? (
+            <EmptyState
+              icon={<Icon name="calendar" className="h-7 w-7" />}
+              title="No upcoming dates"
+              body="Add departure dates to a trip so travellers can book it."
+              action={
+                <Link href="/admin/tours" className="btn btn-dark btn-sm">
+                  Manage trips
+                </Link>
+              }
+            />
+          ) : (
+            <ul className="divide-y divide-sand-100">
+              {stats.nextDepartures.map((d) => {
+                const pct = d.totalSlots ? Math.min(100, Math.round((d.bookedSlots / d.totalSlots) * 100)) : 0;
+                const left = Math.max(0, d.totalSlots - d.bookedSlots);
+                return (
+                  <li key={d.id}>
+                    <Link
+                      href={`/admin/products/${d.product.id}/departures`}
+                      className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-sand-50 sm:px-6"
+                    >
+                      <span className="flex h-12 w-12 shrink-0 flex-col items-center justify-center bg-navy-800 text-white">
+                        <span className="text-base font-extrabold leading-none">{formatShortDate(d.startDate).split(' ')[0]}</span>
+                        <span className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-brand-400">
+                          {formatShortDate(d.startDate).split(' ')[1]}
+                        </span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-bold text-navy-800">{d.product.title}</span>
+                        <span className="mt-1.5 block h-1.5 bg-sand-200">
+                          <span className="block h-full bg-brand-500" style={{ width: `${pct}%` }} />
+                        </span>
+                        <span className="mt-1 block text-[11px] font-semibold text-navy-800/50">
+                          {d.bookedSlots}/{d.totalSlots} booked · {left === 0 ? 'full' : `${left} left`}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
       </div>
 
-      {/* Recent bookings */}
-      <div className="bg-white rounded-none shadow-xs border border-slate-200 overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div>
-            <h2 className="font-heading font-bold text-[#19284D] text-base">Recent Traveler Bookings</h2>
-            <p className="text-xs text-slate-500">Live transaction stream</p>
-          </div>
-          <Link href="/admin/bookings" className="text-xs font-extrabold text-[#FF5B00] hover:underline uppercase tracking-wider">
-            View All Bookings →
-          </Link>
-        </div>
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+        {/* ── Catalogue ── */}
+        <Panel
+          title="Catalogue"
+          description={`${stats.products.total} live listings${stats.products.hidden ? ` · ${stats.products.hidden} hidden` : ''}`}
+          bodyClassName=""
+        >
+          <ul className="divide-y divide-sand-100">
+            {[
+              { label: 'Tours & treks', value: stats.products.tours, href: '/admin/tours', icon: 'tours' as const },
+              { label: 'Flights', value: stats.products.flights, href: '/admin/flights', icon: 'flights' as const },
+              { label: 'Hotels', value: stats.products.hotels, href: '/admin/hotels', icon: 'hotels' as const },
+              { label: 'Bus routes', value: stats.products.buses, href: '/admin/buses', icon: 'buses' as const },
+            ].map((row) => (
+              <li key={row.label}>
+                <Link href={row.href} className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-sand-50 sm:px-6">
+                  <span className="flex h-9 w-9 items-center justify-center bg-brand-50 text-brand-600">
+                    <Icon name={row.icon} className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="flex-1 text-sm font-bold text-navy-800">{row.label}</span>
+                  <span className="text-lg font-extrabold tabular-nums text-navy-800">{row.value}</span>
+                  <span className="text-navy-800/30 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-500" aria-hidden="true">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
 
-        {stats.recentBookings.length === 0 ? (
-          <p className="text-sm text-slate-400 text-center py-12">No bookings recorded yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr className="bg-[#19284D] text-white text-[11px] font-extrabold uppercase tracking-wider">
-                  <th className="text-left px-6 py-3">Traveler</th>
-                  <th className="text-left px-6 py-3">Service / Package</th>
-                  <th className="text-left px-6 py-3 hidden sm:table-cell">Departure Date</th>
-                  <th className="text-right px-6 py-3">Total Amount</th>
-                  <th className="text-left px-6 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {stats.recentBookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-6 py-4">
-                      <p className="font-bold text-[#19284D] truncate max-w-[160px]">{b.user.fullName}</p>
-                      <p className="text-xs text-slate-400 truncate max-w-[160px]">{b.user.email}</p>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 bg-[#F5F7FA] text-[#19284D] border border-slate-200 shrink-0">
-                          {CATEGORY_BADGE[b.productCategory] ?? 'Package'}
-                        </span>
-                        <p className="text-slate-800 font-medium truncate max-w-[200px]">
-                          {b.productTitle}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-slate-600 hidden sm:table-cell whitespace-nowrap text-xs font-semibold">
-                      {formatDate(b.startDate)}
-                    </td>
-                    <td className="px-6 py-4 text-right font-heading font-extrabold text-[#19284D] whitespace-nowrap">
-                      {formatPrice(b.totalAmount, b.totalCurrency)}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-none border ${STATUS_PILL[b.status] ?? 'bg-slate-100 text-slate-600 border-slate-300'}`}>
-                        {b.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* ── Community ── */}
+        <Panel title="Community" description="People behind the bookings" bodyClassName="">
+          <ul className="divide-y divide-sand-100">
+            {[
+              { label: 'Registered travellers', value: stats.users, href: '/admin/users', icon: 'users' as const },
+              { label: 'Active suppliers', value: stats.suppliers, href: '/admin/suppliers', icon: 'suppliers' as const },
+              { label: 'Unread messages', value: stats.unreadMessages, href: '/admin/contact', icon: 'messages' as const },
+              { label: 'Reviews to moderate', value: stats.pendingReviews, href: '/admin/reviews', icon: 'reviews' as const },
+            ].map((row) => (
+              <li key={row.label}>
+                <Link href={row.href} className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-sand-50 sm:px-6">
+                  <span className="flex h-9 w-9 items-center justify-center bg-navy-50 text-navy-700">
+                    <Icon name={row.icon} className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="flex-1 text-sm font-bold text-navy-800">{row.label}</span>
+                  <span className="text-lg font-extrabold tabular-nums text-navy-800">{row.value}</span>
+                  <span className="text-navy-800/30 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-500" aria-hidden="true">→</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        {/* ── Shortcuts ── */}
+        <Panel title="Shortcuts" description="Jump straight into common jobs">
+          <div className="grid grid-cols-2 gap-2.5">
+            {[
+              { label: 'New trip', href: '/admin/tours?new=1', icon: 'tours' as const },
+              { label: 'New hotel', href: '/admin/hotels?new=1', icon: 'hotels' as const },
+              { label: 'Journal post', href: '/admin/blog/new', icon: 'blog' as const },
+              { label: 'Promo code', href: '/admin/promos', icon: 'promos' as const },
+              { label: 'Hero images', href: '/admin/hero-images', icon: 'hero' as const },
+              { label: 'Analytics', href: '/admin/analytics', icon: 'analytics' as const },
+            ].map((a) => (
+              <Link
+                key={a.label}
+                href={a.href}
+                className="group flex flex-col gap-3 border border-sand-200 p-3.5 transition-colors hover:border-navy-800 hover:bg-navy-800"
+              >
+                <Icon name={a.icon} className="h-5 w-5 text-brand-500" />
+                <span className="text-xs font-extrabold text-navy-800 group-hover:text-white">{a.label}</span>
+              </Link>
+            ))}
           </div>
-        )}
+        </Panel>
       </div>
     </div>
   );
 }
-

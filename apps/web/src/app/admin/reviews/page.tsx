@@ -1,138 +1,123 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { formatDate } from '@/lib/format';
+import { Stars } from '@/components/ui/rating';
+import { AdminPageHeader, Alert, EmptyState, Icon, LoadingBlock } from '@/components/admin/ui';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 interface ReviewItem {
-  id:        string;
-  rating:    number;
-  title:     string | null;
-  body:      string;
-  status:    string;
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  status: string;
   createdAt: string;
-  user:      { id: string; fullName: string; email: string };
-  package:   { id: string; title: string; slug: string };
-}
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span>
-      {[1,2,3,4,5].map((s) => (
-        <span key={s} className={s <= rating ? 'text-yellow-400' : 'text-gray-200'}>★</span>
-      ))}
-    </span>
-  );
+  user: { id: string; fullName: string; email: string };
+  package: { id: string; title: string; slug: string };
 }
 
 export default function AdminReviewsPage() {
-  const { token }                = useAuth();
-  const [reviews,  setReviews]   = useState<ReviewItem[]>([]);
-  const [total,    setTotal]     = useState(0);
-  const [loading,  setLoading]   = useState(true);
-  const [error,    setError]     = useState('');
-  const [actioning, setActioning] = useState<string | null>(null);
+  const { token } = useAuth();
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  function load() {
+  const load = useCallback(() => {
     if (!token) return;
     setLoading(true);
-    fetch(`${API}/reviews/admin/pending?limit=50`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => r.json())
-      .then((d) => { setReviews(d.data ?? []); setTotal(d.meta?.total ?? 0); })
-      .catch(() => setError('Failed to load reviews'))
+    fetch(`${API}/reviews/admin/pending?limit=50`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('load'))))
+      .then((d) => {
+        setReviews(d.data ?? []);
+        setTotal(d.meta?.total ?? 0);
+      })
+      .catch(() => setError('Could not load reviews.'))
       .finally(() => setLoading(false));
-  }
+  }, [token]);
 
-  useEffect(() => { load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => load(), [load]);
 
   async function moderate(id: string, action: 'approve' | 'reject') {
     if (!token) return;
-    setActioning(id);
+    setBusyId(id);
+    setError('');
     try {
       const res = await fetch(`${API}/reviews/admin/${id}/moderate`, {
-        method:  'PATCH',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body:    JSON.stringify({ action }),
+        body: JSON.stringify({ action }),
       });
-      if (!res.ok) throw new Error('Failed');
-      setReviews((prev) => prev.filter((r) => r.id !== id));
-      setTotal((t) => t - 1);
+      if (!res.ok) throw new Error();
+      setReviews((list) => list.filter((r) => r.id !== id));
+      setTotal((t) => Math.max(0, t - 1));
     } catch {
-      alert('Action failed. Please try again.');
+      setError('That didn’t go through — please try again.');
     } finally {
-      setActioning(null);
+      setBusyId(null);
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Review Moderation</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          {loading ? 'Loading…' : `${total} pending review${total !== 1 ? 's' : ''}`}
-        </p>
-      </div>
+    <div>
+      <AdminPageHeader
+        eyebrow="People"
+        title="Reviews"
+        description={
+          loading
+            ? 'Travellers’ reviews wait here until you approve them.'
+            : `${total} waiting for approval · approved reviews appear on the listing and count towards its star rating.`
+        }
+      />
 
-      {error && <p className="text-red-600">{error}</p>}
+      {error && (
+        <div className="mb-5">
+          <Alert>{error}</Alert>
+        </div>
+      )}
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="w-8 h-8 border-4 border-red-200 border-t-red-600 rounded-none animate-spin" />
-        </div>
+        <LoadingBlock label="Loading reviews" />
       ) : reviews.length === 0 ? (
-        <div className="text-center py-16 text-gray-400">
-          <p className="text-4xl mb-3">✅</p>
-          <p>No pending reviews — all caught up!</p>
+        <div className="border border-sand-200 bg-white shadow-card">
+          <EmptyState icon={<Icon name="reviews" className="h-7 w-7" />} title="All caught up" body="New reviews from travellers will appear here for moderation." />
         </div>
       ) : (
-        <div className="space-y-4">
+        <ul className="grid gap-4 xl:grid-cols-2">
           {reviews.map((r) => (
-            <div key={r.id} className="bg-white rounded-none border border-gray-100 shadow-sm p-5">
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-1">
-                    <Stars rating={r.rating} />
-                    <span className="text-xs text-gray-400">
-                      {new Date(r.createdAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  {r.title && <p className="font-semibold text-gray-900 mb-1">{r.title}</p>}
-                  <p className="text-gray-700 text-sm leading-relaxed">{r.body}</p>
-                  <div className="mt-3 flex flex-wrap gap-3 text-xs text-gray-500">
-                    <span>
-                      👤 <span className="font-medium">{r.user.fullName}</span> ({r.user.email})
-                    </span>
-                    <span>
-                      📦 <a href={`/catalog/${r.package.slug}`} target="_blank" rel="noopener noreferrer" className="font-medium text-blue-600 hover:underline">
-                        {r.package.title}
-                      </a>
-                    </span>
-                  </div>
+            <li key={r.id} className="flex flex-col border border-sand-200 bg-white shadow-card">
+              <div className="flex-1 p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <Stars value={r.rating} className="h-4 w-4" />
+                  <span className="text-xs font-semibold text-navy-800/45">{formatDate(r.createdAt)}</span>
                 </div>
-
-                <div className="flex gap-2 shrink-0">
-                  <button
-                    onClick={() => moderate(r.id, 'approve')}
-                    disabled={actioning === r.id}
-                    className="bg-green-600 hover:bg-green-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-none transition-colors"
-                  >
-                    {actioning === r.id ? '…' : 'Approve'}
-                  </button>
-                  <button
-                    onClick={() => moderate(r.id, 'reject')}
-                    disabled={actioning === r.id}
-                    className="bg-red-100 hover:bg-red-200 disabled:opacity-60 text-red-700 text-sm font-semibold px-4 py-2 rounded-none transition-colors"
-                  >
-                    Reject
-                  </button>
+                {r.title && <p className="mt-3 text-base font-extrabold text-navy-800">{r.title}</p>}
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-navy-800/75">{r.body}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-sand-100 pt-4 text-xs">
+                  <span className="font-bold text-navy-800">{r.user.fullName}</span>
+                  <a href={`mailto:${r.user.email}`} className="text-navy-800/50 hover:text-brand-600">
+                    {r.user.email}
+                  </a>
+                  <a href={`/catalog/${r.package.slug}`} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 font-bold text-brand-600 hover:underline">
+                    {r.package.title} <Icon name="external" className="h-3.5 w-3.5" />
+                  </a>
                 </div>
               </div>
-            </div>
+              <div className="flex gap-2 border-t border-sand-200 p-3">
+                <button type="button" onClick={() => moderate(r.id, 'approve')} disabled={busyId === r.id} className="btn btn-sm flex-1 bg-emerald-600 text-white hover:bg-emerald-700">
+                  {busyId === r.id ? '…' : 'Approve'}
+                </button>
+                <button type="button" onClick={() => moderate(r.id, 'reject')} disabled={busyId === r.id} className="btn btn-light btn-sm flex-1">
+                  Reject
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

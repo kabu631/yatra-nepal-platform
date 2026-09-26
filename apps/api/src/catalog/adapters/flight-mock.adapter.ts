@@ -197,7 +197,7 @@ export class FlightMockAdapter implements SupplierAdapter<FlightSearchCriteria, 
     };
   }
 
-  async confirm(holdRef: string, paymentRef: string): Promise<FlightConfirmation> {
+  async confirm(_holdRef: string, _paymentRef: string): Promise<FlightConfirmation> {
     assertMockSupplierEnabled();
     const pnrRef = `PNR-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
     const ticketNumbers = [`TKT-${Math.random().toString().substr(2, 10)}`];
@@ -208,7 +208,7 @@ export class FlightMockAdapter implements SupplierAdapter<FlightSearchCriteria, 
     };
   }
 
-  async cancel(bookingRef: string): Promise<{ success: boolean }> {
+  async cancel(_bookingRef: string): Promise<{ success: boolean }> {
     assertMockSupplierEnabled();
     return {
       success: true,

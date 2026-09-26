@@ -3,114 +3,102 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
-import { formatPrice } from '@/lib/format';
+import { categoryInfo } from '@/lib/categories';
+import AccountShell from '@/components/account-shell';
+import SmartImage from '@/components/ui/smart-image';
+import Price from '@/components/ui/price';
+import { BrandMark } from '@/components/brand/logo';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-interface Departure { startDate: string; endDate: string; totalSlots: number; bookedSlots: number }
 interface WishlistPackage {
-  id: string; title: string; slug: string; category: string; location: string;
-  durationDays: number; priceAmount: number; priceCurrency: string;
-  foreignPriceAmount: number | null; images: string[];
-  departures: Departure[];
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  location: string;
+  durationDays: number;
+  priceAmount: number;
+  priceCurrency: string;
+  foreignPriceAmount: number | null;
+  images: string[];
 }
-interface WishlistItem { id: string; createdAt: string; package: WishlistPackage }
-
-const CAT_EMOJI: Record<string, string> = {
-  TREKKING: '🥾', EXPEDITION: '⛰️', ADVENTURE: '🧗', TOUR_PACKAGE: '🗺️',
-  TOUR_TRAVEL: '🚌', SPIRITUAL_CULTURAL: '🛕', HOTEL: '🏨', BUS: '🚍', FLIGHT: '✈️',
-};
+interface WishlistItem {
+  id: string;
+  createdAt: string;
+  package: WishlistPackage;
+}
 
 export default function WishlistPage() {
-  const { user, token, loading: authLoading } = useAuth();
-  const router  = useRouter();
-  const [items,   setItems]   = useState<WishlistItem[]>([]);
+  const { token } = useAuth();
+  const [items, setItems] = useState<WishlistItem[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!authLoading && !user) router.push('/login');
-  }, [authLoading, user, router]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!token) return;
     fetch(`${API}/wishlist`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then(setItems)
+      .catch(() => setError('Could not load your wishlist.'))
       .finally(() => setLoading(false));
   }, [token]);
 
   async function remove(packageId: string) {
     if (!token) return;
-    await fetch(`${API}/wishlist/toggle`, {
-      method:  'POST',
+    const previous = items;
+    setItems((prev) => prev.filter((i) => i.package.id !== packageId)); // optimistic
+    const res = await fetch(`${API}/wishlist/toggle`, {
+      method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body:    JSON.stringify({ packageId }),
-    });
-    setItems((prev) => prev.filter((i) => i.package.id !== packageId));
+      body: JSON.stringify({ packageId }),
+    }).catch(() => null);
+    if (!res?.ok) setItems(previous);
   }
 
-  if (authLoading || loading) return (
-    <div className="flex justify-center py-20">
-      <div className="w-8 h-8 border-4 border-[#FF5B00]/30 border-t-[#FF5B00] rounded-none animate-spin" />
-    </div>
-  );
-
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">Saved packages</h1>
-      <p className="text-sm text-gray-500 mb-8">
-        {items.length === 0 ? 'You haven\'t saved anything yet.' : `${items.length} saved experience${items.length !== 1 ? 's' : ''}`}
-      </p>
-
-      {items.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-5xl mb-4">♡</p>
-          <p className="text-gray-500 mb-6">Browse tours and tap the heart to save them here.</p>
-          <Link href="/catalog" className="bg-[#FF5B00] hover:bg-[#e05000] text-white font-semibold px-6 py-3 rounded-none transition-colors text-sm">
-            Explore packages
-          </Link>
+    <AccountShell title="Wishlist" subtitle={loading ? ' ' : `${items.length} saved trip${items.length === 1 ? '' : 's'}`}>
+      {error && <p role="alert" className="mb-6 border border-brand-500/30 bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700">{error}</p>}
+      {loading ? (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="h-80 skeleton" />)}</div>
+      ) : items.length === 0 ? (
+        <div className="border border-dashed border-sand-300 bg-white px-6 py-16 text-center">
+          <p className="font-display text-3xl italic text-brand-500">Nothing saved yet</p>
+          <p className="mx-auto mt-3 max-w-sm text-sm text-navy-800/60">Tap the heart on any trip to keep it here while you plan.</p>
+          <Link href="/catalog" className="btn btn-primary mt-6">Explore trips</Link>
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {items.map(({ id, package: pkg }) => (
-            <div key={id} className="group bg-white rounded-none border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-              <Link href={`/catalog/${pkg.slug}`} className="block">
-                <div className="relative h-36 bg-gray-100">
-                  {pkg.images[0] ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={pkg.images[0]} alt={pkg.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-4xl">
-                      {CAT_EMOJI[pkg.category] ?? '🌏'}
-                    </div>
-                  )}
-                </div>
-                <div className="p-4">
-                  <p className="font-semibold text-gray-900 group-hover:text-[#FF5B00] transition-colors line-clamp-2 leading-snug mb-1">
-                    {pkg.title}
-                  </p>
-                  <p className="text-xs text-gray-500 flex items-center gap-1 mb-3">
-                    <span>📍</span>{pkg.location}
-                  </p>
-                  <p className="text-base font-bold text-gray-900">
-                    {formatPrice(pkg.priceAmount, pkg.priceCurrency)}
-                  </p>
-                  <p className="text-xs text-gray-400">per person</p>
-                </div>
-              </Link>
-              <div className="px-4 pb-4">
-                <button
-                  onClick={() => remove(pkg.id)}
-                  className="w-full text-xs text-red-500 hover:text-[#e05000] font-medium py-1.5 hover:bg-[#FFF4EE] rounded-lg transition-colors"
-                >
-                  ♥ Remove from saved
-                </button>
+            <li key={id} className="zoom-parent group relative flex flex-col bg-white shadow-card">
+              <div className="relative aspect-[4/3] overflow-hidden bg-navy-800">
+                {pkg.images[0] ? (
+                  <SmartImage src={pkg.images[0]} alt={pkg.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="zoom-img object-cover" />
+                ) : (
+                  <div className="flex h-full items-center justify-center"><BrandMark className="h-12 w-12 opacity-60" /></div>
+                )}
+                <span className="absolute left-4 top-4 bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-navy-800">
+                  {categoryInfo(pkg.category).label}
+                </span>
               </div>
-            </div>
+              <div className="flex flex-1 flex-col p-5">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-600">{pkg.location}</p>
+                <h2 className="mt-1 text-lg font-extrabold leading-snug text-navy-800">
+                  <Link href={`/catalog/${pkg.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:text-brand-600">{pkg.title}</Link>
+                </h2>
+                <div className="mt-auto flex items-end justify-between pt-4">
+                  <p className="text-lg font-extrabold text-navy-800">
+                    <Price local={pkg.priceAmount} localCurrency={pkg.priceCurrency} foreign={pkg.foreignPriceAmount} />
+                  </p>
+                  <button type="button" onClick={() => remove(pkg.id)} className="relative z-10 text-xs font-bold text-navy-800/50 hover:text-brand-600">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </AccountShell>
   );
 }

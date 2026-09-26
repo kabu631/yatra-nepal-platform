@@ -1,236 +1,264 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNationality } from '@/context/nationality';
+import { CONSENT_EVENT, readConsent } from '@/lib/consent';
 
-// Countries grouped by region — covering Nepal's major tourist source markets
+// Nepal's major tourist source markets, grouped by region.
 const COUNTRY_GROUPS = [
-  {
-    group: 'South Asia',
-    countries: ['India', 'Bangladesh', 'Sri Lanka', 'Pakistan', 'Bhutan', 'Maldives', 'Afghanistan'],
-  },
-  {
-    group: 'East Asia',
-    countries: ['China', 'Japan', 'South Korea', 'Taiwan', 'Hong Kong'],
-  },
-  {
-    group: 'Southeast Asia',
-    countries: ['Thailand', 'Malaysia', 'Vietnam', 'Indonesia', 'Singapore', 'Philippines', 'Myanmar', 'Cambodia'],
-  },
+  { group: 'South Asia', countries: ['India', 'Bangladesh', 'Sri Lanka', 'Pakistan', 'Bhutan', 'Maldives', 'Afghanistan'] },
+  { group: 'East Asia', countries: ['China', 'Japan', 'South Korea', 'Taiwan', 'Hong Kong'] },
+  { group: 'Southeast Asia', countries: ['Thailand', 'Malaysia', 'Vietnam', 'Indonesia', 'Singapore', 'Philippines', 'Myanmar', 'Cambodia'] },
   {
     group: 'Europe',
     countries: [
-      'United Kingdom', 'Germany', 'France', 'Netherlands', 'Switzerland', 'Austria',
-      'Spain', 'Italy', 'Poland', 'Czech Republic', 'Belgium', 'Sweden', 'Norway',
-      'Denmark', 'Finland', 'Russia', 'Portugal', 'Greece', 'Hungary', 'Romania', 'Ukraine',
+      'United Kingdom', 'Germany', 'France', 'Netherlands', 'Switzerland', 'Austria', 'Spain', 'Italy', 'Poland',
+      'Czech Republic', 'Belgium', 'Sweden', 'Norway', 'Denmark', 'Finland', 'Russia', 'Portugal', 'Greece',
+      'Hungary', 'Romania', 'Ukraine', 'Ireland',
     ],
   },
-  {
-    group: 'North America',
-    countries: ['United States', 'Canada', 'Mexico'],
-  },
-  {
-    group: 'South America',
-    countries: ['Brazil', 'Argentina', 'Colombia', 'Chile', 'Peru'],
-  },
-  {
-    group: 'Oceania',
-    countries: ['Australia', 'New Zealand'],
-  },
-  {
-    group: 'Middle East',
-    countries: ['Israel', 'United Arab Emirates', 'Saudi Arabia', 'Turkey', 'Iran', 'Jordan', 'Kuwait', 'Qatar'],
-  },
-  {
-    group: 'Africa',
-    countries: ['South Africa', 'Egypt', 'Kenya', 'Morocco', 'Nigeria', 'Ethiopia'],
-  },
+  { group: 'North America', countries: ['United States', 'Canada', 'Mexico'] },
+  { group: 'South America', countries: ['Brazil', 'Argentina', 'Colombia', 'Chile', 'Peru'] },
+  { group: 'Oceania', countries: ['Australia', 'New Zealand'] },
+  { group: 'Middle East', countries: ['Israel', 'United Arab Emirates', 'Saudi Arabia', 'Turkey', 'Iran', 'Jordan', 'Kuwait', 'Qatar'] },
+  { group: 'Africa', countries: ['South Africa', 'Egypt', 'Kenya', 'Morocco', 'Nigeria', 'Ethiopia'] },
 ];
 
-export default function NationalityModal() {
-  const { hydrated, visitorType, setNationality } = useNationality();
+const DISMISS_KEY = 'yatra_pricing_prompt_dismissed';
 
-  const [step, setStep]               = useState<1 | 2>(1);
-  const [country, setCountry]         = useState('');
-  const [agreed, setAgreed]           = useState(false);
-  const [countryError, setCountryError] = useState('');
-
-  // Show only when no choice has been made
-  if (!hydrated || visitorType !== null) return null;
-
-  function chooseNepali() {
-    setNationality('nepali');
+function readDismissed() {
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === '1';
+  } catch {
+    return false;
   }
+}
 
-  function proceedInternational() {
-    setStep(2);
+function PricingChoices({ onNepali, onInternational, compact = false }: { onNepali: () => void; onInternational: () => void; compact?: boolean }) {
+  const base = `group flex flex-col items-start border text-left transition-all duration-300 hover:-translate-y-0.5 ${
+    compact ? 'gap-1 p-4' : 'gap-2 p-5'
+  }`;
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <button type="button" onClick={onNepali} className={`${base} border-sand-300 bg-white hover:border-brand-500 hover:shadow-card`}>
+        <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-brand-500">NPR</span>
+        <span className="text-sm font-extrabold text-navy-800">Nepali national</span>
+        {!compact && <span className="text-xs leading-relaxed text-navy-800/55">Local rates in Nepali rupees</span>}
+      </button>
+      <button type="button" onClick={onInternational} className={`${base} border-navy-800 bg-navy-800 text-white hover:bg-navy-950 hover:shadow-card`}>
+        <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-brand-400">USD</span>
+        <span className="text-sm font-extrabold">International visitor</span>
+        {!compact && <span className="text-xs leading-relaxed text-white/60">Visitor rates in US dollars, permits included</span>}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Nepal sets separate prices for its nationals and for foreign visitors, so we
+ * ask once. First visits get a small, dismissible prompt (never a page-blocking
+ * interstitial); the full dialog opens when the visitor picks "International"
+ * or when a booking needs the answer.
+ */
+export default function NationalityModal() {
+  const { hydrated, visitorType, setNationality, chooserStep, openChooser, closeChooser } = useNationality();
+  const [promptVisible, setPromptVisible] = useState(false);
+  const [country, setCountry] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Show the gentle prompt once per session — after the cookie notice is answered,
+  // so the two never stack on top of each other.
+  useEffect(() => {
+    if (!hydrated || visitorType !== null || readDismissed()) return;
+    let timer: number | undefined;
+    const schedule = () => {
+      timer = window.setTimeout(() => setPromptVisible(true), 1400);
+    };
+    if (readConsent()) schedule();
+    else window.addEventListener(CONSENT_EVENT, schedule, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(CONSENT_EVENT, schedule);
+    };
+  }, [hydrated, visitorType]);
+
+  useEffect(() => {
+    if (visitorType !== null) setPromptVisible(false);
+  }, [visitorType]);
+
+  // Dialog: focus it, close on Escape, lock background scroll.
+  useEffect(() => {
+    if (chooserStep === 0) return;
+    setPromptVisible(false);
+    dialogRef.current?.querySelector<HTMLElement>('button, select')?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeChooser();
+    document.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previous;
+    };
+  }, [chooserStep, closeChooser]);
+
+  function dismissPrompt() {
+    setPromptVisible(false);
+    try {
+      sessionStorage.setItem(DISMISS_KEY, '1');
+    } catch {
+      /* storage unavailable — the prompt just returns next visit */
+    }
   }
 
   function confirmInternational() {
-    if (!country.trim()) {
-      setCountryError('Please select your country of nationality.');
-      return;
-    }
-    if (!agreed) {
-      setCountryError('Please acknowledge the policy notice to continue.');
-      return;
-    }
+    if (!country) return setError('Please select your country of nationality.');
+    if (!agreed) return setError('Please confirm you have read the notice.');
     setNationality('international', country);
+    setCountry('');
+    setAgreed(false);
+    setError('');
   }
 
-  // ── Step 1: choose visitor type ───────────────────────────────────────────
-  if (step === 1) {
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-        <div className="bg-white rounded-none shadow-2xl w-full max-w-md p-8 text-center">
-          <div className="w-14 h-14 bg-[#FF5B00] rounded-none mx-auto mb-5 flex items-center justify-center">
-            <span className="text-2xl">🏔️</span>
-          </div>
-          <h2 className="text-2xl font-extrabold text-gray-900 mb-2">Welcome to Yatra Nepal</h2>
-          <p className="text-sm text-gray-500 mb-8 leading-relaxed">
-            Please select your visitor type so we can show you the correct pricing and permit information.
-          </p>
+  if (!hydrated) return null;
 
-          <div className="grid grid-cols-2 gap-4">
-            <button
-              onClick={chooseNepali}
-              className="group flex flex-col items-center gap-3 p-6 rounded-none border-2 border-gray-100 hover:border-[#FF5B00] hover:bg-[#FFF4EE] transition-all"
-            >
-              <span className="text-4xl">🇳🇵</span>
-              <div>
-                <p className="font-bold text-gray-900 text-sm group-hover:text-[#e05000]">Nepali National</p>
-                <p className="text-xs text-gray-400 mt-0.5">Prices in NPR</p>
-              </div>
-            </button>
-
-            <button
-              onClick={proceedInternational}
-              className="group flex flex-col items-center gap-3 p-6 rounded-none border-2 border-gray-100 hover:border-blue-500 hover:bg-blue-50 transition-all"
-            >
-              <span className="text-4xl">🌍</span>
-              <div>
-                <p className="font-bold text-gray-900 text-sm group-hover:text-blue-700">International Visitor</p>
-                <p className="text-xs text-gray-400 mt-0.5">Prices in USD</p>
-              </div>
-            </button>
-          </div>
-
-          <p className="text-[11px] text-gray-400 mt-6">
-            You can change this anytime from the top of any page.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Step 2: country selection + policy notice ─────────────────────────────
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 py-6 overflow-y-auto">
-      <div className="bg-white rounded-none shadow-2xl w-full max-w-lg my-auto">
-
-        {/* Header */}
-        <div className="p-6 pb-0">
-          <button
-            onClick={() => setStep(1)}
-            className="text-xs text-gray-400 hover:text-gray-700 flex items-center gap-1 mb-4 transition-colors"
-          >
-            ← Back
-          </button>
-          <div className="flex items-center gap-3 mb-1">
-            <span className="text-2xl">🌍</span>
-            <h2 className="text-xl font-extrabold text-gray-900">International Visitor</h2>
+    <>
+      {/* First-visit prompt: small, non-blocking, dismissible */}
+      {promptVisible && chooserStep === 0 && visitorType === null && (
+        <aside
+          aria-label="Choose your pricing"
+          className="fixed inset-x-3 bottom-3 z-40 animate-fade-up border border-sand-200 bg-white/97 p-5 shadow-lift backdrop-blur sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[25rem]"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="eyebrow">Namaste</p>
+              <p className="mt-2 text-base font-extrabold leading-snug text-navy-800">Which prices should we show you?</p>
+              <p className="mt-1 text-xs leading-relaxed text-navy-800/60">
+                Nepal sets separate rates for its nationals and for visitors.
+              </p>
+            </div>
+            <button type="button" onClick={dismissPrompt} aria-label="Decide later" className="-mr-1 -mt-1 p-1 text-navy-800/40 hover:text-navy-800">
+              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                <path d="M5 5l10 10M15 5L5 15" />
+              </svg>
+            </button>
           </div>
-          <p className="text-sm text-gray-500 mb-5">Select your nationality to view applicable pricing and permit requirements.</p>
-        </div>
-
-        {/* Country selector */}
-        <div className="px-6">
-          <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-            Your Nationality / Country of Passport
-          </label>
-          <select
-            value={country}
-            onChange={(e) => { setCountry(e.target.value); setCountryError(''); }}
-            className="w-full px-3.5 py-3 border-2 border-gray-200 rounded-none text-sm text-gray-800 bg-white focus:outline-none focus:border-blue-500 transition-colors"
-          >
-            <option value="">— Select your country —</option>
-            {COUNTRY_GROUPS.map(({ group, countries }) => (
-              <optgroup key={group} label={group}>
-                {countries.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </optgroup>
-            ))}
-            <optgroup label="Other">
-              <option value="Other">Other (not listed)</option>
-            </optgroup>
-          </select>
-          {countryError && <p className="text-[#FF5B00] text-xs mt-1.5 font-medium">{countryError}</p>}
-        </div>
-
-        {/* Government policy notice */}
-        <div className="mx-6 mt-5 bg-amber-50 border border-amber-200 rounded-none p-4">
-          <div className="flex items-start gap-2 mb-3">
-            <span className="text-lg mt-0.5">⚠️</span>
-            <h3 className="text-sm font-extrabold text-amber-900">Important Notice for International Visitors</h3>
+          <div className="mt-4">
+            <PricingChoices compact onNepali={() => setNationality('nepali')} onInternational={() => openChooser(2)} />
           </div>
-          <p className="text-xs text-amber-800 leading-relaxed mb-3">
-            As per the <strong>Government of Nepal's Security and Tourism Policy</strong>, the following regulations apply to all foreign nationals:
-          </p>
-          <ul className="space-y-2 text-xs text-amber-800">
-            <li className="flex items-start gap-2">
-              <span className="text-amber-600 font-bold shrink-0 mt-0.5">•</span>
-              <span><strong>Travel Permit Required:</strong> Trekking, mountaineering, and restricted-area visits require valid permits (TIMS Card, National Park Entry, Restricted Area Permits). Permit fees are mandated by the Government of Nepal.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-amber-600 font-bold shrink-0 mt-0.5">•</span>
-              <span><strong>Dual Pricing Policy:</strong> The Government of Nepal sets separate pricing for foreign nationals. All prices for international visitors are displayed in USD. Actual permit costs and park fees may vary by nationality.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-amber-600 font-bold shrink-0 mt-0.5">•</span>
-              <span><strong>Travel Insurance:</strong> Comprehensive travel insurance covering emergency helicopter evacuation, high-altitude medical care, and trip cancellation is strongly recommended and may be mandatory for certain treks.</span>
-            </li>
-            <li className="flex items-start gap-2">
-              <span className="text-amber-600 font-bold shrink-0 mt-0.5">•</span>
-              <span><strong>Valid Visa:</strong> A valid Tourist Visa is required. Most nationalities may obtain a visa on arrival at Tribhuvan International Airport, Kathmandu, or via the online portal.</span>
-            </li>
-          </ul>
-          <p className="text-[11px] text-amber-700 mt-3 italic">
-            Prices and permit requirements are subject to change per Government of Nepal notifications. Please verify all requirements with the relevant authorities before travel.
-          </p>
-        </div>
+        </aside>
+      )}
 
-        {/* Acknowledgement */}
-        <div className="px-6 mt-4">
-          <label className="flex items-start gap-3 cursor-pointer group">
-            <input
-              type="checkbox"
-              checked={agreed}
-              onChange={(e) => { setAgreed(e.target.checked); setCountryError(''); }}
-              className="w-4 h-4 accent-blue-600 mt-0.5 shrink-0 cursor-pointer"
-            />
-            <span className="text-xs text-gray-600 leading-relaxed group-hover:text-gray-800 transition-colors">
-              I have read and understood the above policy notice. I confirm that I hold a valid passport from the selected country and will obtain all required permits and insurance before travel.
-            </span>
-          </label>
-        </div>
+      {/* Dialog */}
+      {chooserStep > 0 && (
+        <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
+          <button type="button" aria-label="Close" onClick={closeChooser} className="absolute inset-0 animate-fade-in bg-navy-950/70 backdrop-blur-sm" />
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pricing-dialog-title"
+            className="relative max-h-[92dvh] w-full max-w-lg animate-fade-up overflow-y-auto bg-sand-50 shadow-lift"
+          >
+            <div className="h-1 bg-gradient-to-r from-brand-500 via-brand-400 to-navy-800" aria-hidden="true" />
+            <div className="p-6 sm:p-8">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="eyebrow">{chooserStep === 1 ? 'Pricing' : 'International visitor'}</p>
+                  <h2 id="pricing-dialog-title" className="mt-3 text-2xl font-extrabold leading-tight text-navy-800">
+                    {chooserStep === 1 ? (
+                      <>Where are you <span className="serif-accent text-brand-500">travelling</span> from?</>
+                    ) : (
+                      <>Your <span className="serif-accent text-brand-500">nationality</span></>
+                    )}
+                  </h2>
+                </div>
+                <button type="button" onClick={closeChooser} aria-label="Close" className="-mr-2 -mt-2 p-2 text-navy-800/40 hover:text-navy-800">
+                  <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                    <path d="M5 5l10 10M15 5L5 15" />
+                  </svg>
+                </button>
+              </div>
 
-        {/* Actions */}
-        <div className="p-6 pt-4 flex gap-3">
-          <button
-            onClick={() => setStep(1)}
-            className="flex-none px-4 py-3 rounded-none border-2 border-gray-200 text-sm font-semibold text-gray-600 hover:border-gray-300 transition-colors"
-          >
-            Back
-          </button>
-          <button
-            onClick={confirmInternational}
-            className="flex-1 py-3 rounded-none bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition-colors shadow-sm"
-          >
-            Confirm & View Prices in USD
-          </button>
+              {chooserStep === 1 ? (
+                <>
+                  <p className="mt-3 text-sm leading-relaxed text-navy-800/65">
+                    The Government of Nepal sets separate prices for Nepali nationals and foreign visitors. Choose one so
+                    every price you see is the one you&apos;ll pay. You can change it any time.
+                  </p>
+                  <div className="mt-6">
+                    <PricingChoices onNepali={() => setNationality('nepali')} onInternational={() => openChooser(2)} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="nationality-country" className="field-label mt-6">Country of passport</label>
+                  <select
+                    id="nationality-country"
+                    value={country}
+                    onChange={(e) => {
+                      setCountry(e.target.value);
+                      setError('');
+                    }}
+                    className="field cursor-pointer"
+                  >
+                    <option value="">Select your country…</option>
+                    {COUNTRY_GROUPS.map(({ group, countries }) => (
+                      <optgroup key={group} label={group}>
+                        {countries.map((c) => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    <optgroup label="Other">
+                      <option value="Other">Other (not listed)</option>
+                    </optgroup>
+                  </select>
+
+                  <details className="group mt-5 border border-sand-200 bg-white">
+                    <summary className="flex items-center justify-between px-4 py-3 text-sm font-bold text-navy-800">
+                      Travel rules for foreign visitors
+                      <span className="text-brand-500 transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                    </summary>
+                    <ul className="space-y-2.5 border-t border-sand-100 px-4 py-4 text-xs leading-relaxed text-navy-800/70">
+                      <li><strong className="text-navy-800">Permits:</strong> trekking, mountaineering and restricted areas need permits (TIMS, national park entry, restricted-area permits). Fees are set by the Government of Nepal.</li>
+                      <li><strong className="text-navy-800">Dual pricing:</strong> foreign visitors are quoted in USD. Actual park and permit fees can vary by nationality.</li>
+                      <li><strong className="text-navy-800">Insurance:</strong> cover for high-altitude trekking and helicopter evacuation is strongly recommended, and required for some treks.</li>
+                      <li><strong className="text-navy-800">Visa:</strong> most nationalities can get a visa on arrival at Tribhuvan International Airport, or apply online.</li>
+                    </ul>
+                  </details>
+
+                  <label className="mt-5 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-navy-800/70">
+                    <input
+                      type="checkbox"
+                      checked={agreed}
+                      onChange={(e) => {
+                        setAgreed(e.target.checked);
+                        setError('');
+                      }}
+                      className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-brand-500"
+                    />
+                    I hold a valid passport from the selected country and will arrange the permits and insurance my trip requires.
+                  </label>
+
+                  {error && <p className="mt-3 text-xs font-bold text-brand-600" role="alert">{error}</p>}
+
+                  <div className="mt-6 flex gap-3">
+                    <button type="button" onClick={() => openChooser(1)} className="btn btn-outline !px-4">
+                      Back
+                    </button>
+                    <button type="button" onClick={confirmInternational} className="btn btn-primary flex-1">
+                      Show prices in USD
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }

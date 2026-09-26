@@ -1,29 +1,24 @@
 'use client';
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+/**
+ * Last-resort error screen (the root layout itself failed), so it can't rely on
+ * our stylesheet or fonts — styles are inline.
+ */
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="text-center max-w-md">
-          <p className="text-7xl mb-2">💥</p>
-          <h1 className="text-2xl font-bold text-gray-900">Critical error</h1>
-          <p className="mt-2 text-gray-500 text-sm">
-            A fatal error occurred. Please refresh the page.
-          </p>
-          {error.digest && (
-            <p className="mt-1 text-xs text-gray-400 font-mono">ref: {error.digest}</p>
-          )}
+      <body style={{ margin: 0, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0A1226', color: '#fff', fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif' }}>
+        <div style={{ maxWidth: 480, padding: 32 }}>
+          <p style={{ color: '#FF5B00', fontSize: 12, fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase' }}>Yatra Nepal</p>
+          <h1 style={{ fontSize: 36, lineHeight: 1.1, margin: '16px 0' }}>Something went wrong.</h1>
+          <p style={{ color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>Please reload the page. If the problem continues, contact our support team.</p>
+          {error.digest && <p style={{ color: 'rgba(255,255,255,0.45)', fontFamily: 'monospace', fontSize: 12 }}>Reference: {error.digest}</p>}
           <button
+            type="button"
             onClick={reset}
-            className="mt-8 bg-red-600 hover:bg-red-700 text-white font-semibold px-6 py-2.5 rounded-none transition-colors text-sm"
+            style={{ marginTop: 24, background: '#FF5B00', color: '#fff', border: 0, padding: '14px 24px', fontWeight: 800, letterSpacing: '0.12em', textTransform: 'uppercase', fontSize: 12, cursor: 'pointer' }}
           >
-            Reload page
+            Reload
           </button>
         </div>
       </body>

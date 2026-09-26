@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next';
-
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://yatranepal.com';
+import { absoluteUrl, site } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -8,9 +7,11 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/dashboard/', '/api/'],
+        // Private or transactional pages — nothing for search engines here.
+        disallow: ['/admin', '/api/', '/bookings', '/wishlist', '/payments', '/login', '/register', '/forgot-password', '/reset-password', '/offline'],
       },
     ],
-    sitemap: `${BASE}/sitemap.xml`,
+    sitemap: absoluteUrl('/sitemap.xml'),
+    host: site.url,
   };
 }

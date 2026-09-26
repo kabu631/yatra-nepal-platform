@@ -25,6 +25,10 @@ export class FakeProvider implements IPaymentProvider {
     return { success: true, message: 'Simulated payment success' };
   }
 
+  async cancel(): Promise<boolean> {
+    return true;
+  }
+
   async refund({ providerReference, amount }: { providerReference: string; amount: number }): Promise<{ success: boolean; message?: string }> {
     if (providerReference.startsWith('REFUND_FAIL')) {
       return { success: false, message: 'Simulated refund failure' };

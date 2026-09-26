@@ -1,158 +1,108 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth-context';
+import { useSearchParams } from 'next/navigation';
+import { useAuth, safeNextPath } from '@/lib/auth-context';
 import { ApiError } from '@/lib/api';
+import FormAlert from '@/components/auth/form-alert';
+import PasswordRules from '@/components/auth/password-rules';
+import FieldError from '@/components/ui/field-error';
+import { confirmPasswordError, emailError, passwordError, phoneError, requiredText } from '@/lib/validation';
+import { useValidation } from '@/lib/use-validation';
 
-export default function RegisterPage() {
+function RegisterForm() {
   const { register } = useAuth();
+  const next = safeNextPath(useSearchParams().get('next'));
 
   const [fullName, setFullName] = useState('');
-  const [email, setEmail]       = useState('');
-  const [phone, setPhone]       = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm]   = useState('');
-  const [error, setError]       = useState('');
-  const [loading, setLoading]   = useState(false);
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { errors, check, clear, invalid, formRef } = useValidation<'fullName' | 'email' | 'phone' | 'password' | 'confirm'>();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
-    if (password !== confirm) {
-      setError('Passwords do not match.');
-      return;
-    }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters with uppercase, lowercase, and a number.');
-      return;
-    }
+    const valid = check({
+      fullName: requiredText(fullName, 'your full name', { min: 2, max: 100 }),
+      email: emailError(email),
+      phone: phoneError(phone, { required: false }),
+      password: passwordError(password),
+      confirm: confirmPasswordError(password, confirm),
+    });
+    if (!valid) return;
     setLoading(true);
     try {
-      await register({ fullName, email, password, phone: phone || undefined });
+      await register({ fullName: fullName.trim(), email: email.trim(), password, phone: phone.trim() || undefined }, next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed. Please try again.');
-    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-[calc(100vh-9rem)] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        {/* Card */}
-        <div className="bg-white rounded-none shadow-lg p-8">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900">Create your account</h1>
-            <p className="text-gray-500 text-sm mt-1">
-              Join Yatra Nepal and start exploring
-            </p>
-          </div>
+    <>
+      <p className="eyebrow">Join free</p>
+      <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-navy-800">Create your account</h1>
+      <p className="mt-2 text-sm text-navy-800/60">Book faster, save favourites and earn points on every trip.</p>
 
-          {error && (
-            <div className="mb-5 px-4 py-3 bg-[#FFF4EE] border border-[#FF5B00]/30 rounded-lg text-red-700 text-sm">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
-                Full name
-              </label>
-              <input
-                id="fullName"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                autoComplete="name"
-                placeholder="Ram Bahadur Thapa"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-1">
-                Phone{' '}
-                <span className="text-gray-400 font-normal">(optional)</span>
-              </label>
-              <input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                autoComplete="tel"
-                placeholder="+977 98XXXXXXXX"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="new-password"
-                placeholder="Min. 8 chars, uppercase + number"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="confirm" className="block text-sm font-medium text-gray-700 mb-1">
-                Confirm password
-              </label>
-              <input
-                id="confirm"
-                type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                required
-                autoComplete="new-password"
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#FF5B00] focus:border-transparent transition"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-[#FF5B00] hover:bg-[#e05000] disabled:opacity-60 text-white py-2.5 rounded-lg font-semibold text-sm transition-colors"
-            >
-              {loading ? 'Creating account…' : 'Create account'}
-            </button>
-          </form>
-
-          <p className="mt-6 text-center text-sm text-gray-500">
-            Already have an account?{' '}
-            <Link href="/login" className="text-[#FF5B00] font-semibold hover:underline">
-              Sign in
-            </Link>
-          </p>
+      <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+        {error && <FormAlert>{error}</FormAlert>}
+        <div>
+          <label htmlFor="reg-name" className="field-label">Full name</label>
+          <input id="reg-name" required minLength={2} maxLength={100} autoComplete="name" value={fullName} onChange={(e) => { setFullName(e.target.value); clear('fullName'); }} className="field" placeholder="As on your passport or ID" {...invalid('fullName', 'reg-name')} />
+          <FieldError id="reg-name" message={errors.fullName} />
         </div>
-      </div>
-    </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="reg-email" className="field-label">Email</label>
+            <input id="reg-email" type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); clear('email'); }} className="field" placeholder="you@example.com" {...invalid('email', 'reg-email')} />
+            <FieldError id="reg-email" message={errors.email} />
+          </div>
+          <div>
+            <label htmlFor="reg-phone" className="field-label">Phone (optional)</label>
+            <input id="reg-phone" type="tel" maxLength={20} autoComplete="tel" value={phone} onChange={(e) => { setPhone(e.target.value); clear('phone'); }} className="field" placeholder="+977 98…" {...invalid('phone', 'reg-phone')} />
+            <FieldError id="reg-phone" message={errors.phone} />
+          </div>
+        </div>
+        <div>
+          <label htmlFor="reg-password" className="field-label">Password</label>
+          <input id="reg-password" type="password" required maxLength={128} autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); clear('password', 'confirm'); }} className="field" {...invalid('password', 'reg-password')} />
+          <FieldError id="reg-password" message={errors.password} />
+          <PasswordRules password={password} />
+        </div>
+        <div>
+          <label htmlFor="reg-confirm" className="field-label">Confirm password</label>
+          <input id="reg-confirm" type="password" required maxLength={128} autoComplete="new-password" value={confirm} onChange={(e) => { setConfirm(e.target.value); clear('confirm'); }} className="field" {...invalid('confirm', 'reg-confirm')} />
+          <FieldError id="reg-confirm" message={errors.confirm} />
+        </div>
+        <button type="submit" disabled={loading} className="btn btn-primary w-full !py-4">
+          {loading ? 'Creating account…' : 'Create account'}
+        </button>
+        <p className="text-xs leading-relaxed text-navy-800/50">
+          By creating an account you agree to our <Link href="/terms" className="underline hover:text-brand-600">terms</Link> and{' '}
+          <Link href="/privacy" className="underline hover:text-brand-600">privacy policy</Link>.
+        </p>
+      </form>
+
+      <p className="mt-8 text-sm text-navy-800/60">
+        Already have an account?{' '}
+        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : '/login'} className="font-extrabold text-brand-600 hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="h-[36rem] skeleton" />}>
+      <RegisterForm />
+    </Suspense>
   );
 }

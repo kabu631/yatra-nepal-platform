@@ -44,7 +44,7 @@ export class BusMockAdapter implements SupplierAdapter<BusSearchCriteria, BusOpt
   
   async search(criteria: BusSearchCriteria): Promise<BusOption[]> {
     assertMockSupplierEnabled();
-    const { fromCity, toCity, departureDate } = criteria;
+    const { departureDate } = criteria;
     
     const operators = [
       {
@@ -79,7 +79,7 @@ export class BusMockAdapter implements SupplierAdapter<BusSearchCriteria, BusOpt
       },
     ];
 
-    return operators.map((op, index) => {
+    return operators.map((op) => {
       const priceAmount = op.priceAmount;
       const currency = 'NPR';
       const optionRef = `MOCK_${op.operatorName.replace(/\s+/g, '')}_${op.busNumber}_${priceAmount}_${currency}`;
@@ -140,7 +140,7 @@ export class BusMockAdapter implements SupplierAdapter<BusSearchCriteria, BusOpt
     };
   }
 
-  async confirm(holdRef: string, paymentRef: string): Promise<BusConfirmation> {
+  async confirm(_holdRef: string, _paymentRef: string): Promise<BusConfirmation> {
     assertMockSupplierEnabled();
     const ticketRef = `TKT-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
     return {
@@ -149,7 +149,7 @@ export class BusMockAdapter implements SupplierAdapter<BusSearchCriteria, BusOpt
     };
   }
 
-  async cancel(bookingRef: string): Promise<{ success: boolean }> {
+  async cancel(_bookingRef: string): Promise<{ success: boolean }> {
     assertMockSupplierEnabled();
     return {
       success: true,

@@ -1,15 +1,28 @@
-import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { normalizeEmail, trimString } from '../../common/normalize';
 
 export class CreateContactDto {
-  @IsString() @IsNotEmpty() @MaxLength(120)
+  @Transform(trimString)
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
   name!: string;
 
+  @Transform(normalizeEmail)
   @IsEmail()
+  @MaxLength(254)
   email!: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(200)
+  @Transform(trimString)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(200)
   subject!: string;
 
-  @IsString() @IsNotEmpty() @MaxLength(5000)
+  @Transform(trimString)
+  @IsString()
+  @MinLength(10)
+  @MaxLength(5000)
   message!: string;
 }

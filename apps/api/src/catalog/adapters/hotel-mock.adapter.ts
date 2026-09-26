@@ -100,7 +100,7 @@ export class HotelMockAdapter implements SupplierAdapter<HotelSearchCriteria, Ho
       selectedHotels = baseHotels.filter((h) => h.property.includes('Oasis') || h.property.includes('Lakeside'));
     }
 
-    return selectedHotels.map((h, index) => {
+    return selectedHotels.map((h) => {
       const priceAmount = h.pricePerNight * nights * rooms;
       const currency = 'NPR';
       const optionRef = `MOCK_${h.property.replace(/\s+/g, '')}_${h.roomType.replace(/\s+/g, '')}_${priceAmount}_${currency}_${h.freeCancellation ? 'true' : 'false'}`;
@@ -155,7 +155,7 @@ export class HotelMockAdapter implements SupplierAdapter<HotelSearchCriteria, Ho
     };
   }
 
-  async confirm(holdRef: string, paymentRef: string): Promise<HotelConfirmation> {
+  async confirm(_holdRef: string, _paymentRef: string): Promise<HotelConfirmation> {
     assertMockSupplierEnabled();
     const voucherRef = `VCH-${Math.random().toString(36).substr(2, 8).toUpperCase()}`;
     return {
@@ -164,7 +164,7 @@ export class HotelMockAdapter implements SupplierAdapter<HotelSearchCriteria, Ho
     };
   }
 
-  async cancel(bookingRef: string): Promise<{ success: boolean }> {
+  async cancel(_bookingRef: string): Promise<{ success: boolean }> {
     assertMockSupplierEnabled();
     return {
       success: true,

@@ -18,6 +18,16 @@ import { StripeProvider } from './providers/stripe.provider';
 import { InitiatePaymentDto } from './dto/initiate-payment.dto';
 import { VerifyPaymentDto } from './dto/verify-payment.dto';
 import { SupplierAdapterRegistry } from '../suppliers/supplier-adapter-registry.service';
+import { NotificationsService } from '../mail/notifications.service';
+
+/** Gateways that only settle in Nepali rupees. */
+const NPR_ONLY_PROVIDERS: PaymentProvider[] = [PaymentProvider.ESEWA, PaymentProvider.KHALTI, PaymentProvider.CONNECTIPS];
+
+/**
+ * How long an unfinished attempt blocks a new one when its gateway can't cancel it.
+ * Long enough that a gateway session can't still be paid after we've moved on.
+ */
+export const PAYMENT_RETRY_WINDOW_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class PaymentsService {
@@ -31,7 +41,61 @@ export class PaymentsService {
     private readonly connectIpsProvider: ConnectIpsProvider,
     private readonly stripeProvider: StripeProvider,
     private readonly registry: SupplierAdapterRegistry,
+    private readonly notifications: NotificationsService,
   ) {}
+
+  /**
+   * Called when a new payment is requested while an earlier one is open. A paid or
+   * verifying attempt always blocks; an unfinished one is retired if its gateway can
+   * cancel it, or once it is too old to still be paid.
+   */
+  private async releaseAbandonedAttempt(existing: {
+    id: string;
+    status: PaymentStatus;
+    provider: PaymentProvider;
+    providerReference: string | null;
+    createdAt: Date;
+    amount: number;
+    currency: Currency;
+  }) {
+    if (existing.status === PaymentStatus.PAID) throw new ConflictException('This booking is already paid');
+    if (existing.status === PaymentStatus.PROCESSING) {
+      throw new ConflictException('A payment for this booking is being confirmed — please wait a moment');
+    }
+
+    const gateway = this.getProviderOrNull(existing.provider);
+    let released = false;
+    if (existing.providerReference && gateway?.cancel) {
+      released = await gateway.cancel(existing.providerReference).catch(() => false);
+    }
+    if (!released) {
+      const ageMs = Date.now() - existing.createdAt.getTime();
+      if (ageMs < PAYMENT_RETRY_WINDOW_MS) {
+        const waitMin = Math.ceil((PAYMENT_RETRY_WINDOW_MS - ageMs) / 60_000);
+        throw new ConflictException(
+          `A payment for this booking was started ${Math.max(1, Math.floor(ageMs / 60_000))} min ago. If you finished it, it will be confirmed shortly; if you closed the payment page, you can start a new payment in ${waitMin} min.`,
+        );
+      }
+    }
+
+    const retired = await this.prisma.payment.updateMany({
+      where: { id: existing.id, status: PaymentStatus.PENDING },
+      data: { status: PaymentStatus.FAILED },
+    });
+    if (retired.count !== 1) throw new ConflictException('A payment for this booking is already in progress');
+    await this.prisma.paymentEvent.create({
+      data: { paymentId: existing.id, eventType: 'SUPERSEDED', amount: existing.amount, currency: existing.currency },
+    });
+  }
+
+  /** Like getProvider, but never throws (used for bookkeeping on old attempts). */
+  private getProviderOrNull(provider: PaymentProvider): IPaymentProvider | null {
+    try {
+      return this.getProvider(provider);
+    } catch {
+      return null;
+    }
+  }
 
   private getProvider(provider: PaymentProvider): IPaymentProvider {
     switch (provider) {
@@ -94,14 +158,25 @@ export class PaymentsService {
     const addonsAmount = addons.reduce((sum, addon) => sum + addon.totalAmount, 0);
     const consolidatedAmount = booking.totalAmount + addonsAmount;
 
-    // Guard against double-payment on the same booking
+    // Wallets and ConnectIPS settle in rupees only. Sending them a USD amount (in cents)
+    // would charge the same number of paisa — about 1% of the real price.
+    if (NPR_ONLY_PROVIDERS.includes(dto.provider) && booking.totalCurrency !== Currency.NPR) {
+      throw new BadRequestException(
+        'eSewa, Khalti and ConnectIPS accept Nepali rupees only — please pay by card for bookings in US dollars.',
+      );
+    }
+
+    // Guard against double-payment, while still letting travellers retry an attempt
+    // they abandoned at the gateway.
     const existing = await this.prisma.payment.findFirst({
       where: {
         bookingId: dto.bookingId,
         status: { in: [PaymentStatus.PENDING, PaymentStatus.PROCESSING, PaymentStatus.PAID] },
       },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, status: true, provider: true, providerReference: true, createdAt: true, amount: true, currency: true },
     });
-    if (existing) throw new ConflictException('A payment is already in progress for this booking');
+    if (existing) await this.releaseAbandonedAttempt(existing);
 
     const provider = this.getProvider(dto.provider);
     let payment: {
@@ -125,7 +200,9 @@ export class PaymentsService {
             amount: consolidatedAmount,
             currency: booking.totalCurrency,
             providerReference: null,
-            idempotencyKey: `pay_init_${booking.id}_${dto.provider}`, // safe lock per booking+provider
+            // One key per attempt number: two simultaneous "Pay" clicks compute the same
+            // key, so only one attempt can be created.
+            idempotencyKey: `pay_init_${booking.id}_${await tx.payment.count({ where: { bookingId: booking.id } })}`,
             metadata: Prisma.JsonNull,
           },
           select: { id: true, status: true, amount: true, currency: true, providerReference: true },
@@ -447,6 +524,7 @@ export class PaymentsService {
           }
         });
 
+        void this.notifications.bookingConfirmed(payment.booking.id);
         return { status: 'SUCCESS', message: 'Payment verified — all bookings confirmed' };
       } else {
         const failedDetails = confirmationResults

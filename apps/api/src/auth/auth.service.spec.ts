@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationsService } from '../mail/notifications.service';
 
 jest.mock('argon2');
 
@@ -40,6 +41,7 @@ describe('AuthService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: NotificationsService, useValue: { bookingConfirmed: jest.fn(), passwordReset: jest.fn(), contactMessage: jest.fn() } },
         AuthService,
         { provide: PrismaService, useValue: { user: prismaUser } },
         { provide: JwtService, useValue: { sign: jwtSign } },

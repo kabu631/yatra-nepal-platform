@@ -1,4 +1,7 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+// Server-side requests can use a private address (e.g. http://api:4000 inside
+// Docker) via API_INTERNAL_URL; browsers always use the public URL.
+const API_BASE = typeof window === 'undefined' ? (process.env.API_INTERNAL_URL || PUBLIC_API) : PUBLIC_API;
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -7,13 +10,29 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Server-side cache hints for public reads. Server Components cache these responses
+ * and the API refreshes them by tag when content changes (see /api/revalidate);
+ * browsers ignore the option.
+ */
+const CACHE = {
+  catalog: { revalidate: 300, tags: ['catalog'] },
+  content: (tag: 'cms' | 'blog') => ({ revalidate: 1800, tags: [tag] }),
+  reviews: { revalidate: 600, tags: ['reviews'] },
+  hero: { revalidate: 3600, tags: ['hero'] },
+  settings: { revalidate: 3600, tags: ['settings'] },
+} as const;
+
+type CacheHint = { revalidate?: number | false; tags?: readonly string[] };
+
 async function request<T>(
   path: string,
-  init?: RequestInit & { token?: string },
+  init?: Omit<RequestInit, 'next'> & { token?: string; next?: CacheHint },
 ): Promise<T> {
-  const { token, headers = {}, ...rest } = init ?? {};
+  const { token, headers = {}, next, ...rest } = init ?? {};
   const res = await fetch(`${API_BASE}${path}`, {
     ...rest,
+    ...(next ? { next: { revalidate: next.revalidate, tags: next.tags ? [...next.tags] : undefined } } : {}),
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
@@ -51,6 +70,11 @@ export interface DepartureSummary {
   foreignPriceAmount: number | null;  // null → use the package foreignPriceAmount (USD cents)
 }
 
+export interface ProductRating {
+  average: number | null; // 1–5, one decimal; null = no approved reviews yet
+  count: number;
+}
+
 export interface ProductCard {
   id: string;
   title: string;
@@ -68,6 +92,17 @@ export interface ProductCard {
   isActive: boolean;
   supplier: { name: string; slug: string };
   departures: DepartureSummary[];   // only the next upcoming departure on list view
+  rating?: ProductRating;           // public catalog responses only
+  updatedAt?: string;
+}
+
+/** Why an item is suggested in "Frequently booked together". */
+export type BundleReason = 'bought_together' | 'getting_there' | 'stay' | 'same_area' | 'popular';
+
+/** A bookable add-on: departures are limited to ones with free space. */
+export interface BundleItem extends ProductCard {
+  bundleReason: BundleReason;
+  bundleArea: string | null; // e.g. "Pokhara"
 }
 
 export interface ProductDetail extends ProductCard {
@@ -76,9 +111,41 @@ export interface ProductDetail extends ProductCard {
   longitude: number | null;
   commissionPercent: number | null;
   supplier: { id: string; name: string; slug: string; phone: string | null };
-  departures: DepartureSummary[];   // all active departures on detail view
-  crossSells?: ProductCard[];       // complementary services (hotel/bus/adventure)
+  departures: DepartureSummary[];   // all upcoming active departures on detail view
+  crossSells?: BundleItem[];        // "frequently booked together" add-ons, best first
   similar?: ProductCard[];          // same category, different slug
+}
+
+/** A ready-made combo for the home page: anchor product first, then its partners. */
+export interface PopularBundle {
+  area: string;
+  items: Array<ProductCard & Partial<Pick<BundleItem, 'bundleReason' | 'bundleArea'>>>;
+}
+
+export interface ItineraryDay {
+  id: string;
+  dayNumber: number;
+  title: string;
+  description: string;
+  meals: string[];
+  accommodation: string | null;
+  distance: string | null;
+  elevation: string | null;
+}
+
+export interface ReviewItem {
+  id: string;
+  rating: number;
+  title: string | null;
+  body: string;
+  createdAt: string;
+  user: { id: string; fullName: string };
+}
+
+export interface ReviewPage {
+  data: ReviewItem[];
+  meta: { total: number; page: number; limit: number; totalPages: number };
+  avgRating: number | null;
 }
 
 export interface PaginationMeta {
@@ -115,6 +182,7 @@ export const authApi = {
 
 export interface Booking {
   id: string;
+  parentBookingId?: string | null;
   numberOfTravelers: number;
   totalAmount: number;
   totalCurrency: string;
@@ -198,7 +266,76 @@ export interface AdminBooking extends Booking {
   userId: string;
   commissionPercent: number;
   commissionAmount: number;
+  discountAmount: number;
+  externalReference: string | null;
+  holdExpiredAt: string | null;
+  parentBookingId: string | null; // set on add-ons booked alongside a main trip
   user: { email: string; fullName: string };
+  payments: { id: string; provider: string; status: string; amount: number; currency: string; createdAt: string }[];
+}
+
+/** Admin product list rows also carry how many upcoming departures they have. */
+export interface AdminProductRow extends ProductCard {
+  _count?: { departures: number };
+}
+
+export interface MoneyTotal {
+  currency: string;
+  amount: number;     // smallest unit
+  commission: number; // smallest unit
+  bookings: number;
+}
+
+export interface AdminStats {
+  bookings: {
+    total: number;
+    pending: number;
+    confirmed: number;
+    completed: number;
+    cancelled: number;
+    last30Days: number;
+    previous30Days: number;
+  };
+  revenue: MoneyTotal[];
+  products: { total: number; tours: number; hotels: number; buses: number; flights: number; hidden: number };
+  users: number;
+  suppliers: number;
+  unreadMessages: number;
+  pendingReviews: number;
+  recentBookings: {
+    id: string;
+    status: string;
+    totalAmount: number;
+    totalCurrency: string;
+    createdAt: string;
+    startDate: string;
+    user: { fullName: string; email: string };
+    productTitle: string;
+    productCategory: string;
+  }[];
+  nextDepartures: {
+    id: string;
+    startDate: string;
+    totalSlots: number;
+    bookedSlots: number;
+    product: { id: string; title: string; slug: string; category: string };
+  }[];
+}
+
+export interface AdminAnalytics {
+  from: string; // "YYYY-MM" — first month of the 12-month window
+  monthly: { month: string; currency: string; revenue: number; bookings: number }[];
+  byCategory: { category: string; currency: string; revenue: number; bookings: number }[];
+  topPackages: { id: string; title: string; category: string; currency: string; revenue: number; bookings: number }[];
+}
+
+export interface DepartureInput {
+  startDate: string; // YYYY-MM-DD
+  endDate: string;
+  totalSlots: number;
+  priceAmount?: number;        // smallest unit; omit to use the product price
+  priceCurrency?: string;
+  foreignPriceAmount?: number; // USD cents; omit to use the product's USD price
 }
 
 export interface CreateProductPayload {
@@ -237,8 +374,14 @@ export const adminApi = {
   deleteBooking(id: string, token: string) {
     return request<{ deleted: boolean }>(`/admin/bookings/${id}`, { method: 'DELETE', token });
   },
+  stats(token: string) {
+    return request<AdminStats>('/admin/stats', { token });
+  },
+  analytics(token: string) {
+    return request<AdminAnalytics>('/admin/analytics', { token });
+  },
   getProducts(token: string) {
-    return request<ProductCard[]>('/admin/products', { token });
+    return request<AdminProductRow[]>('/admin/products', { token });
   },
   getProduct(id: string, token: string) {
     return request<ProductDetail>(`/admin/products/${id}`, { token });
@@ -246,7 +389,7 @@ export const adminApi = {
   createProduct(data: CreateProductPayload, token: string) {
     return request<ProductDetail>('/admin/products', { method: 'POST', body: JSON.stringify(data), token });
   },
-  updateProduct(id: string, data: Partial<CreateProductPayload>, token: string) {
+  updateProduct(id: string, data: Partial<CreateProductPayload> & { isActive?: boolean }, token: string) {
     return request<ProductDetail>(`/admin/products/${id}`, { method: 'PATCH', body: JSON.stringify(data), token });
   },
   deleteProduct(id: string, token: string) {
@@ -257,10 +400,11 @@ export const adminApi = {
   listDepartures(productId: string, token: string) {
     return request<DepartureSummary[]>(`/admin/products/${productId}/departures`, { token });
   },
-  addDeparture(productId: string, data: { startDate: string; endDate: string; totalSlots: number; priceAmount?: number; priceCurrency?: string }, token: string) {
+  addDeparture(productId: string, data: DepartureInput, token: string) {
     return request<DepartureSummary>(`/admin/products/${productId}/departures`, { method: 'POST', body: JSON.stringify(data), token });
   },
-  updateDeparture(departureId: string, data: Partial<{ startDate: string; endDate: string; totalSlots: number; priceAmount: number; priceCurrency: string }>, token: string) {
+  /** Send null for a price to clear the override and fall back to the product price. */
+  updateDeparture(departureId: string, data: Partial<DepartureInput> | { [K in keyof DepartureInput]?: DepartureInput[K] | null }, token: string) {
     return request<DepartureSummary>(`/admin/products/departures/${departureId}`, { method: 'PATCH', body: JSON.stringify(data), token });
   },
   deleteDeparture(departureId: string, token: string) {
@@ -283,7 +427,7 @@ export interface CmsPage {
 export const cmsApi = {
   async getBySlug(slug: string): Promise<CmsPage | null> {
     try {
-      return await request<CmsPage>(`/cms/${slug}`);
+      return await request<CmsPage>(`/cms/${slug}`, { next: CACHE.content('cms') });
     } catch {
       return null;
     }
@@ -336,10 +480,10 @@ export interface BlogPost {
 
 export const blogApi = {
   list() {
-    return request<BlogPost[]>('/blog');
+    return request<BlogPost[]>('/blog', { next: CACHE.content('blog') });
   },
   getBySlug(slug: string) {
-    return request<BlogPost>(`/blog/${slug}`);
+    return request<BlogPost>(`/blog/${slug}`, { next: CACHE.content('blog') });
   },
 };
 
@@ -401,13 +545,25 @@ export interface Supplier {
   commissionPercent: number;
   isActive: boolean;
   createdAt: string;
+  _count?: { products: number };
+}
+
+/** Fields the API accepts when creating or editing a supplier. */
+export interface SupplierInput {
+  name: string;
+  slug?: string;
+  email: string;
+  phone?: string;
+  description?: string;
+  commissionPercent: number;
+  isActive?: boolean; // edit only
 }
 
 export const suppliersAdminApi = {
   list(token: string) { return request<Supplier[]>('/admin/suppliers', { token }); },
   getById(id: string, token: string) { return request<Supplier>(`/admin/suppliers/${id}`, { token }); },
-  create(data: Partial<Supplier>, token: string) { return request<Supplier>('/admin/suppliers', { method: 'POST', body: JSON.stringify(data), token }); },
-  update(id: string, data: Partial<Supplier>, token: string) { return request<Supplier>(`/admin/suppliers/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }); },
+  create(data: Omit<SupplierInput, 'isActive'>, token: string) { return request<Supplier>('/admin/suppliers', { method: 'POST', body: JSON.stringify(data), token }); },
+  update(id: string, data: Partial<SupplierInput>, token: string) { return request<Supplier>(`/admin/suppliers/${id}`, { method: 'PATCH', body: JSON.stringify(data), token }); },
   remove(id: string, token: string) { return request<void>(`/admin/suppliers/${id}`, { method: 'DELETE', token }); },
 };
 
@@ -438,11 +594,32 @@ export const catalogApi = {
       }
     }
     const qs = search.size ? `?${search.toString()}` : '';
-    return request<{ data: ProductCard[]; meta: PaginationMeta }>(`/catalog${qs}`, { token });
+    return request<{ data: ProductCard[]; meta: PaginationMeta }>(`/catalog${qs}`, {
+      token,
+      ...(token ? { cache: 'no-store' as const } : { next: CACHE.catalog }),
+    });
   },
 
   getBySlug(slug: string) {
-    return request<ProductDetail>(`/catalog/${slug}`);
+    return request<ProductDetail>(`/catalog/${encodeURIComponent(slug)}`, {
+      next: { revalidate: CACHE.catalog.revalidate, tags: [...CACHE.catalog.tags, `product:${slug}`] },
+    });
+  },
+
+  /** Ready-made "frequently booked together" combos for the home page. */
+  popularBundles() {
+    return request<PopularBundle[]>('/catalog/bundles/popular', { next: CACHE.catalog });
+  },
+
+  itinerary(packageId: string) {
+    return request<ItineraryDay[]>(`/itinerary/${encodeURIComponent(packageId)}`, { next: CACHE.catalog });
+  },
+
+  reviews(packageId: string, page = 1, limit = 6) {
+    return request<ReviewPage>(
+      `/reviews/package/${encodeURIComponent(packageId)}?page=${page}&limit=${limit}`,
+      { next: CACHE.reviews },
+    );
   },
 
   getBusSeats(departureId: string) {
@@ -505,5 +682,57 @@ export const contactAdminApi = {
   },
   remove(id: string, token: string) {
     return request<void>(`/admin/contact/${id}`, { method: 'DELETE', token });
+  },
+};
+
+// ── Hero images (Admin → Hero images) ────────────────────────────────────────
+
+export type HeroSlot = 'tours' | 'flights' | 'hotels' | 'buses';
+/** Paths under the API's /uploads (null = the page's built-in image). */
+export type HeroImages = Record<HeroSlot, string | null>;
+
+export const heroApi = {
+  current() {
+    return request<HeroImages>('/hero', { next: CACHE.hero });
+  },
+  /** Admin screen: always fresh. */
+  currentUncached() {
+    return request<HeroImages>('/hero', { cache: 'no-store' });
+  },
+  async upload(slot: HeroSlot, file: File, token: string): Promise<{ url: string | null }> {
+    const form = new FormData();
+    form.append('file', file);
+    const res = await fetch(`${API_BASE}/admin/hero/${slot}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, (body as { message?: string }).message ?? 'Upload failed');
+    return body as { url: string | null };
+  },
+  reset(slot: HeroSlot, token: string) {
+    return request<{ url: null }>(`/admin/hero/${slot}`, { method: 'DELETE', token });
+  },
+};
+
+// ── Site settings (Admin → Pages → Contact → Map) ────────────────────────────
+
+export interface ContactMap {
+  enabled: boolean;
+  location: string;        // address, place name or "lat,lng"
+  embedUrl: string | null; // a Google Maps embed URL, or null to build one from location
+  zoom: number;
+}
+
+export const settingsApi = {
+  contactMap() {
+    return request<ContactMap>('/settings/contact-map', { next: CACHE.settings });
+  },
+  contactMapUncached() {
+    return request<ContactMap>('/settings/contact-map', { cache: 'no-store' });
+  },
+  saveContactMap(data: { enabled: boolean; location: string; embed?: string; zoom?: number }, token: string) {
+    return request<ContactMap>('/admin/settings/contact-map', { method: 'PUT', body: JSON.stringify(data), token });
   },
 };

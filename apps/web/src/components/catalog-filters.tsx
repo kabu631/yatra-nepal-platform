@@ -1,331 +1,285 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { ServiceCategory } from '@yatra/shared';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { CATEGORIES, EXPERIENCE_CATEGORIES } from '@/lib/categories';
+import { dateError, dateOrderError, numberError, numberRangeError, optionalText } from '@/lib/validation';
+import { useToday, useValidation } from '@/lib/use-validation';
+import FieldError from './ui/field-error';
 
-const TOUR_CATEGORIES: ServiceCategory[] = [
-  ServiceCategory.TREKKING,
-  ServiceCategory.EXPEDITION,
-  ServiceCategory.ADVENTURE,
-  ServiceCategory.TOUR_PACKAGE,
-  ServiceCategory.SPIRITUAL_CULTURAL,
-  ServiceCategory.TOUR_TRAVEL,
+const DURATIONS = [
+  { label: 'Any length', min: '', max: '' },
+  { label: 'Day trips', min: '1', max: '1' },
+  { label: '2 – 5 days', min: '2', max: '5' },
+  { label: '6 – 14 days', min: '6', max: '14' },
+  { label: '15+ days', min: '15', max: '' },
 ];
 
-const CATEGORY_LABELS: Partial<Record<ServiceCategory, string>> = {
-  [ServiceCategory.TREKKING]:          'Trekking',
-  [ServiceCategory.EXPEDITION]:        'Expeditions',
-  [ServiceCategory.ADVENTURE]:         'Adventure',
-  [ServiceCategory.TOUR_PACKAGE]:      'Tour Packages',
-  [ServiceCategory.SPIRITUAL_CULTURAL]:'Spiritual & Cultural',
-  [ServiceCategory.TOUR_TRAVEL]:       'Tours & Travel',
-};
+/** NPR paisa in the URL; rupees in the inputs. */
+const toRupees = (paisa: string | null) => (paisa ? String(Math.round(Number(paisa) / 100)) : '');
+const toPaisa = (rupees: string) => (rupees && Number(rupees) > 0 ? String(Math.round(Number(rupees) * 100)) : '');
 
-const RATING_OPTIONS = [
-  { label: '5 stars',        value: '5' },
-  { label: '4 stars and more', value: '4' },
-  { label: '3 stars and more', value: '3' },
-  { label: '2 stars and more', value: '2' },
-  { label: '1 stars and more', value: '1' },
-];
+function FilterForm({ onDone }: { onDone?: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
 
-const MAX_SLIDER_NPR = 100_000;
+  const category = params.get('category') ?? '';
+  const [location, setLocation] = useState(params.get('location') ?? '');
+  const [minPrice, setMinPrice] = useState(toRupees(params.get('minPrice')));
+  const [maxPrice, setMaxPrice] = useState(toRupees(params.get('maxPrice')));
+  const [from, setFrom] = useState(params.get('departureFrom') ?? '');
+  const [to, setTo] = useState(params.get('departureTo') ?? '');
+  const duration = `${params.get('minDays') ?? ''}-${params.get('maxDays') ?? ''}`;
+  const today = useToday();
+  const uid = useId();
+  const { errors, check, clear, invalid, formRef } = useValidation<'location' | 'minPrice' | 'maxPrice' | 'from' | 'to'>();
 
-function safeNpr(val?: string, defaultVal = 0): number {
-  if (!val) return defaultVal;
-  const num = parseInt(val, 10);
-  return isNaN(num) ? defaultVal : Math.round(num / 100);
-}
-
-interface Props {
-  currentCategory?: string;
-  currentLocation?: string;
-  currentMinPrice?: string;
-  currentMaxPrice?: string;
-  currentMinDays?: string;
-  currentMaxDays?: string;
-  currentDepartureFrom?: string;
-  currentDepartureTo?: string;
-}
-
-export default function CatalogFilters({
-  currentCategory,
-  currentLocation,
-  currentMinPrice,
-  currentMaxPrice,
-  currentMinDays,
-  currentMaxDays,
-  currentDepartureFrom,
-  currentDepartureTo,
-}: Props) {
-  const router       = useRouter();
-  const pathname     = usePathname();
-  const searchParams = useSearchParams();
-
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [minNpr, setMinNpr] = useState(() => String(safeNpr(currentMinPrice, 0)));
-  const [maxNpr, setMaxNpr] = useState(() => String(safeNpr(currentMaxPrice, MAX_SLIDER_NPR)));
-  const [minRating, setMinRating] = useState('');
-
+  // Keep inputs in sync when the URL changes (chips removed, back button).
   useEffect(() => {
-    setMinNpr(String(safeNpr(currentMinPrice, 0)));
-    setMaxNpr(String(safeNpr(currentMaxPrice, MAX_SLIDER_NPR)));
-  }, [currentMinPrice, currentMaxPrice]);
+    setLocation(params.get('location') ?? '');
+    setMinPrice(toRupees(params.get('minPrice')));
+    setMaxPrice(toRupees(params.get('maxPrice')));
+    setFrom(params.get('departureFrom') ?? '');
+    setTo(params.get('departureTo') ?? '');
+  }, [params]);
 
-  const rawMin = parseInt(minNpr, 10);
-  const rawMax = parseInt(maxNpr, 10);
-  const minVal = !isNaN(rawMin) ? rawMin : 0;
-  const maxVal = !isNaN(rawMax) ? rawMax : MAX_SLIDER_NPR;
-
-  function clampMin(v: number) {
-    return Math.max(0, Math.min(v, maxVal));
-  }
-  function clampMax(v: number) {
-    return Math.max(minVal, Math.min(v, MAX_SLIDER_NPR));
-  }
-
-  function buildParams(overrides: Record<string, string | undefined> = {}) {
-    const params = new URLSearchParams(searchParams.toString());
-    const setOrDelete = (key: string, val: string | undefined) => {
-      if (val) params.set(key, val); else params.delete(key);
-    };
-
-    setOrDelete('category',      'category' in overrides ? overrides.category : currentCategory);
-    setOrDelete('location',      'location' in overrides ? overrides.location : (currentLocation || undefined));
-    setOrDelete('minPrice',      'minPrice' in overrides ? overrides.minPrice : (minNpr && minNpr !== '0' ? String(parseInt(minNpr) * 100) : undefined));
-    setOrDelete('maxPrice',      'maxPrice' in overrides ? overrides.maxPrice : (maxNpr && maxNpr !== String(MAX_SLIDER_NPR) ? String(parseInt(maxNpr) * 100) : undefined));
-    setOrDelete('minDays',       'minDays' in overrides ? overrides.minDays : currentMinDays);
-    setOrDelete('maxDays',       'maxDays' in overrides ? overrides.maxDays : currentMaxDays);
-    setOrDelete('departureFrom', 'departureFrom' in overrides ? overrides.departureFrom : currentDepartureFrom);
-    setOrDelete('departureTo',   'departureTo' in overrides ? overrides.departureTo : currentDepartureTo);
-    params.delete('page');
-    return params;
+  function push(update: Record<string, string>) {
+    const next = new URLSearchParams(params.toString());
+    for (const [key, value] of Object.entries(update)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    next.delete('page');
+    next.delete('show');
+    const qs = next.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    onDone?.();
   }
 
-  function navigate(overrides: Record<string, string | undefined> = {}) {
-    const p = buildParams(overrides).toString();
-    router.push(`${pathname}${p ? `?${p}` : ''}`);
+  function apply(e: FormEvent) {
+    e.preventDefault();
+    const priceRule = { min: 0, max: 10_000_000, integer: true };
+    const valid = check({
+      location: optionalText(location, 'destination', 100),
+      minPrice: numberError(minPrice, 'the minimum price', priceRule),
+      maxPrice: numberError(maxPrice, 'the maximum price', priceRule) ?? numberRangeError(minPrice, maxPrice, 'maximum price'),
+      from: dateError(from, 'the start date', { min: today, minMessage: 'Choose today or a later date.' }),
+      to:
+        dateError(to, 'the end date', { min: today, minMessage: 'Choose today or a later date.' }) ??
+        dateOrderError(from, to, { message: 'The end date can’t be before the start date.' }),
+    });
+    if (!valid) return;
+    push({
+      location: location.trim(),
+      minPrice: toPaisa(minPrice),
+      maxPrice: toPaisa(maxPrice),
+      departureFrom: from,
+      departureTo: to,
+    });
   }
-
-  function applyFilters() { navigate({}); }
-
-  function clearAll() {
-    setMinNpr('0');
-    setMaxNpr(String(MAX_SLIDER_NPR));
-    setMinRating('');
-    const params = new URLSearchParams(searchParams.toString());
-    ['category','location','minPrice','maxPrice','minDays','maxDays','departureFrom','departureTo','page']
-      .forEach((k) => params.delete(k));
-    const p = params.toString();
-    router.push(`${pathname}${p ? `?${p}` : ''}`);
-  }
-
-  const hasActiveFilters = !!(currentCategory || currentLocation || currentMinPrice || currentMaxPrice);
 
   return (
-    <div>
-      {/* Mobile toggle */}
-      <button
-        className="lg:hidden w-full flex items-center justify-between py-2 px-3 mb-3 text-sm font-bold text-[#19284D] bg-slate-50 border border-slate-200 rounded-none"
-        onClick={() => setMobileOpen(!mobileOpen)}
-        aria-expanded={mobileOpen}
-      >
-        <span className="flex items-center gap-2">
-          Filter By
-          {hasActiveFilters && (
-            <span className="bg-[#FF5B00] text-white text-[10px] font-extrabold rounded-none px-2 py-0.5 leading-none uppercase">
-              Active
-            </span>
-          )}
-        </span>
-        <span className="text-[#19284D] text-xs">{mobileOpen ? '▲' : '▼'}</span>
-      </button>
+    <form ref={formRef} onSubmit={apply} noValidate className="space-y-8">
+      <fieldset>
+        <legend className="field-label">Experience</legend>
+        <ul className="space-y-1">
+          {[{ key: '', label: 'All experiences' }, ...EXPERIENCE_CATEGORIES.map((key) => ({ key, label: CATEGORIES[key].plural }))].map(({ key, label }) => {
+            const active = category === key;
+            return (
+              <li key={key || 'all'}>
+                <button
+                  type="button"
+                  onClick={() => push({ category: key })}
+                  aria-pressed={active}
+                  className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm font-semibold transition-colors ${
+                    active ? 'bg-navy-800 text-white' : 'text-navy-800/75 hover:bg-sand-100 hover:text-navy-800'
+                  }`}
+                >
+                  {label}
+                  {active && <span className="h-1.5 w-1.5 bg-brand-500" aria-hidden="true" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
 
-      <div className={`${mobileOpen ? 'block' : 'hidden'} lg:block space-y-6`}>
-
-        {/* Heading */}
-        <div className="hidden lg:block">
-          <h2 className="text-base font-heading font-bold text-[#19284D]">Filter By</h2>
-          <div className="mt-2 border-t border-slate-200" />
-        </div>
-
-        {/* Category */}
-        <div>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#19284D] mb-2.5">Category</h3>
-          <div className="flex flex-col gap-1">
-            <button
-              onClick={() => navigate({ category: undefined })}
-              className={`text-left text-sm px-3.5 py-2 rounded-none transition-all font-semibold cursor-pointer ${
-                !currentCategory
-                  ? 'bg-[#FFF4EE] text-[#FF5B00] font-extrabold border-l-2 border-[#FF5B00]'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-[#19284D]'
-              }`}
-            >
-              All experiences
-            </button>
-            {TOUR_CATEGORIES.map((cat) => (
+      <fieldset>
+        <legend className="field-label">Trip length</legend>
+        <div className="flex flex-wrap gap-2">
+          {DURATIONS.map((d) => {
+            const active = duration === `${d.min}-${d.max}`;
+            return (
               <button
-                key={cat}
-                onClick={() => navigate({ category: cat })}
-                className={`text-left text-sm px-3.5 py-2 rounded-none transition-all font-semibold cursor-pointer ${
-                  currentCategory === cat
-                    ? 'bg-[#FFF4EE] text-[#FF5B00] font-extrabold border-l-2 border-[#FF5B00]'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-[#19284D]'
+                key={d.label}
+                type="button"
+                onClick={() => push({ minDays: d.min, maxDays: d.max })}
+                aria-pressed={active}
+                className={`border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  active ? 'border-navy-800 bg-navy-800 text-white' : 'border-sand-300 text-navy-800/75 hover:border-navy-800'
                 }`}
               >
-                {CATEGORY_LABELS[cat]}
+                {d.label}
               </button>
-            ))}
-          </div>
+            );
+          })}
         </div>
+      </fieldset>
 
-        {/* Price Range */}
-        <div>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#19284D] mb-3">Price Range (NPR)</h3>
+      <div>
+        <label htmlFor={`${uid}-location`} className="field-label">Destination</label>
+        <input
+          id={`${uid}-location`}
+          value={location}
+          maxLength={100}
+          onChange={(e) => {
+            setLocation(e.target.value);
+            clear('location');
+          }}
+          placeholder="Pokhara, Khumbu…"
+          className="field"
+          {...invalid('location', `${uid}-location`)}
+        />
+        <FieldError id={`${uid}-location`} message={errors.location} />
+      </div>
 
-          {/* Slider */}
-          <div className="relative mb-4">
-            <input
-              type="range"
-              min={0}
-              max={MAX_SLIDER_NPR}
-              value={maxVal}
-              onChange={(e) => setMaxNpr(e.target.value)}
-              className="w-full h-1.5 rounded-none appearance-none cursor-pointer accent-[#FF5B00]"
-              style={{
-                background: `linear-gradient(to right, #FF5B00 0%, #FF5B00 ${(maxVal / MAX_SLIDER_NPR) * 100}%, #e2e8f0 ${(maxVal / MAX_SLIDER_NPR) * 100}%, #e2e8f0 100%)`,
-              }}
-            />
-          </div>
+      <fieldset>
+        <legend className="field-label">Price per person (NPR)</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            id={`${uid}-min`}
+            type="number"
+            min={0}
+            step={1}
+            inputMode="numeric"
+            value={minPrice}
+            onChange={(e) => {
+              setMinPrice(e.target.value);
+              clear('minPrice', 'maxPrice');
+            }}
+            placeholder="Min"
+            aria-label="Minimum price in rupees"
+            className="field"
+            {...invalid('minPrice', `${uid}-min`)}
+          />
+          <input
+            id={`${uid}-max`}
+            type="number"
+            min={0}
+            step={1}
+            inputMode="numeric"
+            value={maxPrice}
+            onChange={(e) => {
+              setMaxPrice(e.target.value);
+              clear('maxPrice');
+            }}
+            placeholder="Max"
+            aria-label="Maximum price in rupees"
+            className="field"
+            {...invalid('maxPrice', `${uid}-max`)}
+          />
+        </div>
+        <FieldError id={`${uid}-min`} message={errors.minPrice} />
+        <FieldError id={`${uid}-max`} message={errors.maxPrice} />
+      </fieldset>
 
-          {/* Min / Max inputs with +/- buttons */}
-          <div className="flex items-center gap-2">
-            {/* Min */}
-            <div className="flex items-center border border-slate-200 rounded-none overflow-hidden flex-1 bg-white">
+      <fieldset>
+        <legend className="field-label">Departing between</legend>
+        <div className="space-y-2">
+          <div>
+            <label className="flex items-center gap-3">
+              <span className="w-9 shrink-0 text-xs font-bold text-navy-800/55">From</span>
               <input
-                type="number"
-                value={minNpr}
-                onChange={(e) => setMinNpr(String(clampMin(parseInt(e.target.value) || 0)))}
-                className="w-full px-2 py-1.5 text-sm font-semibold text-[#19284D] text-center focus:outline-none"
-                min={0}
+                id={`${uid}-from`}
+                type="date"
+                suppressHydrationWarning
+                min={today || undefined}
+                value={from}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  clear('from', 'to');
+                }}
+                aria-label="Departing from"
+                className="field min-w-0 flex-1 !px-3 text-sm"
+                {...invalid('from', `${uid}-from`)}
               />
-              <div className="flex flex-col border-l border-slate-200 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMinNpr(String(clampMin(minVal - 1000)))}
-                  className="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 text-xs leading-none border-b border-slate-200 font-bold"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMinNpr(String(clampMin(minVal + 1000)))}
-                  className="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 text-xs leading-none font-bold"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <span className="text-slate-400 text-xs shrink-0">—</span>
-
-            {/* Max */}
-            <div className="flex items-center border border-slate-200 rounded-none overflow-hidden flex-1 bg-white">
+            </label>
+            <FieldError id={`${uid}-from`} message={errors.from} />
+          </div>
+          <div>
+            <label className="flex items-center gap-3">
+              <span className="w-9 shrink-0 text-xs font-bold text-navy-800/55">To</span>
               <input
-                type="number"
-                value={maxNpr}
-                onChange={(e) => setMaxNpr(String(clampMax(parseInt(e.target.value) || 0)))}
-                className="w-full px-2 py-1.5 text-sm font-semibold text-[#19284D] text-center focus:outline-none"
-                max={MAX_SLIDER_NPR}
+                id={`${uid}-to`}
+                type="date"
+                suppressHydrationWarning
+                min={from || today || undefined}
+                value={to}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  clear('to');
+                }}
+                aria-label="Departing until"
+                className="field min-w-0 flex-1 !px-3 text-sm"
+                {...invalid('to', `${uid}-to`)}
               />
-              <div className="flex flex-col border-l border-slate-200 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMaxNpr(String(clampMax(maxVal - 1000)))}
-                  className="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 text-xs leading-none border-b border-slate-200 font-bold"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMaxNpr(String(clampMax(maxVal + 1000)))}
-                  className="px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 text-xs leading-none font-bold"
-                >
-                  +
-                </button>
-              </div>
-            </div>
+            </label>
+            <FieldError id={`${uid}-to`} message={errors.to} />
           </div>
         </div>
+      </fieldset>
 
-        {/* Rating */}
-        <div>
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#19284D] mb-2.5">Rating</h3>
-          <div className="flex flex-col gap-2">
-            {RATING_OPTIONS.map((opt) => (
-              <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer group">
-                <input
-                  type="radio"
-                  name="rating"
-                  value={opt.value}
-                  checked={minRating === opt.value}
-                  onChange={() => setMinRating(opt.value)}
-                  className="w-4 h-4 accent-[#FF5B00] border-slate-300"
-                />
-                <span className="text-sm font-medium text-slate-600 group-hover:text-[#19284D] transition-colors">
-                  {opt.label}
-                </span>
-              </label>
-            ))}
+      <div className="flex gap-2">
+        <button type="submit" className="btn btn-primary flex-1">Apply</button>
+        <Link href={category ? `${pathname}?category=${category}` : pathname} onClick={onDone} className="btn btn-outline">
+          Reset
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+/** Sidebar on desktop; a slide-over drawer behind a "Filters" button on phones. */
+export default function CatalogFilters({ activeCount }: { activeCount: number }) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [open]);
+
+  return (
+    <>
+      <div className="hidden border border-brand-500/70 bg-white p-6 shadow-card lg:block">
+        <div className="mb-6 flex items-center justify-between border-b border-sand-200 pb-4">
+          <p className="text-base font-extrabold text-navy-800">Filters</p>
+          {activeCount > 0 && <span className="bg-brand-500 px-2 py-0.5 text-[11px] font-extrabold text-white">{activeCount} active</span>}
+        </div>
+        <FilterForm />
+      </div>
+
+      <button type="button" onClick={() => setOpen(true)} className="btn btn-outline w-full lg:hidden" aria-expanded={open} aria-controls="filter-drawer">
+        Filters{activeCount > 0 ? ` (${activeCount})` : ''}
+      </button>
+
+      <div id="filter-drawer" className={`fixed inset-0 z-[60] lg:hidden ${open ? 'visible' : 'invisible'}`} role="dialog" aria-modal="true" aria-label="Filters">
+        <button type="button" aria-label="Close filters" onClick={() => setOpen(false)} className={`absolute inset-0 bg-navy-950/60 transition-opacity ${open ? 'opacity-100' : 'opacity-0'}`} />
+        <div className={`absolute inset-y-0 right-0 w-[min(24rem,90vw)] overflow-y-auto bg-sand-50 p-6 shadow-lift transition-transform duration-500 ${open ? 'translate-x-0' : 'translate-x-full'}`}>
+          <div className="mb-6 flex items-center justify-between">
+            <p className="text-lg font-extrabold text-navy-800">Filters</p>
+            <button type="button" onClick={() => setOpen(false)} className="p-2 text-navy-800/60 hover:text-navy-800" aria-label="Close filters">
+              <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden="true">
+                <path d="M5 5l10 10M15 5L5 15" />
+              </svg>
+            </button>
           </div>
-        </div>
-
-        {/* Apply / Clear */}
-        <div className="flex gap-2">
-          <button
-            onClick={applyFilters}
-            className="flex-1 bg-[#FF5B00] hover:bg-[#e05000] text-white py-2.5 rounded-none text-xs font-extrabold shadow-sm transition-all uppercase tracking-wider cursor-pointer"
-          >
-            Apply Filter
-          </button>
-          <button
-            onClick={clearAll}
-            className="flex-1 border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 py-2.5 rounded-none text-xs font-extrabold transition-all uppercase tracking-wider cursor-pointer"
-          >
-            Clear Filter
-          </button>
-        </div>
-
-        {/* Transport shortcuts */}
-        <div className="pt-3 border-t border-slate-200 space-y-2">
-          <h3 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest mb-3">
-            Flights · Buses · Hotels
-          </h3>
-          <Link
-            href="/flights"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-none bg-slate-50 hover:bg-[#19284D] text-[#19284D] hover:text-white border border-slate-200 text-xs font-bold transition-all group uppercase tracking-wider"
-          >
-            <span className="flex items-center gap-2">Search Flights</span>
-            <span className="group-hover:translate-x-1 transition-transform">→</span>
-          </Link>
-          <Link
-            href="/buses"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-none bg-slate-50 hover:bg-[#19284D] text-[#19284D] hover:text-white border border-slate-200 text-xs font-bold transition-all group uppercase tracking-wider"
-          >
-            <span className="flex items-center gap-2">Search Buses</span>
-            <span className="group-hover:translate-x-1 transition-transform">→</span>
-          </Link>
-          <Link
-            href="/hotels"
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-none bg-slate-50 hover:bg-[#19284D] text-[#19284D] hover:text-white border border-slate-200 text-xs font-bold transition-all group uppercase tracking-wider"
-          >
-            <span className="flex items-center gap-2">Search Hotels</span>
-            <span className="group-hover:translate-x-1 transition-transform">→</span>
-          </Link>
+          {open && <FilterForm onDone={() => setOpen(false)} />}
         </div>
       </div>
-    </div>
+    </>
   );
 }

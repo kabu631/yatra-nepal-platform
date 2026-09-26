@@ -5,6 +5,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { NotificationsService } from '../mail/notifications.service';
 
 // Fields returned in public user responses — password is never included.
 const PUBLIC_USER_SELECT = {
@@ -22,6 +23,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -76,12 +78,10 @@ export class AuthService {
       data: { userId: user.id, token: rawToken, expiresAt },
     });
 
-    // TODO: send email via your email provider (Resend / SendGrid).
-    // The reset URL to include in the email:
-    //   `${process.env.WEB_ORIGIN}/reset-password?token=${rawToken}`
-    //
-    // For development, the token is returned in the response so you can test
-    // without an email provider. REMOVE this in production.
+    // Not awaited: the reply takes the same time whether or not the email exists.
+    void this.notifications.passwordReset(user.email, user.fullName, rawToken);
+
+    // Development only: return the token so the flow can be tested without a mail server.
     const isDev = process.env.NODE_ENV !== 'production';
     return {
       message: 'If that email is registered you will receive a reset link shortly.',
