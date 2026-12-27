@@ -213,4 +213,4 @@ For step-by-step production deployment instructions, cloud platform guides (Verc
 
 ## 📄 License
 
-Private repository. All rights reserved.
+All rights reserved. The code is published for viewing only.
